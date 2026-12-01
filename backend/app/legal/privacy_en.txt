@@ -1,6 +1,6 @@
 MoveX GO Privacy Policy
 
-MoveX GO app (uz.movexgo.app) and the movexgo.uz website. Version of 11 October 2026.
+MoveX GO (uz.movexgo.app) and MoveX GO Driver (uz.movexgo.driver) apps, and the movexgo.uz website. Version of 1 December 2026.
 
 MoveX GO is a service for renting construction equipment and buying building materials in Uzbekistan. This page explains what data we collect, why, who can see it, who we share it with, and how to delete your account.
 
@@ -36,6 +36,7 @@ Only those without whom the service cannot work, and only as much as needed:
 • Eskiz (Uzbekistan) — sending sign-in SMS codes. Receives your phone number and the SMS text.
 • Multicard / Rahmat (Uzbekistan) — accepting payments and transfers to cards. When you top up, you enter card details on the payment provider's page; the app never receives them. When you withdraw, we pass on the card number the money should be sent to.
 • Yandex — maps in the app. When a map is shown, Yandex receives technical device data and the visible map area.
+• Google Firebase (Firebase Cloud Messaging) — delivery of push notifications about orders, verification and payouts. Receives your device push token and notification payload.
 • Telegram — payment notifications to a private group of administrators. The notification contains the phone number and the payment amount.
 • Government authorities — only upon a lawful request.
 
@@ -59,7 +60,7 @@ After deletion:
 • the history of completed orders stays with the other party without your data;
 • you can register again later with the same phone number.
 
-If you cannot sign in, email us at the address below with the subject "Delete account" and include your phone number. We will delete the account within 30 days on the same conditions.
+If you cannot sign in, visit movexgo.uz/delete-account or email us at the address below with the subject "Delete account" and include your phone number. We will delete the account within 30 days on the same conditions.
 
 8. Your rights
 
