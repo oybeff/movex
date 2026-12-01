@@ -1,6 +1,6 @@
 MoveX GO maxfiylik siyosati
 
-MoveX GO ilovasi (uz.movexgo.app) va movexgo.uz sayti. 2026-yil 11-oktabr tahriri.
+MoveX GO (uz.movexgo.app) va MoveX GO Driver (uz.movexgo.driver) ilovalari hamda movexgo.uz sayti. 2026-yil 1-dekabr tahriri.
 
 MoveX GO — O‘zbekistonda qurilish texnikasini ijaraga olish va qurilish materiallarini sotib olish xizmati. Quyida qanday ma’lumot yig‘ilishi, nima uchun, kimga ko‘rinishi, kimga uzatilishi va hisobni qanday o‘chirish mumkinligi yozilgan.
 
@@ -36,6 +36,7 @@ Faqat xizmat ularsiz ishlamaydiganlarga va faqat kerakli hajmda:
 • Eskiz (O‘zbekiston) — kirish kodi bilan SMS yuborish. Telefon raqam va SMS matnini oladi.
 • Multicard / Rahmat (O‘zbekiston) — to‘lovlarni qabul qilish va kartaga o‘tkazish. Hisobni to‘ldirishda karta ma’lumotlarini to‘lov tizimi sahifasida kiritasiz, ilova ularni olmaydi. Pul yechishda pul o‘tkaziladigan karta raqamini uzatamiz.
 • Yandex — ilovadagi xarita. Xarita ko‘rsatilganda Yandex qurilmaning texnik ma’lumotlari va xaritaning ko‘rinadigan qismini oladi.
+• Google Firebase (Firebase Cloud Messaging) — buyurtmalar, hujjat tekshiruvi va to‘lovlar haqida push-xabarnomalarni yetkazish. Qurilmaning push-tokeni va xabarnoma matnini oladi.
 • Telegram — to‘lovlar haqida administratorlarning yopiq guruhiga xabarnoma. Xabarda telefon raqam va to‘lov summasi bor.
 • Davlat organlari — faqat qonuniy talab bo‘yicha.
 
@@ -59,7 +60,7 @@ O‘chirilgandan keyin:
 • yakunlangan buyurtmalar tarixi ikkinchi tomonda sizning ma’lumotlaringizsiz qoladi;
 • shu telefon raqam bilan keyin qaytadan ro‘yxatdan o‘tish mumkin.
 
-Ilovaga kira olmasangiz, quyidagi pochtaga «Hisobni o‘chirish» mavzusi bilan xat yozing va telefon raqamni ko‘rsating. Hisob 30 kun ichida xuddi shu shartlar bilan o‘chiriladi.
+Ilovaga kira olmasangiz, movexgo.uz/delete-account sahifasiga kiring yoki quyidagi pochtaga «Hisobni o‘chirish» mavzusi bilan xat yozing va telefon raqamni ko‘rsating. Hisob 30 kun ichida xuddi shu shartlar bilan o‘chiriladi.
 
 8. Huquqlaringiz
 

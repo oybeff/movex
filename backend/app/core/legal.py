@@ -65,6 +65,90 @@ def _section_html(raw: str, anchor: str) -> str:
 
 
 @lru_cache(maxsize=None)
+def delete_account_page() -> str:
+    """Публичная страница удаления аккаунта (требование Google Play Data Safety)."""
+    return """<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoveX GO / MoveX GO Driver — Удаление аккаунта / Hisobni o‘chirish / Account Deletion</title>
+<style>
+  :root {{ color-scheme: light dark; }}
+  body {{ max-width: 780px; margin: 0 auto; padding: 24px 20px 72px;
+         font: 16px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; }}
+  h1 {{ font-size: 1.55rem; margin: 0 0 .3em; }}
+  h2 {{ font-size: 1.12rem; margin-top: 1.8em; }}
+  ul {{ padding-left: 1.3em; }}
+  li {{ margin: .3em 0; }}
+  .nav {{ margin: 1.2em 0 2em; padding: 12px 14px; border: 1px solid #8884; border-radius: 8px; }}
+  .nav a {{ margin-right: 1.2em; }}
+  hr {{ margin: 3em 0; border: 0; border-top: 1px solid #8884; }}
+</style>
+</head>
+<body>
+<div class="nav"><a href="#ru">Русский</a><a href="#uz">O‘zbekcha</a><a href="#en">English</a></div>
+
+<h1 id="ru">Удаление аккаунта MoveX GO и MoveX GO Driver</h1>
+<p>Вы можете удалить свой аккаунт двумя способами:</p>
+<h2>1. Внутри приложения (мгновенно)</h2>
+<ul>
+  <li>Откройте <b>MoveX GO</b> или <b>MoveX GO Driver</b>.</li>
+  <li>Перейдите в <b>Профиль → Настройки → Удалить аккаунт</b> (в приложении водителя кнопка также есть внизу экрана <b>Профиль</b>).</li>
+  <li>Подтвердите удаление.</li>
+</ul>
+<h2>2. По электронной почте (если нет доступа к приложению)</h2>
+<p>Отправьте письмо на <a href="mailto:yakuboff25@gmail.com?subject=Delete%20account">yakuboff25@gmail.com</a> с темой <b>«Удалить аккаунт»</b> и укажите номер телефона аккаунта. Заявка обрабатывается в течение 30 дней.</p>
+<h2>Какие данные удаляются и что сохраняется</h2>
+<ul>
+  <li>Удаляются: имя, номер телефона, фото профиля, сохранённые адреса, фотографии документов водителя, объявления и фото техники.</li>
+  <li>Сохраняются в обезличенном виде: история завершённых заказов и финансовых операций (для бухгалтерского учёта и второй стороны сделки).</li>
+  <li>Условие: на балансе не должно быть невыведенных средств, заморозок или активных незавершённых сделок.</li>
+</ul>
+
+<hr>
+
+<h1 id="uz">MoveX GO va MoveX GO Driver hisobini o‘chirish</h1>
+<p>Hisobingizni ikki usulda o‘chirishingiz mumkin:</p>
+<h2>1. Ilova ichida (darhol)</h2>
+<ul>
+  <li><b>MoveX GO</b> yoki <b>MoveX GO Driver</b> ilovasini oching.</li>
+  <li><b>Profil → Sozlamalar → Hisobni o‘chirish</b> bo‘limiga kiring (haydovchi ilovasida tugma <b>Profil</b> ekranining pastida ham bor).</li>
+  <li>O‘chirishni tasdiqlang.</li>
+</ul>
+<h2>2. Elektron pochta orqali (ilovaga kira olmasangiz)</h2>
+<p><a href="mailto:yakuboff25@gmail.com?subject=Hisobni%20ochirish">yakuboff25@gmail.com</a> manziliga <b>«Hisobni o‘chirish»</b> mavzusi bilan xat yozing va telefon raqamingizni ko‘rsating. So‘rov 30 kun ichida bajariladi.</p>
+<h2>Qaysi ma’lumotlar o‘chiriladi va nimalar saqlanadi</h2>
+<ul>
+  <li>O‘chiriladi: ism, telefon raqami, profil surati, saqlangan manzillar, haydovchi hujjatlari suratlari, e’lonlar va texnika suratlari.</li>
+  <li>Shaxssizlantirilgan holda saqlanadi: yakunlangan buyurtmalar va moliyaviy operatsiyalar tarixi (buxgalteriya hisobi va ikkinchi tomon uchun).</li>
+  <li>Shart: balansda yechib olinmagan mablag‘, muzlatilgan summa yoki tugallanmagan bitim bo‘lmasligi kerak.</li>
+</ul>
+
+<hr>
+
+<h1 id="en">Delete Your MoveX GO / MoveX GO Driver Account</h1>
+<p>You can delete your account in two ways:</p>
+<h2>1. In the app (instant)</h2>
+<ul>
+  <li>Open <b>MoveX GO</b> or <b>MoveX GO Driver</b>.</li>
+  <li>Go to <b>Profile → Settings → Delete account</b> (in MoveX GO Driver, the button is also at the bottom of the <b>Profile</b> tab).</li>
+  <li>Confirm deletion.</li>
+</ul>
+<h2>2. By email (if you cannot access the app)</h2>
+<p>Email <a href="mailto:yakuboff25@gmail.com?subject=Delete%20account">yakuboff25@gmail.com</a> with the subject <b>"Delete account"</b> and include your registered phone number. We process requests within 30 days.</p>
+<h2>Data deleted vs. retained</h2>
+<ul>
+  <li>Deleted: your name, phone number, profile photo, saved addresses, driver verification document photos, equipment and listing photos.</li>
+  <li>Retained without personal identifiers: completed order history and financial transaction records required for accounting and the counterparty.</li>
+  <li>Condition: there must be no withdrawable balance, frozen funds, or unfinished orders/listings.</li>
+</ul>
+</body>
+</html>
+"""
+
+
+@lru_cache(maxsize=None)
 def page(kind: str) -> str:
     langs = LANGS[kind]
     nav = "".join(f'<a href="#{code}">{name}</a>' for code, name in langs)

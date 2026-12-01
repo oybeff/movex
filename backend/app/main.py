@@ -211,6 +211,11 @@ def terms_page():
     return HTMLResponse(legal.page("terms"))
 
 
+@app.get("/delete-account", response_class=HTMLResponse, include_in_schema=False)
+def delete_account_page():
+    return HTMLResponse(legal.delete_account_page())
+
+
 # Корневая страница
 @app.get("/")
 def root():
