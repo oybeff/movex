@@ -1,5 +1,5 @@
 import logging
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -32,7 +32,7 @@ from app.routes import admin_orders as admin_order_routes
 from app.routes import disputes as dispute_routes
 from app.db.base import Base
 from app.db.session import engine
-from app.core import legal, media
+from app.core import legal, media, website
 from app.core.config import settings
 # Import all models to register them with Base
 from app.models import (
@@ -216,11 +216,14 @@ def delete_account_page():
     return HTMLResponse(legal.delete_account_page())
 
 
-# Корневая страница
-@app.get("/")
-def root():
-    return {
-        "message": "Welcome to Movex GO API",
-        "version": "1.0.0",
-        "docs": "disabled" if IS_PRODUCTION else "/docs"
-    }
+# Корневая страница: сайт movexgo.uz для браузеров, JSON для API-клиентов с Accept: application/json
+@app.get("/", include_in_schema=False)
+def root(request: Request):
+    accept = (request.headers.get("accept") or "").lower()
+    if "application/json" in accept and "text/html" not in accept:
+        return {
+            "message": "Welcome to Movex GO API",
+            "version": "1.0.0",
+            "docs": "disabled" if IS_PRODUCTION else "/docs",
+        }
+    return HTMLResponse(website.landing_page())

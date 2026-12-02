@@ -294,17 +294,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         color: item.isRead ? AppColors.white : AppColors.primaryGreen.withValues(alpha: 0.06),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          leading: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.lightGrey,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: EquipmentTypeIcon(item.equipmentType, size: 28),
-            ),
-          ),
+          leading: EquipmentTypeIcon(item.equipmentType, size: 44),
           title: Row(
             children: [
               if (isPinned) ...[

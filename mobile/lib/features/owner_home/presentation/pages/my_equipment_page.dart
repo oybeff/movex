@@ -523,20 +523,10 @@ class _MyEquipmentPageState extends State<MyEquipmentPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: DChip.blueBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: EquipmentTypeIcon(
-                  eq.type,
-                  size: 28,
-                  color: AppPalette.brand,
-                ),
-              ),
+            EquipmentTypeIcon(
+              eq.type,
+              size: 52,
+              color: AppPalette.brand,
             ),
             const SizedBox(width: 12),
             Expanded(

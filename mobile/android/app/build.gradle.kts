@@ -8,20 +8,25 @@ plugins {
     id("com.google.gms.google-services")
 }
 
-// Imzolash kalitlari android/key.properties dan o'qiladi.
+// Imzolash kalitlari android/key.properties (client) va
+// android/key.driver.properties (driver) dan o'qiladi.
 //
-// Fayl git ga TUSHMAYDI (.gitignore), chunki ichida parol bor. Shuning
-// uchun u yo'q bo'lishi ham mumkin — masalan boshqa mashinada yoki toza
-// klonda. Bunday holda reliz eski yo'l bilan, debug kaliti bilan
-// imzolanadi: `flutter build apk --release` ishlashda davom etadi, faqat
-// Google Play bunday buildni qabul qilmaydi.
-val keystoreProperties = Properties().apply {
-    val file = rootProject.file("key.properties")
-    if (file.exists()) {
+// Fayllar git ga TUSHMAYDI (.gitignore), chunki ichida parol bor. Shuning
+// uchun ular yo'q bo'lishi ham mumkin — masalan boshqa mashinada yoki toza
+// klonda. Bunday holda reliz debug kaliti bilan imzolanadi:
+// `flutter build apk --release` ishlashda davom etadi, faqat Google Play
+// bunday buildni qabul qilmaydi.
+fun loadKeystoreProps(name: String): Properties? {
+    val file = rootProject.file(name)
+    if (!file.exists()) return null
+    val props = Properties().apply {
         file.inputStream().use { load(it) }
     }
+    return if (props.getProperty("storeFile") != null) props else null
 }
-val hasReleaseKeystore = keystoreProperties.getProperty("storeFile") != null
+
+val clientKeystoreProps = loadKeystoreProps("key.properties")
+val driverKeystoreProps = loadKeystoreProps("key.driver.properties") ?: clientKeystoreProps
 
 android {
     namespace = "uz.movexgo.app"
@@ -70,45 +75,56 @@ android {
     // название. Код, вход, сеть и переводы общие; ветвление — appFlavor
     // в lib/core/app_flavor.dart. Без --flavor собирается client
     // (default-flavor в pubspec.yaml).
+    signingConfigs {
+        if (clientKeystoreProps != null) {
+            create("releaseClient") {
+                storeFile = file(clientKeystoreProps.getProperty("storeFile"))
+                storePassword = clientKeystoreProps.getProperty("storePassword")
+                keyAlias = clientKeystoreProps.getProperty("keyAlias")
+                keyPassword = clientKeystoreProps.getProperty("keyPassword")
+            }
+        }
+        if (driverKeystoreProps != null) {
+            create("releaseDriver") {
+                storeFile = file(driverKeystoreProps.getProperty("storeFile"))
+                storePassword = driverKeystoreProps.getProperty("storePassword")
+                keyAlias = driverKeystoreProps.getProperty("keyAlias")
+                keyPassword = driverKeystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     flavorDimensions += "app"
     productFlavors {
         create("client") {
             dimension = "app"
             applicationId = "uz.movexgo.app"
             resValue("string", "app_name", "MoveXgo")
+            signingConfig = if (clientKeystoreProps != null) {
+                signingConfigs.getByName("releaseClient")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         create("driver") {
             dimension = "app"
             applicationId = "uz.movexgo.driver"
             resValue("string", "app_name", "MoveX GO Driver")
-        }
-    }
-
-    signingConfigs {
-        if (hasReleaseKeystore) {
-            create("release") {
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+            signingConfig = if (driverKeystoreProps != null) {
+                signingConfigs.getByName("releaseDriver")
+            } else {
+                signingConfigs.getByName("debug")
             }
         }
     }
 
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
-            // Ilgari bu yerda debug kaliti turardi va yonida "TODO: o'z
-            // kalitingizni qo'ying" degan izoh. Debug kaliti bilan
-            // imzolangan buildni Google Play QABUL QILMAYDI, ya'ni ilovani
-            // chiqarib bo'lmasdi.
-            //
-            // Kalit bo'lmasa — eski yo'l saqlanadi, aks holda toza klonda
-            // yig'ilish umuman ishlamay qolardi.
-            signingConfig = if (hasReleaseKeystore) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // Signing config har bir flavor da o'rnatiladi (releaseClient /
+            // releaseDriver).
         }
     }
 }
@@ -117,6 +133,6 @@ flutter {
     source = "../.."
 }
 dependencies {
-    implementation("com.yandex.android:maps.mobile:4.2.2-full")
+    implementation("com.yandex.android:maps.mobile:4.19.0-full")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
