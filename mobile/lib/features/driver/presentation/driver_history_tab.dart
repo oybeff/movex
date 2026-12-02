@@ -6,6 +6,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../data/driver_api.dart';
 import 'driver_order_page.dart';
 import 'driver_ui.dart';
+import '../../../core/widgets/equipment_type_icon.dart';
 import '../../../core/widgets/h_icon.dart';
 
 /// «Buyurtmalar» — макет 02 O1/O2: «Faol», «Rejalashtirilgan», «Tarix»;
@@ -194,12 +195,7 @@ class _OrderCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: DChip.blueBg, borderRadius: BorderRadius.circular(8)),
-                    child: const HIcon(Icons.construction_rounded, size: 20, color: AppPalette.brand),
-                  ),
+                  EquipmentTypeIcon(equipment?.type, size: 36),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

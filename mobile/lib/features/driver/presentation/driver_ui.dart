@@ -206,7 +206,11 @@ class DPrimary extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: AppPalette.brand,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            textStyle: const TextStyle(
+              fontFamily: AppTypography.fontFamily,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           onPressed: busy ? null : onPressed,
           child: busy
@@ -233,7 +237,11 @@ class DSecondary extends StatelessWidget {
             foregroundColor: tinted ? AppPalette.brand : AppPalette.textPrimary,
             side: tinted ? BorderSide.none : const BorderSide(color: AppPalette.borderDefault),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            textStyle: const TextStyle(
+              fontFamily: AppTypography.fontFamily,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           onPressed: onPressed,
           child: Text(text),

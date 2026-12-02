@@ -49,6 +49,28 @@ class EquipmentTypes {
     return EquipmentCatalog.byCode(value) != null ? value : fallback;
   }
 
+  /// Texnika fotosi — Figma «MoveX GO — Design System», sahifa «Texnika
+  /// rasmlari» (oq fonda, ko'k-oq rang). Faqat shu turlar uchun bor;
+  /// qolganlariga SVG ikonka.
+  static const Set<String> _photoCodes = {
+    'excavator',
+    'front_loader',
+    'bulldozer',
+    'truck_crane',
+    'manipulator',
+    'concrete_pump',
+    'dump_truck',
+    'aerial_platform',
+    'roller',
+    'concrete_mixer',
+  };
+
+  /// Foto yo'li yoki null (bu turga foto yo'q).
+  static String? photoAsset(String? code) {
+    final c = normalize(code);
+    return _photoCodes.contains(c) ? 'assets/equipment_photos/$c.png' : null;
+  }
+
   /// Vektorli toza SVG ikonkasi (interfeys, chiplar, kartochkalar uchun).
   static String svgAsset(String? code) =>
       'assets/equipment_types/${normalize(code)}.svg';

@@ -68,9 +68,13 @@ mobile/.dart_tool/
 mobile/android/.gradle/
 mobile/android/local.properties
 mobile/android/key.properties
+mobile/android/key.*.properties
+mobile/android/*key-info*
 mobile/android/app/*.jks
 mobile/android/app/*.keystore
 mobile/android/captures/
+*.aab
+*.apk
 **/gradle-wrapper.jar
 .gradle/
 local.properties

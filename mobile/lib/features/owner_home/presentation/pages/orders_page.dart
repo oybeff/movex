@@ -824,16 +824,9 @@ class _OrdersPageState extends State<OrdersPage> {
                                     children: [
                                       Row(
                                         children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(12),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.primaryGreen.withValues(alpha: 0.1),
-                                              borderRadius: BorderRadius.circular(12),
-                                            ),
-                                            child: EquipmentTypeIcon(
-                                              equipment?.type,
-                                              size: 28,
-                                            ),
+                                          EquipmentTypeIcon(
+                                            equipment?.type,
+                                            size: 52,
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(

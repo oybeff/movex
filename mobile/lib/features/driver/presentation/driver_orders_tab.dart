@@ -30,6 +30,7 @@ import 'driver_incoming_page.dart';
 import 'driver_order_page.dart';
 import 'driver_ui.dart';
 import 'driver_verification_page.dart';
+import '../../../core/widgets/equipment_type_icon.dart';
 import '../../../core/widgets/h_icon.dart';
 
 /// «Asosiy» приложения водителя — макет 01: H1 «Siz oflaynsiz»,
@@ -796,12 +797,14 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(color: DChip.blueBg, borderRadius: BorderRadius.circular(10)),
-                    child: const HIcon(Icons.construction_rounded, color: AppPalette.brand),
-                  ),
+                  eq == null
+                      ? Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(color: DChip.blueBg, borderRadius: BorderRadius.circular(10)),
+                          child: const HIcon(Icons.construction_rounded, color: AppPalette.brand),
+                        )
+                      : EquipmentTypeIcon(eq.type, size: 44),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
