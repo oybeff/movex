@@ -33,7 +33,7 @@ Only to run the service: sign-in, placing orders, contact between the parties, c
 4. Who we share data with
 
 Only those without whom the service cannot work, and only as much as needed:
-• Eskiz (Uzbekistan) — sending sign-in SMS codes. Receives your phone number and the SMS text.
+• Eskiz (Uzbekistan) — sending sign-in SMS codes. Receives your phone number and the SMS text. If you invite a friend by SMS in the Prize draw section, Eskiz receives their number and the invitation text (your name and link); we keep that number only to prevent repeated sending.
 • Multicard / Rahmat (Uzbekistan) — accepting payments and transfers to cards. When you top up, you enter card details on the payment provider's page; the app never receives them. When you withdraw, we pass on the card number the money should be sent to.
 • Yandex — maps in the app. When a map is shown, Yandex receives technical device data and the visible map area.
 • Google Firebase (Firebase Cloud Messaging) — delivery of push notifications about orders, verification and payouts. Receives your device push token and notification payload.

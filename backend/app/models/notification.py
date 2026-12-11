@@ -84,6 +84,10 @@ class DeviceToken(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     token = Column(String(255), nullable=False, unique=True, index=True)
     platform = Column(String(16), nullable=False)  # android | ios | web
+    # Из заголовков X-App-Flavor / X-App-Version при регистрации. По ним
+    # push_service решает, можно ли слать «звонок» входящего заказа.
+    app_flavor = Column(String(16), nullable=True)  # client | driver
+    app_version = Column(String(20), nullable=True)  # 1.0.17
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

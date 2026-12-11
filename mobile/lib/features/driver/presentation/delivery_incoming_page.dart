@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/incoming_ringer.dart';
 import '../../../core/constants/material_types.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../requests/presentation/pages/incoming_order_page.dart' show SwipeToAccept;
@@ -13,7 +14,7 @@ import 'driver_ui.dart';
 import '../../../core/widgets/h_icon.dart';
 
 /// Входящий заказ на доставку стройматериала — как входящий заказ техники:
-/// 15 секунд, принять свайпом (случайно не нажмёшь), отказаться кнопкой.
+/// 30 секунд, принять свайпом (случайно не нажмёшь), отказаться кнопкой.
 ///
 /// Результат: `true` — взял, `false` — отказался, `null` — не ответил.
 class DeliveryIncomingPage extends StatefulWidget {
@@ -26,9 +27,10 @@ class DeliveryIncomingPage extends StatefulWidget {
 }
 
 class _DeliveryIncomingPageState extends State<DeliveryIncomingPage> {
-  static const _seconds = 15;
+  static const _seconds = 30;
   final _api = DeliveryApi();
   Timer? _timer;
+  Timer? _takenWatch;
   int _left = _seconds;
   bool _busy = false;
 
@@ -38,7 +40,13 @@ class _DeliveryIncomingPageState extends State<DeliveryIncomingPage> {
   void initState() {
     super.initState();
     HapticFeedback.heavyImpact();
-    SystemSound.play(SystemSoundType.alert);
+    // Мелодия по кругу до ответа (Шерзодбек 05.12.2026); push мог уже
+    // начать её — тогда она не перезапускается.
+    IncomingRinger.start('driver.ring_title'.tr(), 'driver.ring_delivery'.tr());
+    _takenWatch = watchIncomingTaken(
+      stillOpen: () async => (await _api.incoming()).any((x) => x.id == o.id),
+      onTaken: _takenByOther,
+    );
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _left--);
@@ -52,11 +60,25 @@ class _DeliveryIncomingPageState extends State<DeliveryIncomingPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _takenWatch?.cancel();
+    IncomingRinger.stop();
     super.dispose();
   }
 
-  Future<void> _accept() async {
+  /// Заказ уже взял другой — звонок стоп, экран закрывается. Это не
+  /// «пропуск» (E2): водитель не виноват, что его опередили.
+  void _takenByOther() {
+    if (!mounted || _busy) return;
     _timer?.cancel();
+    IncomingRinger.stop();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('driver.delivery_taken'.tr())));
+    Navigator.of(context).pop(false);
+  }
+
+  Future<void> _accept() async {
+    _takenWatch?.cancel();
+    _timer?.cancel();
+    IncomingRinger.stop();
     setState(() => _busy = true);
     try {
       await _api.accept(o.id);

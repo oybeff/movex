@@ -260,6 +260,9 @@ def _notify_review(db: Session, doc: DriverDocument, before: str) -> None:
         user = db.query(User).filter(User.id == doc.user_id).first()
         if user is not None and not balance_service.has_signup_bonus(db, user.id):
             balance_service.grant_signup_bonus(db, user)
+        # Sovrinli o'yin: «hujjatlari tasdiqlandi» — taklif qilgan haydovchiga chipta
+        from app.services import promo_service
+        promo_service.on_invitee_event(db, doc.user_id)
 
 
 def delete_all(db: Session, user_id: int) -> None:

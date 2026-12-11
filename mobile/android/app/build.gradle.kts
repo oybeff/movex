@@ -135,4 +135,7 @@ flutter {
 dependencies {
     implementation("com.yandex.android:maps.mobile:4.19.0-full")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Sovrinli o'yin: kod taklif havolasidan (movexgo.uz/r/KOD → Google Play
+    // &referrer=ref=KOD) ilovaga o'tadi. MainActivity «movex/referrer».
+    implementation("com.android.installreferrer:installreferrer:2.2")
 }

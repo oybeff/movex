@@ -72,6 +72,11 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
   Timer? _addressDebounce;
 
   List<String> _types = const [];
+  /// Список типов ещё не пришёл. Пока true — крутилка, а не «tariflar
+  /// sozlanmagan»: Шерзодбек 05.12.2026 видел эту надпись секунд 15,
+  /// пока приложение ждало разрешение на геолокацию и GPS.
+  bool _typesLoading = true;
+  Timer? _typesRetry;
   String? _type;
 
   List<TariffQuote> _quotes = const [];
@@ -135,10 +140,42 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
     _addressDebounce?.cancel();
     _foundTimer?.cancel();
     _netWatch?.cancel();
+    _typesRetry?.cancel();
     super.dispose();
   }
 
+  /// Типы с тарифами — сразу при открытии, НЕ после геолокации: им точка
+  /// не нужна. Ошибка (кроме «нет сети» — там своя плашка) — повтор через
+  /// 3 с, иначе экран навсегда оставался с «tariflar sozlanmagan».
+  Future<bool> _loadTypes() async {
+    _typesRetry?.cancel();
+    try {
+      final types = await _api.tariffTypes();
+      if (mounted) {
+        setState(() {
+          _types = types;
+          _typesLoading = false;
+          _offline = false;
+        });
+      }
+      return true;
+    } on DioException catch (e) {
+      // E2: нет сети — главная остаётся, но приглушена, и есть «Qayta urinish»
+      if (_isNetErr(e)) {
+        _lostNetwork();
+        return false;
+      }
+    } catch (_) {}
+    if (mounted) {
+      _typesRetry = Timer(const Duration(seconds: 3), () {
+        if (mounted) _loadTypes();
+      });
+    }
+    return false;
+  }
+
   Future<void> _init() async {
+    final typesLoaded = _loadTypes();
     final here = await TaxiGeo.current();
     if (!mounted) return;
     setState(() => _from = here);
@@ -153,19 +190,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
       if (ok && mounted) setState(() {});
     });
     _status = AppStatus.last ?? await AppStatus.fetch();
-    try {
-      final types = await _api.tariffTypes();
-      if (mounted) {
-        setState(() {
-          _types = types;
-          _offline = false;
-        });
-      }
-    } on DioException catch (e) {
-      // E2: нет сети — главная остаётся, но приглушена, и есть «Qayta urinish»
-      if (_isNetErr(e)) _lostNetwork();
-      return;
-    } catch (_) {}
+    if (!await typesLoaded && _netLost) return;
     await _resume();
   }
 
@@ -1669,7 +1694,14 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
           ),
         ),
         const SizedBox(height: 14),
-        if (types.isEmpty)
+        if (types.isEmpty && _typesLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+            child: Center(
+              child: SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            ),
+          )
+        else if (types.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter, vertical: AppSpacing.lg),
             child: Text('taxi.no_tariffs'.tr(), style: AppTypography.subtitle),

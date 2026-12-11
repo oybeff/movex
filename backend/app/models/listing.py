@@ -66,6 +66,12 @@ class Listing(Base):
     agreed_price = Column(Numeric(12, 2), nullable=True)
     commission = Column(Numeric(12, 2), nullable=True)
 
+    #: Залог автора (100 000), замороженный при подтверждении исполнителя.
+    #: Пишется, чтобы при отмене/завершении снять РОВНО его: без записи
+    #: отмена объявления, где залога не было, снимала 100 000 с чужой
+    #: заморозки (эскроу заказа) — деньги становились выводимыми.
+    deposit_amount = Column(Numeric(12, 2), nullable=True)
+
     address = Column(Text, nullable=True)
     latitude = Column(Numeric(10, 7), nullable=True)
     longitude = Column(Numeric(10, 7), nullable=True)

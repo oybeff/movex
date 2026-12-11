@@ -10,6 +10,10 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str = "dummy"  # Optional, backend generates random password
+    # Sovrinli o'yin: kim taklif qilgan. link — kod Google Play'dan keldi
+    # (Install Referrer), code — odam qo'lda kiritdi.
+    referral_code: Optional[str] = Field(default=None, max_length=20)
+    referral_source: Optional[str] = Field(default=None, pattern="^(link|code)$")
 
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None

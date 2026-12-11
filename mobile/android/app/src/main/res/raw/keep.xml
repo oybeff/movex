@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Мелодию входящего заказа берёт только IncomingRing.kt по R.raw — но
+     и ресурс, на который ссылаются из канала по URI, R8 не должен выкинуть. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/movex_order" />

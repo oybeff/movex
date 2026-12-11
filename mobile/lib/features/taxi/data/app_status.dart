@@ -60,8 +60,14 @@ class AppStatus {
   /// null — сервер не ответил: тогда приложение просто работает дальше.
   static Future<AppStatus?> fetch() async {
     try {
-      final r = await DioClient.create()
-          .get('/settings/app-status', options: Options(receiveTimeout: const Duration(seconds: 5)));
+      // Заставка ждёт этот ответ. Общий connectTimeout у dio — 30 с, и при
+      // недоступном сервере приложение висело на заставке полминуты:
+      // Google Play отклонил Driver 1.0.15 (21) как «не открывается».
+      // Поэтому свой короткий connectTimeout и общий потолок в 6 с.
+      final dio = DioClient.create()..options.connectTimeout = const Duration(seconds: 4);
+      final r = await dio
+          .get('/settings/app-status', options: Options(receiveTimeout: const Duration(seconds: 5)))
+          .timeout(const Duration(seconds: 6));
       return last = AppStatus(r.data as Map<String, dynamic>);
     } catch (_) {
       return null;

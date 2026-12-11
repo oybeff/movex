@@ -45,7 +45,7 @@ from app.models.catalog import (
 )
 from app.models.material import MaterialOrder, MaterialProduct
 from app.models.user import User
-from app.services import notification_service, pricing_service
+from app.services import notification_service, pricing_service, push_service
 from app.services.balance_service import get_or_create_balance
 
 logger = logging.getLogger(__name__)
@@ -334,14 +334,17 @@ def notify_new_job(db: Session, order: MaterialOrder) -> None:
                 continue
             vehicle = db.query(DeliveryVehicleRow).filter(DeliveryVehicleRow.code == p.vehicle_code).first()
             lang = notification_service.user_language(db, p.user_id)
-            created.append(notification_service.create_localized(
+            n = notification_service.create_localized(
                 db, p.user_id, "delivery_job", "delivery_job.title", "delivery_job.body",
                 None, None, None, commit=False, language=lang,
                 fee=money(_driver_fee(order, p, vehicle)),
                 title=product.title,
                 quantity=f"{_dec(order.quantity).normalize():f}",
                 unit=_UNIT_LABEL.get(order.unit, {}).get(lang, order.unit or ""),
-            ))
+            )
+            if n is not None:
+                n.ring_ref = push_service.ring_ref("delivery", order.id)
+            created.append(n)
         db.commit()
         notification_service.send_pending(db, created)
     except Exception:
@@ -413,6 +416,8 @@ def accept(db: Session, user: User, order_id: int) -> MaterialOrder:
     order.accepted_at = _now()
     db.commit()
     db.refresh(order)
+    # Остальным водителям — отбой звонка по этому заказу
+    push_service.cancel_ring(db, "delivery_job", push_service.ring_ref("delivery", order.id), user.id)
 
     notification_service.create_localized(
         db, order.buyer_id, "material_driver_found",

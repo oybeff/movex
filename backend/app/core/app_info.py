@@ -17,6 +17,23 @@ logger = logging.getLogger(__name__)
 _VERSION = re.compile(r"^\d{1,3}(\.\d{1,3}){1,3}$")
 
 
+def app_build_from_headers(headers):
+    """(flavor, version) из заголовков ilova; что не распознано — None."""
+    version = (headers.get("x-app-version") or "").strip()
+    flavor = (headers.get("x-app-flavor") or "").strip().lower()
+    return (
+        flavor if flavor in ("client", "driver") else None,
+        version if _VERSION.match(version) else None,
+    )
+
+
+def version_tuple(version):
+    """«1.0.17» → (1, 0, 17); пусто или мусор — None."""
+    if not version or not _VERSION.match(version):
+        return None
+    return tuple(int(x) for x in version.split("."))
+
+
 def touch_app_info(db, user, request) -> None:
     if request is None or user is None:
         return

@@ -35,7 +35,7 @@ from app.core.account_state import assert_not_frozen
 from app.models.balance import Balance, BalanceTransaction
 from app.models.catalog import DeliveryDriverProfile, DeliveryVehicleRow, FreightOrder
 from app.models.user import User
-from app.services import delivery_service, notification_service, pricing_service
+from app.services import delivery_service, notification_service, pricing_service, push_service
 from app.core.messages import insufficient_funds
 from app.services.balance_service import get_or_create_balance
 
@@ -325,12 +325,15 @@ def notify_new_job(db: Session, order: FreightOrder) -> None:
         for p in profiles:
             if _matches(order, p, radius) is None:
                 continue
-            created.append(notification_service.create_localized(
+            n = notification_service.create_localized(
                 db, p.user_id, "freight_job", "freight_job.title", "freight_job.body",
                 None, None, None, commit=False,
                 fee=delivery_service.money(order.price),
                 route=route[:200],
-            ))
+            )
+            if n is not None:
+                n.ring_ref = push_service.ring_ref("freight", order.id)
+            created.append(n)
         db.commit()
         notification_service.send_pending(db, created)
     except Exception:
@@ -401,6 +404,8 @@ def accept(db: Session, driver: User, order_id: int) -> FreightOrder:
     o.accepted_at = _now()
     db.commit()
     db.refresh(o)
+    # Остальным водителям — отбой звонка по этому заказу
+    push_service.cancel_ring(db, "freight_job", push_service.ring_ref("freight", o.id), driver.id)
     notification_service.create_localized(
         db, o.client_id, "freight_driver_found", "freight_driver_found.title", "freight_driver_found.body",
         None, None, None, order_number=o.id)

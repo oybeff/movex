@@ -6,10 +6,11 @@ ko'rish ham, o'chirish ham mumkin emas.
 """
 from typing import List
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.core.app_info import app_build_from_headers
 from app.routes.auth import get_current_user
 from app.schemas.notification import (
     DeviceTokenCreate,
@@ -69,6 +70,7 @@ def mark_all_notifications_read(
 @router.post("/devices", response_model=DeviceTokenRead)
 def register_device(
     data: DeviceTokenCreate,
+    request: Request,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
@@ -78,7 +80,11 @@ def register_device(
     Firebase ulanmaguncha push yuborilmaydi, lekin ilova tokenni hozirdan
     yuborishi mumkin — server tomoni tayyor.
     """
-    return notification_service.register_device(db, current_user.id, data.token, data.platform)
+    flavor, version = app_build_from_headers(request.headers)
+    return notification_service.register_device(
+        db, current_user.id, data.token, data.platform,
+        app_flavor=flavor, app_version=version,
+    )
 
 
 @router.delete("/devices", response_model=dict)

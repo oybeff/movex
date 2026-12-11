@@ -13,6 +13,8 @@ import '../../../core/models/equipment_request_model.dart';
 import '../../../core/models/user_model.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/equipment_request_service.dart';
+import '../../../core/services/incoming_ringer.dart';
+import '../../../core/services/push_service.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/map_or_placeholder.dart';
@@ -118,12 +120,16 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Push входящего заказа при открытом приложении — не ждать опроса
+    // (до 10 с): заказ живёт у водителя всего 15 с.
+    PushService.instance.onIncoming = _refresh;
     _init();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (PushService.instance.onIncoming == _refresh) PushService.instance.onIncoming = null;
     _poll?.cancel();
     super.dispose();
   }
@@ -558,7 +564,44 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
       if (fixed != true || !await _locationReady()) return;
       _recenter();
     }
+    await _askOverlay();
     await _setOnline(true);
+  }
+
+  /// «Поверх других приложений»: без него push звонит, но экран заказа
+  /// сам не открывается, пока водитель в другом приложении. Спрашиваем при
+  /// каждом выходе на линию, пока не включено; «Keyinroq» не мешает выйти.
+  Future<void> _askOverlay() async {
+    if (await IncomingRinger.canOverlay() || !mounted) return;
+    final open = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: AppPalette.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const HIcon(Icons.layers_outlined, color: AppPalette.brand, size: 36),
+              const SizedBox(height: 12),
+              Text('driver.overlay_title'.tr(), style: AppTypography.h2),
+              const SizedBox(height: 8),
+              Text('driver.overlay_body'.tr(), style: const TextStyle(fontSize: 14, color: AppPalette.textSecondary)),
+              const SizedBox(height: 20),
+              DPrimary('driver.overlay_enable'.tr(), onPressed: () => Navigator.of(ctx).pop(true)),
+              const SizedBox(height: 4),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text('driver.overlay_later'.tr()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (open == true) await IncomingRinger.openOverlaySettings();
   }
 
   static Future<bool> _locationReady() async {

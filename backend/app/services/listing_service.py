@@ -154,8 +154,10 @@ def create_listing(db: Session, client: User, data) -> Listing:
     db.add(listing)
     db.flush()
 
-    # E'lon joylash mutlaqo bepul (0 so'm). Byudjet ham joylashda muzlatilmaydi.
-    # Foydalanuvchi qoidasi: "elon berish bepul bo'lsin"
+    # E'lon joylash narxi — adminkada (sukut 0 = bepul, egasining qarori
+    # "elon berish bepul bo'lsin"). Byudjet joylashda muzlatilmaydi:
+    # zalog faqat tasdiqlashda.
+    listing_fee_service.charge(db, client, listing)
 
     for url in photos:
         db.add(ListingPhoto(listing_id=listing.id, url=url))
@@ -274,14 +276,35 @@ def _fix_commission(db: Session, listing: Listing) -> None:
 LISTING_DEPOSIT_AMOUNT = Decimal("100000")
 
 
+def _frozen_for(listing: Listing) -> Decimal:
+    """
+    Сколько заморожено под ЭТО объявление.
+
+    Сейчас — залог `deposit_amount` (ставится при подтверждении). Старые
+    объявления, подтверждённые до залоговой схемы, замораживали бюджет
+    (`agreed_price`) уже при размещении — для них прежнее правило. Нет ни
+    того, ни другого — не заморожено ничего, и снимать нечего.
+    """
+    if listing.deposit_amount is not None:
+        return Decimal(str(listing.deposit_amount))
+    if listing.agreed_price is not None:
+        return Decimal(str(listing.agreed_price))
+    return Decimal("0")
+
+
+def _release_deposit(db: Session, listing: Listing) -> None:
+    """Снимает заморозку под объявление (если была). Суммы не трогает."""
+    amount = _frozen_for(listing)
+    if amount > 0:
+        balance = _lock_balance(db, listing.client_id)
+        current = Decimal(str(balance.frozen_balance))
+        balance.frozen_balance = current - amount if current >= amount else Decimal("0")
+    listing.deposit_amount = None
+
+
 def _unfreeze_listing(db: Session, listing: Listing) -> None:
-    """Muzlatilgan kafolat garovini (100 000 so'm) muallifga qaytaradi."""
-    balance = _lock_balance(db, listing.client_id)
-    current = Decimal(str(balance.frozen_balance))
-    if current >= LISTING_DEPOSIT_AMOUNT:
-        balance.frozen_balance = current - LISTING_DEPOSIT_AMOUNT
-    else:
-        balance.frozen_balance = Decimal("0")
+    """Muzlatilgan kafolat garovini muallifga qaytaradi (faqat bor bo'lsa)."""
+    _release_deposit(db, listing)
     listing.agreed_price = None
     listing.commission = None
 
@@ -295,9 +318,12 @@ def _settle_listing(db: Session, listing: Listing) -> None:
     if not listing.taken_by:
         return
 
-    _unfreeze_listing(db, listing)
-
+    # Комиссию читать ДО снятия: _unfreeze_listing обнуляет её, и раньше
+    # платформа не получала с объявлений ничего. Сумма и ставка остаются
+    # в объявлении — это история.
     commission = Decimal(str(listing.commission or 0))
+    _release_deposit(db, listing)
+
     if commission > 0:
         taker_balance = _lock_balance(db, listing.taken_by)
         if taker_balance.balance >= commission:
@@ -391,6 +417,7 @@ def confirm_listing(db: Session, listing_id: int, client: User) -> Listing:
     # 100 000 so'm kafolat sifatida muzlatiladi
     deposit = min(available, MIN_CLIENT_BALANCE_TO_ACCEPT)
     client_balance.frozen_balance = Decimal(str(client_balance.frozen_balance)) + deposit
+    listing.deposit_amount = deposit
 
     listing.status = "confirmed"
     listing.confirmed_at = _now()
@@ -643,6 +670,7 @@ def accept_offer(db: Session, listing_id: int, offer_id: int, author: User) -> L
     # 100 000 so'm kafolat sifatida muzlatiladi
     deposit = min(available, MIN_CLIENT_BALANCE_TO_ACCEPT)
     client_balance.frozen_balance = Decimal(str(client_balance.frozen_balance)) + deposit
+    listing.deposit_amount = deposit
 
     listing.status = "confirmed"
     listing.taken_at = _now()

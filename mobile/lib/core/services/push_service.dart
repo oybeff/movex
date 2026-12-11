@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_flavor.dart';
@@ -44,6 +45,10 @@ class PushService {
 
   /// Куда вести по нажатию. Задаёт main.dart: data из push → маршрут.
   void Function(Map<String, dynamic> data)? onOpen;
+
+  /// Push входящего заказа (`ring=1`) пришёл при открытом приложении.
+  /// Задаёт главная водителя — сразу опрашивает сервер.
+  void Function()? onIncoming;
 
   bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -98,7 +103,13 @@ class PushService {
   Future<void> _send(String token, {bool force = false}) async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getString('token') == null) return; // не вошёл
-    final key = '$token|${prefs.get('user_id') ?? ''}';
+    // Версия в ключе: обновился — токен регистрируется заново, и сервер
+    // узнаёт, что этой сборке можно слать «звонок» входящего заказа.
+    String version = '';
+    try {
+      version = (await PackageInfo.fromPlatform()).version;
+    } catch (_) {}
+    final key = '$token|${prefs.get('user_id') ?? ''}|$version';
     if (!force && prefs.getString(_prefsKey) == key) return;
     await NotificationService().registerDevice(token, Platform.isIOS ? 'ios' : 'android');
     await prefs.setString(_prefsKey, key);
@@ -122,6 +133,12 @@ class PushService {
   }
 
   void _showForeground(RemoteMessage m) {
+    // Входящий заказ: звонит нативный IncomingRingReceiver, экран заказа
+    // откроет главная водителя — своё уведомление тут лишнее.
+    if (m.data['ring'] == '1') {
+      onIncoming?.call();
+      return;
+    }
     final n = m.notification;
     if (n == null) return;
     // Водитель: экран входящего заказа и так откроется опросом —

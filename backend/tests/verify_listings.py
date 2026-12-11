@@ -244,6 +244,23 @@ requests.post(f"{API}/listings/{lid3}/cancel", headers=client)
 
 head("10. ПРЕДЛОЖЕНИЯ С ЦЕНОЙ")
 
+# С 23.11.2026: предлагать может только исполнитель с живым балансом (> 0),
+# принять предложение — автор, у которого свободно не меньше 100 000
+# (замораживается залог). Тестовым аккаунтам докладываем, если не хватает.
+from _topup import topup as _topup  # noqa: E402
+
+
+def _ensure(hdr, need):
+    b = requests.get(f"{API}/balance/me", headers=hdr).json()
+    free = float(b["balance"]) - float(b["frozen_balance"])
+    if float(b["balance"]) <= 0 or free < need:
+        _topup(hdr, max(10_000, int(need - max(free, 0)) + 1000), API)
+
+
+_ensure(owner, 1)
+_ensure(other, 1)
+_ensure(client, 100_000)
+
 lid4 = create(title="Нужны три грузчика", budget=800_000).json()["id"]
 
 r = requests.post(f"{API}/listings/{lid4}/offers", headers=client, json={"price": 100})

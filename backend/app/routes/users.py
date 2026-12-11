@@ -27,7 +27,11 @@ def create_user(user_in: UserCreate, db: Session = Depends(get_db), current_user
     boradi. Bu yerda esa ilgari har qanday foydalanuvchi o'ziga xohlagan
     rolda, jumladan 'admin' rolida, hisob yarata olardi.
     """
-    existing = db.query(User).filter(User.phone == user_in.phone).first()
+    # Raqam bazadagi yagona ko'rinishda (998901234567), /auth/register kabi:
+    # "+998…" bilan saqlangan odam o'z hisobiga kira olmasdi — kirish
+    # raqamni plyussiz qidiradi.
+    phone = to_db_phone(user_in.phone)
+    existing = db.query(User).filter(User.phone == phone).first()
     if existing:
         raise HTTPException(status_code=400, detail="Bu telefon raqam allaqachon ro'yxatdan o'tgan")
 
@@ -35,7 +39,7 @@ def create_user(user_in: UserCreate, db: Session = Depends(get_db), current_user
     new_user = User(
         full_name=user_in.full_name,
         email=user_in.email,
-        phone=user_in.phone,
+        phone=phone,
         password_hash=hashed_pwd,
         role=user_in.role
     )

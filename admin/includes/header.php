@@ -34,6 +34,10 @@ $navSections = [
         ['equipment', 'texnika.php', 'truck', 'Texnika', $navCounts['equipment_no_coords'], 'warn', 'equipment'],
         ['reviews', 'reviews.php', 'star', 'Sharhlar', $navCounts['reviews_flagged'], 'warn', 'equipment'],
     ],
+    "Sovrinli o'yin" => [
+        ['promo_client', 'promo.php?aud=client', 'gift', 'Mijozlar aksiyasi', null, '', 'promo'],
+        ['promo_driver', 'promo.php?aud=driver', 'trophy', 'Haydovchilar aksiyasi', null, '', 'promo'],
+    ],
     'Moliya' => [
         ['balance', 'balance.php', 'credit-card', "To'lovlar", null, '', 'finance'],
         ['payouts', 'payouts.php', 'banknote', 'Pul yechish', $navCounts['payouts_pending'], 'warn', 'payouts'],

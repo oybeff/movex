@@ -114,6 +114,12 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     # haydovchi hujjatlarini tasdiqlaganda beriladi (driver_service.
     # _notify_review). Aks holda har yangi SIM kartadan 50 000 olinardi.
 
+    # Sovrinli o'yin: taklif kodi bilan kelgan bo'lsa — kim taklif qilganini
+    # yozamiz. Xato ro'yxatdan o'tishni buzmaydi (promo_service ichida yutiladi).
+    if user_in.referral_code:
+        from app.services import promo_service
+        promo_service.link_on_register(db, new_user, user_in.referral_code, user_in.referral_source)
+
     # Token shu yerda beriladi — qayta SMS so'ramaslik uchun.
     return _issue_login(new_user)
 

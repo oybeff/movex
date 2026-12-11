@@ -1,19 +1,8 @@
 from sqlalchemy.orm import Session
 from app.models.user import User
-from app.schemas.user import UserCreate, UserUpdate
-from app.services import auth_service
+from app.schemas.user import UserUpdate
 from fastapi import HTTPException
 from app.utils.phone_utils import to_db_phone
-
-
-def create_user(db: Session, user: UserCreate):
-    """Yangi foydalanuvchi yaratish"""
-    hashed_password = auth_service.get_password_hash(user.password)
-    db_user = User(full_name=user.full_name, email=user.email, phone=user.phone, hashed_password=hashed_password)
-    db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
-    return db_user
 
 
 def get_user(db: Session, user_id: int):

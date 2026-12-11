@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
 
+import '../../../core/services/incoming_ringer.dart';
 import '../../../core/models/equipment_request_model.dart';
 import '../../../core/services/equipment_request_service.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -15,7 +16,7 @@ import '../data/driver_api.dart';
 import 'driver_ui.dart';
 import '../../../core/widgets/h_icon.dart';
 
-/// Входящий заказ водителя — макет 01: H3 (сейчас, 15 секунд на ответ,
+/// Входящий заказ водителя — макет 01: H3 (сейчас, 30 секунд на ответ,
 /// свайп), H5 (запланированный — кнопками), H4 (причина отказа).
 ///
 /// Результат: `true` — взял, `false` — отказался, `null` — не ответил
@@ -30,11 +31,12 @@ class DriverIncomingPage extends StatefulWidget {
 }
 
 class _DriverIncomingPageState extends State<DriverIncomingPage> {
-  static const _seconds = 15;
+  static const _seconds = 30;
 
   final _requests = EquipmentRequestService();
   final _api = DriverApi();
   Timer? _timer;
+  Timer? _takenWatch;
   int _left = _seconds;
   bool _busy = false;
 
@@ -51,7 +53,13 @@ class _DriverIncomingPageState extends State<DriverIncomingPage> {
   void initState() {
     super.initState();
     HapticFeedback.heavyImpact();
-    SystemSound.play(SystemSoundType.alert);
+    // Мелодия по кругу до ответа (Шерзодбек 05.12.2026); push мог уже
+    // начать её — тогда она не перезапускается.
+    IncomingRinger.start('driver.ring_title'.tr(), orderTitle(o.equipmentType, o.tariff));
+    _takenWatch = watchIncomingTaken(
+      stillOpen: () async => (await _requests.quickIncoming()).any((x) => x.id == o.id),
+      onTaken: _takenByOther,
+    );
     // Таймер только у «сейчас»: запланированный можно обдумать
     if (!_scheduled) {
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -69,6 +77,8 @@ class _DriverIncomingPageState extends State<DriverIncomingPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _takenWatch?.cancel();
+    IncomingRinger.stop();
     super.dispose();
   }
 
@@ -124,9 +134,21 @@ class _DriverIncomingPageState extends State<DriverIncomingPage> {
     if (go == true && mounted) await context.push('/balance-topup');
   }
 
+  /// Заказ уже взял другой — звонок стоп, экран закрывается. Это не
+  /// «пропуск» (E2): водитель не виноват, что его опередили.
+  void _takenByOther() {
+    if (!mounted || _busy) return;
+    _timer?.cancel();
+    IncomingRinger.stop();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('requests.quick_taken'.tr())));
+    Navigator.of(context).pop(false);
+  }
+
   Future<void> _accept() async {
+    _takenWatch?.cancel();
     if (_busy) return;
     _timer?.cancel();
+    IncomingRinger.stop();
     setState(() => _busy = true);
     HapticFeedback.mediumImpact();
     try {
@@ -157,6 +179,8 @@ class _DriverIncomingPageState extends State<DriverIncomingPage> {
 
   Future<void> _decline() async {
     _timer?.cancel();
+    _takenWatch?.cancel();
+    IncomingRinger.stop();
     final reason = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,

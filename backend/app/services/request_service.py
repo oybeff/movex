@@ -51,6 +51,7 @@ from app.services import (
     notification_service,
     order_service,
     pricing_service,
+    push_service,
     tariff_service,
 )
 
@@ -387,7 +388,7 @@ def _notify_owners_nearby(db: Session, request: EquipmentRequest) -> None:
                 continue
             lang = normalize_language(owner.language)
             if request.mode == "quick":
-                created.append(notification_service.create_localized(
+                n = notification_service.create_localized(
                     db, owner.id, "quick_request",
                     "quick_request.title", "quick_request.body",
                     None, request.equipment_type, None,
@@ -396,7 +397,10 @@ def _notify_owners_nearby(db: Session, request: EquipmentRequest) -> None:
                     price=f"{int(request.budget):,}".replace(",", " "),
                     start=request.start_date,
                     end=request.end_date,
-                ))
+                )
+                if n is not None:
+                    n.ring_ref = push_service.ring_ref("quick", request.id)
+                created.append(n)
                 continue
             created.append(notification_service.create_localized(
                 db, owner.id, "request_created",
@@ -926,4 +930,6 @@ def quick_accept(db: Session, request_id: int, owner: User, equipment_id: Option
 
     # Mijozga "buyurtma tasdiqlandi" — odatdagi buyurtmadagi kabi
     notification_service.notify_order_event(db, order, "confirmed")
+    # Остальным водителям — отбой звонка по этому заказу
+    push_service.cancel_ring(db, "quick_request", push_service.ring_ref("quick", request.id), owner.id)
     return order
