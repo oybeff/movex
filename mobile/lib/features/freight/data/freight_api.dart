@@ -29,6 +29,8 @@ class FreightVehicle {
   double? get bodyL => _dn(j['body_length_m']);
   double? get bodyW => _dn(j['body_width_m']);
   double? get bodyH => _dn(j['body_height_m']);
+  double? get bodyLMax => _dn(j['body_length_max_m']);
+  double? get bodyWMax => _dn(j['body_width_max_m']);
   List<String> get bodyTypes => [for (final b in (j['body_types'] as List? ?? const [])) b as String];
   double? get pricePerKm => _dn(j['price_per_km']);
   double get baseFee => _d(j['base_fee']);
@@ -38,10 +40,14 @@ class FreightVehicle {
   bool get fits => j['fits'] != false;
   String? get fitProblem => j['fit_problem'] as String?;
 
-  /// «2.8 × 1.6 × 1.6 m» — размеры кузова для карточек Y2/Y7/Y8.
-  String? get dims => bodyL == null || bodyW == null
-      ? null
-      : [bodyL, bodyW, if (bodyH != null) bodyH].map((x) => x == x!.roundToDouble() ? x.toStringAsFixed(0) : '$x').join(' × ');
+  /// «2.7–3.1 × 1.6–1.7 × 1.6 m» — размеры кузова для карточек Y2/Y7/Y8.
+  /// Верхняя граница есть — показываем диапазон (размеры у моделей разные).
+  String? get dims {
+    if (bodyL == null || bodyW == null) return null;
+    String n(double x) => x == x.roundToDouble() ? x.toStringAsFixed(0) : '$x';
+    String r(double lo, double? hi) => hi == null || hi <= lo ? n(lo) : '${n(lo)}–${n(hi)}';
+    return [r(bodyL!, bodyLMax), r(bodyW!, bodyWMax), if (bodyH != null) n(bodyH!)].join(' × ');
+  }
 
   /// Влезет ли груз — та же проверка, что на сервере (fit_problem): длину
   /// и ширину можно развернуть, высоту — нет.

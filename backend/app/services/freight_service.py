@@ -182,6 +182,8 @@ def quote(db: Session, from_lat: float, from_lon: float, to_lat: float, to_lon: 
             "volume_m3": v.volume_m3,
             "body_length_m": v.body_length_m,
             "body_width_m": v.body_width_m,
+            "body_length_max_m": v.body_length_max_m,
+            "body_width_max_m": v.body_width_max_m,
             "body_height_m": v.body_height_m,
             "body_types": v.body_list,
             "has_body_choice": len(v.body_list) > 1,

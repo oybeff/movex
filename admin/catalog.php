@@ -188,9 +188,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $brand = trim((string)($_POST['brand'] ?? ''));
         $sizeClass = (string)($_POST['size_class'] ?? 'medium');
         $dims = [];
-        foreach (['body_length_m', 'body_width_m', 'body_height_m'] as $dk) {
+        foreach (['body_length_m', 'body_length_max_m', 'body_width_m', 'body_width_max_m', 'body_height_m'] as $dk) {
             $raw = str_replace(',', '.', trim((string)($_POST[$dk] ?? '')));
             $dims[$dk] = ($raw === '' || !is_numeric($raw) || (float)$raw <= 0) ? null : $raw;
+        }
+        // Yuqori chegara pastkisidan kichik bo'lsa — diapazon emas, o'chiramiz
+        foreach (['body_length' => 'body_length_max_m', 'body_width' => 'body_width_max_m'] as $lo => $hi) {
+            if ($dims[$hi] !== null && ($dims[$lo . '_m'] === null || (float)$dims[$hi] <= (float)$dims[$lo . '_m'])) {
+                $dims[$hi] = null;
+            }
         }
         $bodies = array_values(array_intersect(array_keys($bodyTypes), (array)($_POST['body_types'] ?? [])));
         $bodiesCsv = implode(',', $bodies);
@@ -224,11 +230,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->prepare('
                     INSERT INTO delivery_vehicles (code, name, capacity_kg, volume_m3, base_fee, price_per_km, sort_order,
                                                    price_mode, price_per_hour, min_hours, has_body_choice,
-                                                   brand, size_class, body_length_m, body_width_m, body_height_m, body_types)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ' . $bodyChoice . ', ?, ?, ?, ?, ?, ?)
+                                                   brand, size_class, body_length_m, body_width_m, body_height_m, body_types,
+                                                   body_length_max_m, body_width_max_m)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ' . $bodyChoice . ', ?, ?, ?, ?, ?, ?, ?, ?)
                 ')->execute([$code, $name, $kg, $volRaw === '' ? null : $volRaw, (int)$base, $km, (int)$sort,
                              $mode, $perHour, (int)$minHours, $brand ?: null, $sizeClass,
-                             $dims['body_length_m'], $dims['body_width_m'], $dims['body_height_m'], $bodiesCsv]);
+                             $dims['body_length_m'], $dims['body_width_m'], $dims['body_height_m'], $bodiesCsv,
+                             $dims['body_length_max_m'], $dims['body_width_max_m']]);
                 $message = "«$name» qo'shildi.";
             }
         } else {
@@ -236,11 +244,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 UPDATE delivery_vehicles
                    SET name = ?, capacity_kg = ?, volume_m3 = ?, base_fee = ?, price_per_km = ?, sort_order = ?,
                        price_mode = ?, price_per_hour = ?, min_hours = ?, has_body_choice = ' . $bodyChoice . ',
-                       brand = ?, size_class = ?, body_length_m = ?, body_width_m = ?, body_height_m = ?, body_types = ?
+                       brand = ?, size_class = ?, body_length_m = ?, body_width_m = ?, body_height_m = ?, body_types = ?,
+                       body_length_max_m = ?, body_width_max_m = ?
                  WHERE code = ?
             ')->execute([$name, $kg, $volRaw === '' ? null : $volRaw, (int)$base, $km, (int)$sort,
                          $mode, $perHour, (int)$minHours, $brand ?: null, $sizeClass,
-                         $dims['body_length_m'], $dims['body_width_m'], $dims['body_height_m'], $bodiesCsv, $code]);
+                         $dims['body_length_m'], $dims['body_width_m'], $dims['body_height_m'], $bodiesCsv,
+                         $dims['body_length_max_m'], $dims['body_width_max_m'], $code]);
             $message = "«$name» saqlandi.";
         }
 
@@ -455,8 +465,8 @@ function money($v) {
                                     <option value="<?= $sc ?>" <?= $v['size_class'] === $sc ? 'selected' : '' ?>><?= htmlspecialchars($scl) ?></option>
                                 <?php endforeach; ?>
                             </select><br>
-                            <?php foreach (['body_length_m', 'body_width_m', 'body_height_m'] as $dk): ?>
-                                <input form="<?= $fid ?>" name="<?= $dk ?>" value="<?= $v[$dk] !== null ? rtrim(rtrim((string)$v[$dk], '0'), '.') : '' ?>" style="width:46px;margin-top:4px">
+                            <?php foreach (['body_length_m' => "Bo'yi", 'body_length_max_m' => '…gacha', 'body_width_m' => 'Eni', 'body_width_max_m' => '…gacha', 'body_height_m' => 'Balandligi'] as $dk => $dl): ?>
+                                <input form="<?= $fid ?>" name="<?= $dk ?>" title="<?= htmlspecialchars($dl) ?>, m" placeholder="<?= htmlspecialchars($dl) ?>" value="<?= ($v[$dk] ?? null) !== null ? rtrim(rtrim((string)$v[$dk], '0'), '.') : '' ?>" style="width:46px;margin-top:4px">
                             <?php endforeach; ?><br>
                             <?php $vb = array_filter(explode(',', (string)$v['body_types'])); foreach ($bodyTypes as $bt => $btl): ?>
                                 <label style="font-size:12px;white-space:nowrap"><input form="<?= $fid ?>" type="checkbox" name="body_types[]" value="<?= $bt ?>" <?= in_array($bt, $vb, true) ? 'checked' : '' ?>> <?= htmlspecialchars($btl) ?></label>
@@ -498,7 +508,7 @@ function money($v) {
                 <label>Kamida soat<br><input name="min_hours" value="1" style="width:60px"></label>
                 <label>Marka<br><input name="brand" style="width:100px"></label>
                 <label>Sinf<br><select name="size_class"><?php foreach ($sizeClasses as $sc => $scl): ?><option value="<?= $sc ?>"><?= htmlspecialchars($scl) ?></option><?php endforeach; ?></select></label>
-                <label>Kuzov U×E×B, m<br><input name="body_length_m" style="width:46px"><input name="body_width_m" style="width:46px"><input name="body_height_m" style="width:46px"></label>
+                <label>Kuzov U(dan–gacha)×E(dan–gacha)×B, m<br><input name="body_length_m" placeholder="Bo'yi" style="width:46px"><input name="body_length_max_m" placeholder="…gacha" style="width:46px"><input name="body_width_m" placeholder="Eni" style="width:46px"><input name="body_width_max_m" placeholder="…gacha" style="width:46px"><input name="body_height_m" placeholder="Bal." style="width:46px"></label>
                 <label>Kuzov turlari<br><?php foreach ($bodyTypes as $bt => $btl): ?><label style="font-size:12px"><input type="checkbox" name="body_types[]" value="<?= $bt ?>"> <?= htmlspecialchars($btl) ?></label> <?php endforeach; ?></label>
                 <label>Tartib<br><input name="sort_order" value="0" style="width:60px"></label>
                 <button type="submit" class="btn btn-primary">Qo'shish</button>

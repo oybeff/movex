@@ -60,6 +60,10 @@ class DeliveryVehicleRow(Base):
     size_class = Column(String(10), nullable=False, default="medium")
     body_length_m = Column(Numeric(5, 2), nullable=True)
     body_width_m = Column(Numeric(5, 2), nullable=True)
+    #: Верхняя граница «1.3–1.4 m» (d5f1b3c7e924) — только для показа;
+    #: «sig'maydi» проверяется по нижней (body_length_m / body_width_m).
+    body_length_max_m = Column(Numeric(5, 2), nullable=True)
+    body_width_max_m = Column(Numeric(5, 2), nullable=True)
     body_height_m = Column(Numeric(5, 2), nullable=True)
     #: «tent,open,van,…» — какие кузова бывают у этой модели
     body_types = Column(String(120), nullable=False, default="")

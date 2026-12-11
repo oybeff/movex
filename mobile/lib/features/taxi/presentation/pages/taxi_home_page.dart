@@ -1019,7 +1019,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
             gapLength: 5,
             zIndex: 1,
           ));
-          objs.add((await TaxiMarkers.equipment(null)).at('eq', eq, z: 3));
+          objs.add((await TaxiMarkers.equipment(null, type: _type)).at('eq', eq, z: 3));
           fit = [...line, work];
         }
       } else if (step == _Step.active || step == _Step.confirm || step == _Step.done) {
@@ -1032,7 +1032,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
           strokeWidth: 1.5,
           fillColor: AppPalette.textSuccess.withValues(alpha: .10),
         ));
-        objs.add((await TaxiMarkers.equipment(null)).at('eq', at, z: 3));
+        objs.add((await TaxiMarkers.equipment(null, type: _type)).at('eq', at, z: 3));
         fit = [at];
       } else {
         // Кадры 3–6 и E4: одна точка — куда нужна техника

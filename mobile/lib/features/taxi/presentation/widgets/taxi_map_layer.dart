@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
 
+import '../../../../core/constants/equipment_types.dart';
 import '../../../../core/theme/app_tokens.dart';
 
 /// Метки и линии карты заказа (макет, кадры 3–9).
@@ -28,18 +29,32 @@ class TaxiMarkers {
   static Future<TaxiMarker> pointB(String? label) =>
       _cached('b|$label', () => _marker(_Kind.b, label, false));
 
-  /// Техника: белый круг с синей обводкой и экскаватором.
-  static Future<TaxiMarker> equipment(String? label) =>
-      _cached('e|$label', () => _marker(_Kind.equipment, label, true));
+  /// Техника: белый круг с синей обводкой и синей фотографией машины из
+  /// Figma (та же, что в карточке заказа). Фото нет — SVG типа, нет и
+  /// его — прежний экскаватор.
+  static Future<TaxiMarker> equipment(String? label, {String? type}) =>
+      _cached('e|$label|$type', () => _marker(_Kind.equipment, label, true, type: type));
 
   static Future<TaxiMarker> _cached(String key, Future<TaxiMarker> Function() build) =>
       _cache.putIfAbsent(key, build);
 
   static ui.Picture? _excavator;
 
-  static Future<TaxiMarker> _marker(_Kind kind, String? label, bool darkLabel) async {
+  static Future<ui.Image?> _photo(String? type) async {
+    final path = EquipmentTypes.photoAsset(type);
+    if (path == null) return null;
+    try {
+      final data = await rootBundle.load(path);
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      return (await codec.getNextFrame()).image;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<TaxiMarker> _marker(_Kind kind, String? label, bool darkLabel, {String? type}) async {
     final dpr = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
-    final icon = kind == _Kind.equipment ? 44.0 : 26.0;
+    final icon = kind == _Kind.equipment ? 58.0 : 26.0;
     const gap = 6.0;
 
     TextPainter? text;
@@ -99,12 +114,45 @@ class TaxiMarkers {
       case _Kind.equipment:
         c.drawCircle(center.translate(0, 1), icon / 2, shadow);
         c.drawCircle(center, icon / 2, Paint()..color = AppPalette.brand);
-        c.drawCircle(center, icon / 2 - 2.5, Paint()..color = Colors.white);
-        _excavator ??= (await vg.loadPicture(const SvgAssetLoader('assets/icons/excavator_marker.svg'), null)).picture;
-        c.save();
-        c.translate(center.dx - 12, center.dy - 12);
-        c.drawPicture(_excavator!);
-        c.restore();
+        c.drawCircle(center, icon / 2 - 3, Paint()..color = Colors.white);
+        final photo = await _photo(type);
+        if (photo != null) {
+          // Фото 4:3 на белом фоне — вписываем в круг с полями, обрезая по кругу
+          final inner = icon - 12;
+          final scale = inner / math.max(photo.width, photo.height);
+          final pw = photo.width * scale, ph = photo.height * scale;
+          c.save();
+          c.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: icon / 2 - 3)));
+          c.drawImageRect(
+            photo,
+            Rect.fromLTWH(0, 0, photo.width.toDouble(), photo.height.toDouble()),
+            Rect.fromCenter(center: center, width: pw, height: ph),
+            Paint()..filterQuality = FilterQuality.high,
+          );
+          c.restore();
+        } else {
+          final svg = type == null ? null : EquipmentTypes.svgAsset(type);
+          ui.Picture? pic;
+          Size picSize = const Size(24, 24);
+          if (svg != null) {
+            try {
+              final info = await vg.loadPicture(SvgAssetLoader(svg), null);
+              pic = info.picture;
+              picSize = info.size;
+            } catch (_) {}
+          }
+          if (pic == null) {
+            _excavator ??= (await vg.loadPicture(const SvgAssetLoader('assets/icons/excavator_marker.svg'), null)).picture;
+            pic = _excavator;
+          }
+          final target = icon - 18;
+          final k = target / math.max(picSize.width, picSize.height);
+          c.save();
+          c.translate(center.dx - picSize.width * k / 2, center.dy - picSize.height * k / 2);
+          c.scale(k);
+          c.drawPicture(pic!);
+          c.restore();
+        }
     }
 
     final img = await rec.endRecording().toImage((w * dpr).ceil(), (h * dpr).ceil());
