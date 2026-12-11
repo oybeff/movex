@@ -1,6 +1,14 @@
 package uz.movexgo.app
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import com.android.installreferrer.api.InstallReferrerClient
+import com.android.installreferrer.api.InstallReferrerStateListener
 import com.yandex.mapkit.MapKitFactory
 
 // FlutterFragmentActivity, oddiy FlutterActivity emas: local_auth
@@ -24,6 +32,111 @@ class MainActivity: FlutterFragmentActivity() {
             mapKitConfigured = true
         }
         super.onCreate(savedInstanceState)
+        showOverLockIfIncoming(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        showOverLockIfIncoming(intent)
+    }
+
+    /**
+     * Открыли входящим заказом (push или нажатие на звонок) — экран
+     * включается и показывается поверх блокировки, как звонок. Снимается,
+     * когда Flutter закрыл экран заказа (`stop`).
+     */
+    private fun showOverLockIfIncoming(i: Intent?) {
+        if (i?.getBooleanExtra(IncomingRing.EXTRA_INCOMING, false) != true) return
+        setOverLock(true)
+    }
+
+    private fun setOverLock(on: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(on)
+            setTurnScreenOn(on)
+        }
+    }
+
+    /**
+     * Канал «movex/incoming» — звонок входящего заказа и разрешение
+     * «Поверх других приложений» (incoming_ringer.dart).
+     */
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        // Sovrinli o'yin: Google Play referrer («ref=KOD») — ro'yxatdan
+        // o'tishda taklif kodi o'zi to'ladi (referral_code.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movex/referrer")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "get") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                readInstallReferrer { result.success(it) }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movex/incoming")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "ring" -> {
+                        IncomingRing.ring(
+                            this,
+                            call.argument<String>("title") ?: "",
+                            call.argument<String>("body") ?: "",
+                            bringToFront = false,
+                        )
+                        result.success(null)
+                    }
+                    "stop" -> {
+                        IncomingRing.stop(this)
+                        setOverLock(false)
+                        result.success(null)
+                    }
+                    "canOverlay" -> result.success(IncomingRing.canOverlay(this))
+                    "openOverlaySettings" -> {
+                        try {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:$packageName"),
+                                ),
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** Play Install Referrer; har qanday xato — null (kod qo'lda kiritiladi). */
+    private fun readInstallReferrer(done: (String?) -> Unit) {
+        var answered = false
+        fun answer(v: String?) {
+            if (!answered) {
+                answered = true
+                runOnUiThread { done(v) }
+            }
+        }
+        try {
+            val client = InstallReferrerClient.newBuilder(this).build()
+            client.startConnection(object : InstallReferrerStateListener {
+                override fun onInstallReferrerSetupFinished(code: Int) {
+                    val ref = try {
+                        if (code == InstallReferrerClient.InstallReferrerResponse.OK)
+                            client.installReferrer.installReferrer else null
+                    } catch (e: Exception) {
+                        null
+                    }
+                    try { client.endConnection() } catch (_: Exception) {}
+                    answer(ref)
+                }
+
+                override fun onInstallReferrerServiceDisconnected() = answer(null)
+            })
+        } catch (e: Exception) {
+            answer(null)
+        }
     }
 
     companion object {

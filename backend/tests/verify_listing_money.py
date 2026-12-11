@@ -1,19 +1,18 @@
 """
-E'lonlarda pul: muzlatish, hisob-kitob, ulush.
+E'lonlarda pul — ZALOG sxemasi (23.11.2026 dan, egasining qarori:
+"e'lon berish bepul bo'lsin").
 
-Qoida buyurtmalardagi bilan bir xil:
+    joylash      -> BEPUL, hech narsa muzlatilmaydi
+    olish/taklif -> ijrochining balansi faol (> 0) bo'lishi shart
+    tasdiqlash   -> muallifda kamida 100 000 bo'sh pul; 100 000 ZALOG muzlaydi
+    yakunlash    -> zalog qaytadi, ulush IJROCHIDAN yechiladi
+                    (pulni muallif ijrochiga qo'lda beradi)
+    bekor / muddat -> faqat bor zalog qaytadi
 
-    tasdiqlash -> muallifning balansida summa MUZLAYDI
-    yakunlash  -> summa muallifdan YECHILADI, ijrochiga ulush ayirilib o'tadi
-    rad etish / bekor qilish -> faqat muzlatish olib tashlanadi, pul qoladi
-
-Eng muhim tekshiruvlar:
-  * balansda pul bo'lmasa, tasdiqlab BO'LMAYDI (ilgari mumkin edi);
-  * rad etishda pul muallifda qoladi — yo'qolmaydi va ko'paymaydi;
-  * yakunlashda muallifdan chiqqan summa = ijrochiga tushgan + ulush.
-
-Test IDEMPOTENT: o'z hisoblarini yaratadi va oxirida o'chiradi, stavkani
-qaytaradi.
+Eng muhim tekshiruvlar (11.12.2026 dagi xatolar):
+  * zalogsiz e'lonni bekor qilish/muddati tugashi muallifning BOSHQA
+    muzlatmasiga (buyurtma eskrou) tegmaydi;
+  * yakunlashda ulush haqiqatan yechiladi va budjetga yoziladi.
 
 Ishga tushirish (server ishlab turgan holda):
     venv/bin/python tests/verify_listing_money.py
@@ -170,122 +169,113 @@ def cleanup():
         db.close()
 
 
+def set_frozen(hdr_phone_idx, amount):
+    """Muallifga 'boshqa' muzlatma (masalan, buyurtma eskrou) qo'yadi."""
+    from sqlalchemy import text
+    from app.db.session import SessionLocal
+
+    db = SessionLocal()
+    try:
+        db.execute(text(
+            "UPDATE balances SET frozen_balance = frozen_balance + :a "
+            "WHERE user_id = (SELECT id FROM users WHERE phone = :p)"),
+            {"a": amount, "p": created_phones[hdr_phone_idx]})
+        db.commit()
+    finally:
+        db.close()
+
+
 def main():
     saved_mode = read_setting("commission_mode")
     saved_fixed = read_setting("commission_fixed")
 
     try:
         set_commission("fixed", fixed=5000)
-        author = new_account("client")
-        taker = new_account("client")
+        author = new_account("client")   # created_phones[0]
+        taker = new_account("client")    # created_phones[1]
 
-        head("1. Balansda pul bo'lmasa — byudjetli e'lon JOYLAB bo'lmaydi")
-        # Yangi qoida: byudjet e'lon joylanganda muzlatiladi. Puli yo'q odam
-        # byudjetli e'lon joylay olmaydi — buyurtma va materiallardagi bilan
-        # bir xil. Ilgari e'lon joylanardi, kimdir olardi, muallif esa
-        # tasdiqlay olmasdi — ijrochi bekorga kutardi.
-        r = make_listing_raw(author, 100000)
-        check("nol balansda byudjetli e'lon rad etildi", r.status_code == 400,
-              f"status={r.status_code} {r.text[:120]}")
-        _, frozen = balances(author)
-        check("hech narsa muzlatilmadi", frozen == 0, f"frozen={frozen}")
-
-        head("2. Pul bor — JOYLANGANDA muzlaydi")
-        topup(author, 200000)
+        head("1. Joylash bepul, hech narsa muzlamaydi")
         lid = make_listing(author, 100000)
         bal, frozen = balances(author)
-        check("byudjet joylashda muzlatildi", frozen == Decimal("100000"), f"frozen={frozen}")
+        check("nol balansda ham joylandi", lid > 0)
+        check("hech narsa muzlatilmadi", frozen == 0 and bal == 0, f"{bal} / {frozen}")
+
+        head("2. Ijrochi balansi bo'sh — olib bo'lmaydi")
+        r = requests.post(f"{API}/listings/{lid}/take", headers=taker)
+        check("bo'sh balans bilan olish — 400", r.status_code == 400, f"{r.status_code} {r.text[:120]}")
+        topup(taker, 20000)
+        r = requests.post(f"{API}/listings/{lid}/take", headers=taker)
+        check("balans bor — oldi", r.status_code == 200, f"{r.status_code} {r.text[:120]}")
+
+        head("3. Muallifda 100 000 yo'q — tasdiqlab bo'lmaydi")
+        r = requests.post(f"{API}/listings/{lid}/confirm", headers=author)
+        check("pul yo'q — 400", r.status_code == 400, f"{r.status_code} {r.text[:120]}")
+        topup(author, 200000)
+        r = requests.post(f"{API}/listings/{lid}/confirm", headers=author)
+        check("tasdiqlandi", r.status_code == 200, f"{r.status_code} {r.text[:120]}")
+        bal, frozen = balances(author)
+        check("100 000 zalog muzladi", frozen == Decimal("100000"), f"frozen={frozen}")
         check("balansdan yechilmadi", bal == Decimal("200000"), f"balans={bal}")
 
-        # "olish" pulga tegmaydi, tasdiqlash ham qayta muzlatmaydi
-        requests.post(f"{API}/listings/{lid}/take", headers=taker)
-        _, frozen_after_take = balances(author)
-        check("olishda muzlatish o'zgarmadi", frozen_after_take == Decimal("100000"),
-              f"frozen={frozen_after_take}")
-        r = requests.post(f"{API}/listings/{lid}/confirm", headers=author)
-        check("tasdiqlandi", r.status_code == 200, f"status={r.status_code} {r.text[:120]}")
-        bal, frozen = balances(author)
-        check("tasdiqlashda qayta muzlatilmadi", frozen == Decimal("100000"), f"frozen={frozen}")
-
-        head("3. Bekor qilishda pul muallifda qoladi")
-        lid2 = make_listing(author, 50000)
-        _, frozen_before = balances(author)
-        requests.post(f"{API}/listings/{lid2}/cancel", headers=author)
-        bal_after, frozen_after = balances(author)
-        check("bekor qilishda muzlatish qaytdi",
-              frozen_after == frozen_before - Decimal("50000"),
-              f"{frozen_before} -> {frozen_after}")
-        check("pul yo'qolmadi", bal_after == Decimal("200000"), f"balans={bal_after}")
-
-        head("4. Yakunlashda pul ijrochiga o'tadi, ulush ushlanadi")
+        head("4. Yakunlash: zalog qaytadi, ulush ijrochidan")
         taker_before, _ = balances(taker)
         r = requests.post(f"{API}/listings/{lid}/finish", headers=author)
-        check("yakunlandi", r.status_code == 200, f"status={r.status_code} {r.text[:120]}")
+        check("yakunlandi", r.status_code == 200, f"{r.status_code} {r.text[:120]}")
         bal, frozen = balances(author)
-        check("muallifdan 100 000 yechildi", bal == Decimal("100000"), f"balans={bal}")
-        check("muzlatish tozalandi", frozen == 0, f"frozen={frozen}")
-
+        check("muallif puli joyida", bal == Decimal("200000"), f"balans={bal}")
+        check("zalog qaytdi", frozen == 0, f"frozen={frozen}")
         taker_after, _ = balances(taker)
-        check("ijrochiga 95 000 tushdi (100 000 - 5 000)",
-              taker_after - taker_before == Decimal("95000"),
-              f"farq={taker_after - taker_before}")
-
+        check("ijrochidan 5 000 ulush yechildi", taker_before - taker_after == Decimal("5000"),
+              f"farq={taker_before - taker_after}")
         rows = budget_rows(lid)
-        check("ulush budjetga yozildi", len(rows) == 1 and Decimal(str(rows[0][0])) == Decimal("5000"),
-              str(rows))
+        check("ulush budjetga yozildi", len(rows) == 1 and Decimal(str(rows[0][0])) == Decimal("5000"), str(rows))
 
-        head("5. Rad etishda pul band turadi (e'lon yana ochiq)")
-        # reject_taker e'lonni "open" ga qaytaradi — byudjet band turishi
-        # kerak, boshqa ijrochi olishi mumkin.
-        topup(author, 100000)
-        lid_r = make_listing(author, 60000)
-        _, frozen_before = balances(author)
-        requests.post(f"{API}/listings/{lid_r}/take", headers=taker)
-        requests.post(f"{API}/listings/{lid_r}/reject", headers=author)
-        _, frozen_after = balances(author)
-        check("rad etishda muzlatish saqlanib qoldi",
-              frozen_after == frozen_before, f"{frozen_before} -> {frozen_after}")
-        requests.post(f"{API}/listings/{lid_r}/cancel", headers=author)  # tozalash
+        head("5. Zalogsiz e'lonni bekor qilish BOSHQA muzlatmaga tegmaydi")
+        set_frozen(0, 150000)            # buyurtma eskrou o'rniga
+        lid2 = make_listing(author, 50000)
+        requests.post(f"{API}/listings/{lid2}/take", headers=taker)   # taken, zalog yo'q
+        requests.post(f"{API}/listings/{lid2}/cancel", headers=author)
+        _, frozen = balances(author)
+        check("eskrou 150 000 joyida", frozen == Decimal("150000"), f"frozen={frozen}")
 
-        head("6. Muddat tugaganda muzlatish qaytadi")
-        # Byudjet joylashda muzlatiladi; e'lon olinmasdan muddati tugasa,
-        # pul abadiy band bo'lib qolmasligi kerak. Muddatni bazadan
-        # o'tmishga suramiz va lentani so'raganda expire_stale ishga tushadi.
-        topup(author, 70000)
+        head("6. Muddat tugashi ham boshqa muzlatmaga tegmaydi")
         lid_exp = make_listing(author, 70000)
-        _, frozen_before = balances(author)
         from sqlalchemy import text as _text
         from app.db.session import SessionLocal as _Session
         db = _Session()
         try:
-            db.execute(
-                _text("UPDATE listings SET expires_at = NOW() - INTERVAL '1 day' WHERE id = :i"),
-                {"i": lid_exp},
-            )
+            db.execute(_text("UPDATE listings SET expires_at = NOW() - INTERVAL '1 day' WHERE id = :i"),
+                       {"i": lid_exp})
             db.commit()
         finally:
             db.close()
-        requests.get(f"{API}/listings/feed", headers=taker)   # expire_stale chaqiradi
-        _, frozen_after = balances(author)
-        check("muddat tugaganda muzlatish qaytdi",
-              frozen_after == frozen_before - Decimal("70000"),
-              f"{frozen_before} -> {frozen_after}")
+        requests.get(f"{API}/listings/feed", headers=taker)   # expire_stale
+        _, frozen = balances(author)
+        check("muddat tugadi — eskrou joyida", frozen == Decimal("150000"), f"frozen={frozen}")
 
-        head("7. Foiz rejimi ham ishlaydi")
-        set_commission("percent", percent=10)
-        lid3 = make_listing(author, 100000)
+        head("7. Tasdiqlangan e'lonni bekor qilish — faqat o'z zalogi qaytadi")
+        topup(author, 100000)            # bo'sh: 300 000 - 150 000 = 150 000
+        lid3 = make_listing(author, 80000)
         requests.post(f"{API}/listings/{lid3}/take", headers=taker)
         requests.post(f"{API}/listings/{lid3}/confirm", headers=author)
+        _, frozen = balances(author)
+        check("zalog qo'shildi", frozen == Decimal("250000"), f"frozen={frozen}")
+        requests.post(f"{API}/listings/{lid3}/cancel", headers=author)
+        _, frozen = balances(author)
+        check("bekor — zalog qaytdi, eskrou qoldi", frozen == Decimal("150000"), f"frozen={frozen}")
+
+        head("8. Foiz rejimi: ulush kelishilgan narxdan")
+        set_commission("percent", percent=10)
+        topup(taker, 20000)
+        lid4 = make_listing(author, 100000)
+        requests.post(f"{API}/listings/{lid4}/take", headers=taker)
+        requests.post(f"{API}/listings/{lid4}/confirm", headers=author)
         taker_before, _ = balances(taker)
-        requests.post(f"{API}/listings/{lid3}/finish", headers=author)
+        requests.post(f"{API}/listings/{lid4}/finish", headers=author)
         taker_after, _ = balances(taker)
-        check("foizda ijrochiga 90 000 tushdi",
-              taker_after - taker_before == Decimal("90000"),
-              f"farq={taker_after - taker_before}")
+        check("foizda ijrochidan 10 000 yechildi", taker_before - taker_after == Decimal("10000"),
+              f"farq={taker_before - taker_after}")
     finally:
-        restore = {}
-        if saved_mode is not None:
-            restore["mode"] = saved_mode
         set_commission(saved_mode or "fixed",
                        fixed=saved_fixed if saved_fixed is not None else 5000)
         cleanup()

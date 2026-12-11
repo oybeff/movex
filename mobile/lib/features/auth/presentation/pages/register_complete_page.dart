@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/services/referral_code.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../promo/data/promo_api.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_ui.dart';
@@ -32,6 +34,24 @@ class _RegisterCompletePageState extends State<RegisterCompletePage> {
   final _firstNameCtrl = TextEditingController();
   final _lastNameCtrl = TextEditingController();
 
+  /// Sovrinli o'yin: taklif kodi. Havoladan kelgan bo'lsa — o'zi to'ladi
+  /// (Google Play referrer), aks holda odam qo'lda kiritadi. Ixtiyoriy.
+  final _referralCtrl = TextEditingController();
+  String? _codeFromLink;
+  String? _referralError;
+
+  @override
+  void initState() {
+    super.initState();
+    ReferralCode.fromLink().then((c) {
+      if (c == null || !mounted) return;
+      setState(() {
+        _codeFromLink = c;
+        if (_referralCtrl.text.isEmpty) _referralCtrl.text = c;
+      });
+    });
+  }
+
   final AuthRepository _authRepository = AuthRepository();
   bool _loading = false;
 
@@ -42,13 +62,35 @@ class _RegisterCompletePageState extends State<RegisterCompletePage> {
   void dispose() {
     _firstNameCtrl.dispose();
     _lastNameCtrl.dispose();
+    _referralCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _completeRegistration() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _referralError = null;
+    });
+    final code = _referralCtrl.text.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (code.isNotEmpty) {
+      // Noto'g'ri kod jim yo'qolmasin: odam xatoni ko'rib tuzatadi yoki
+      // maydonni bo'shatadi. Tekshiruvning o'zi ishlamasa — o'tkazib yuboramiz.
+      var valid = true;
+      try {
+        valid = await PromoApi().codeValid(code);
+      } catch (_) {}
+      if (!valid) {
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _referralError = 'promo.code_not_found'.tr();
+          });
+        }
+        return;
+      }
+    }
     try {
       // Ikki maydon bitta satrga yig'iladi. Familiya bo'sh bo'lsa ortiqcha
       // bo'shliq qolmasligi uchun trim qilinadi — aks holda serverga
@@ -63,6 +105,8 @@ class _RegisterCompletePageState extends State<RegisterCompletePage> {
         fullName: fullName,
         phone: widget.phone,
         role: widget.role,
+        referralCode: code,
+        referralSource: code.isNotEmpty && code == _codeFromLink ? 'link' : 'code',
       );
 
       if (!mounted) return;
@@ -134,6 +178,22 @@ class _RegisterCompletePageState extends State<RegisterCompletePage> {
                             next: true),
                         const SizedBox(height: AppSpacing.md),
                         _buildField(_lastNameCtrl, 'auth.last_name'.tr()),
+                        const SizedBox(height: AppSpacing.md),
+                        TextFormField(
+                          controller: _referralCtrl,
+                          textCapitalization: TextCapitalization.characters,
+                          textInputAction: TextInputAction.done,
+                          onChanged: (_) {
+                            if (_referralError != null) setState(() => _referralError = null);
+                          },
+                          style: AppTypography.bodyMedium,
+                          cursorColor: AppPalette.brand,
+                          decoration: InputDecoration(
+                            labelText: 'promo.code_field'.tr(),
+                            errorText: _referralError,
+                            helperText: 'promo.code_field_hint'.tr(),
+                          ),
+                        ),
                       ],
                     ),
                   ),

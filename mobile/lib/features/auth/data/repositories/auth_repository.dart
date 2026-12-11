@@ -111,6 +111,8 @@ class AuthRepository {
     required String fullName,
     required String phone,
     required String role,
+    String? referralCode,
+    String? referralSource,
   }) async {
     final cleanPhone = getCleanPhoneNumber(phone);
 
@@ -121,6 +123,10 @@ class AuthRepository {
         "phone": cleanPhone,
         "password": "dummy", // Backend generates random password
         "role": role,
+        // Sovrinli o'yin: kim taklif qilgan (bo'sh — hech kim)
+        if (referralCode != null && referralCode.isNotEmpty) "referral_code": referralCode,
+        if (referralCode != null && referralCode.isNotEmpty && referralSource != null)
+          "referral_source": referralSource,
       },
     );
     return _saveSession(response.data);

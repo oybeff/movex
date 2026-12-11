@@ -33,7 +33,7 @@ Faqat xizmat ishlashi uchun: kirish, buyurtma rasmiylashtirish, tomonlar aloqasi
 4. Ma’lumot kimga uzatiladi
 
 Faqat xizmat ularsiz ishlamaydiganlarga va faqat kerakli hajmda:
-• Eskiz (O‘zbekiston) — kirish kodi bilan SMS yuborish. Telefon raqam va SMS matnini oladi.
+• Eskiz (O‘zbekiston) — kirish kodi bilan SMS yuborish. Telefon raqam va SMS matnini oladi. «Sovrinli o‘yin» bo‘limida siz tanishingizni SMS orqali taklif qilsangiz, Eskiz uning raqamini va taklif matnini (ismingiz va taklif havolasi) oladi; bu raqam bizda faqat takroriy yuborishning oldini olish uchun saqlanadi.
 • Multicard / Rahmat (O‘zbekiston) — to‘lovlarni qabul qilish va kartaga o‘tkazish. Hisobni to‘ldirishda karta ma’lumotlarini to‘lov tizimi sahifasida kiritasiz, ilova ularni olmaydi. Pul yechishda pul o‘tkaziladigan karta raqamini uzatamiz.
 • Yandex — ilovadagi xarita. Xarita ko‘rsatilganda Yandex qurilmaning texnik ma’lumotlari va xaritaning ko‘rinadigan qismini oladi.
 • Google Firebase (Firebase Cloud Messaging) — buyurtmalar, hujjat tekshiruvi va to‘lovlar haqida push-xabarnomalarni yetkazish. Qurilmaning push-tokeni va xabarnoma matnini oladi.

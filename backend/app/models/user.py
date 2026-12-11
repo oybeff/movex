@@ -67,6 +67,9 @@ class User(Base):
     app_version = Column(String(20), nullable=True)
     app_platform = Column(String(10), nullable=True)
     app_flavor = Column(String(10), nullable=True)
+    # Sovrinli o'yin: shaxsiy taklif kodi (movexgo.uz/r/KOD). Birinchi
+    # so'rovda promo_service.ensure_code yaratadi.
+    referral_code = Column(String(12), unique=True, nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

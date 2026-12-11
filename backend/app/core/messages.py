@@ -401,6 +401,26 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "uz": "{route}. Kim birinchi olsa — o'shaniki.",
         "ru": "{route}. Кто первый возьмёт — тому и заказ.",
     },
+    "promo_ticket.title": {
+        "uz": "Sizga {count} ta o'yin chiptasi berildi!",
+        "ru": "Вам начислено билетов: {count}!",
+    },
+    "promo_ticket.body": {
+        "uz": "Taklif qilgan tanishingiz shartni bajardi. Chiptalar «{campaign}» qur'asida qatnashadi.",
+        "ru": "Приглашённый вами знакомый выполнил условие. Билеты участвуют в розыгрыше «{campaign}».",
+    },
+    "promo_ticket.body_next": {
+        "uz": "Taklif qilgan tanishingiz shartni bajardi. Chiptalar keyingi qur'ada qatnashadi.",
+        "ru": "Приглашённый вами знакомый выполнил условие. Билеты участвуют в следующем розыгрыше.",
+    },
+    "promo_won.title": {
+        "uz": "Tabriklaymiz! Siz g'olib bo'ldingiz 🎉",
+        "ru": "Поздравляем! Вы выиграли 🎉",
+    },
+    "promo_won.body": {
+        "uz": "«{campaign}» qur'asida sovg'a: {prize}. Chipta {ticket}. Tez orada siz bilan bog'lanamiz.",
+        "ru": "Розыгрыш «{campaign}», приз: {prize}. Билет {ticket}. Мы скоро свяжемся с вами.",
+    },
     "material_driver_found.title": {
         "uz": "Haydovchi topildi",
         "ru": "Водитель найден",

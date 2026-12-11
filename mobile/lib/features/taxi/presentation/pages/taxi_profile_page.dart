@@ -21,6 +21,7 @@ import 'help_page.dart';
 import 'payment_methods_page.dart';
 import 'personal_page.dart';
 import 'saved_addresses_page.dart';
+import '../../../promo/presentation/promo_page.dart';
 import 'orders_page.dart';
 import 'taxi_notifications_page.dart';
 
@@ -371,6 +372,9 @@ class _TaxiProfilePageState extends State<TaxiProfilePage> {
                       _stat(_cards?.length.toString() ?? '—', 'taxi.stat_cards'.tr()),
                     ],
                   ),
+                  const SizedBox(height: 20),
+                  // Sovrinli o'yin (Шерзодбек 08.12.2026)
+                  PromoBanner(isDriver: false, onTap: () => _push(const PromoPage())),
                   const SizedBox(height: 20),
                   GroupLabel('profile.section_main'.tr()),
                   const SizedBox(height: 8),

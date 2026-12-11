@@ -35,6 +35,9 @@ from app.services.zone_service import point_in_polygon  # noqa: E402
 API = os.environ.get("API", "http://127.0.0.1:8000")
 ok_count = fail_count = 0
 created_ids, created_phones, zone_ids = [], [], []
+#: Чужие включённые зоны (демо-сид seed_regions_demo, ручные из админки)
+#: перекрывают точки теста. На время прогона выключаем, потом включаем.
+_paused_zones = []
 TYPE = "compressor"   # не занят другими наборами; прежние тарифы восстанавливаются
 _saved_tariffs = []
 
@@ -113,6 +116,8 @@ def main():
     tri = [[0, 0], [0, 10], [10, 0]]
     check("треугольник: (2,2) внутри, (8,8) снаружи", point_in_polygon(2, 2, tri) and not point_in_polygon(8, 8, tri))
 
+    _paused_zones.extend(r[0] for r in (sql("UPDATE price_zones SET is_enabled = false "
+                                             "WHERE is_enabled RETURNING id") or []))
     _saved_tariffs.extend(sql("SELECT tier, price_per_hour, min_hours, is_active, eta_minutes, package_hours, "
                               "package_price FROM tariffs WHERE equipment_type = :t", t=TYPE) or [])
     sql("DELETE FROM tariffs WHERE equipment_type = :t", t=TYPE)
@@ -191,6 +196,7 @@ def cleanup():
         db.execute(text("DELETE FROM users WHERE id = ANY(:ids)"), {"ids": created_ids})
         db.execute(text("DELETE FROM otp_verifications WHERE phone = ANY(:ps)"), {"ps": created_phones})
         db.execute(text("DELETE FROM price_zones WHERE id = ANY(:ids)"), {"ids": zone_ids})
+        db.execute(text("UPDATE price_zones SET is_enabled = true WHERE id = ANY(:ids)"), {"ids": _paused_zones})
         db.execute(text("DELETE FROM tariffs WHERE equipment_type = :t"), {"t": TYPE})
         for r in _saved_tariffs:
             db.execute(text("INSERT INTO tariffs (equipment_type, tier, price_per_hour, min_hours, is_active, "

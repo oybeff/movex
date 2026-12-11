@@ -6,6 +6,53 @@
   <title>MoveX GO — Maxsus texnika ijarasi, yuk tashish va qurilish materiallari</title>
   <meta name="description" content="MoveX GO — O‘zbekistonda maxsus texnika ijarasi, yuk tashish va qurilish materiallari platformasi. Ilovani yuklab oling, franshiza va taksopark hamkorligi.">
   <meta name="theme-color" content="#316DC8">
+  <link rel="canonical" href="https://movexgo.uz/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MoveX GO">
+  <meta property="og:url" content="https://movexgo.uz/">
+  <meta property="og:title" content="MoveX GO — maxsus texnika, yuk tashish va qurilish materiallari bir ilovada">
+  <meta property="og:description" content="Ekskavator, avtokran, samosval va yuk mashinasini xaritadan buyurtma qiling. Shaffof tarif, escrow to‘lov, 24/7 qo‘llab-quvvatlash.">
+  <meta property="og:image" content="https://movexgo.uz/assets/og-image.jpg">
+  <meta property="og:locale" content="uz_UZ">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-mark.svg">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "name": "MoveX GO",
+        "url": "https://movexgo.uz/",
+        "telephone": "+998200059890",
+        "email": "yakuboff25@gmail.com",
+        "areaServed": "UZ",
+        "sameAs": ["https://t.me/movex_support"]
+      },
+      {
+        "@type": "MobileApplication",
+        "name": "MoveXgo",
+        "operatingSystem": "ANDROID",
+        "applicationCategory": "BusinessApplication",
+        "installUrl": "https://play.google.com/store/apps/details?id=uz.movexgo.app",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "UZS" }
+      },
+      {
+        "@type": "MobileApplication",
+        "name": "MoveX GO Driver",
+        "operatingSystem": "ANDROID",
+        "applicationCategory": "BusinessApplication",
+        "installUrl": "https://play.google.com/store/apps/details?id=uz.movexgo.driver",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "UZS" }
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --brand: #316DC8;
@@ -15,6 +62,7 @@
       --accent: #F6C849;
       --accent-pressed: #E9B52E;
       --accent-subtle: #FDF3D6;
+      --accent-text: #946A00;
       --navy: #162438;
       --navy-800: #193250;
       --page: #F1F3F7;
@@ -22,16 +70,18 @@
       --border: #E5E9EE;
       --text: #162438;
       --muted: #5F6B7A;
-      --green: #4CA194;
+      --green: #2F7F72;
+      --green-2: #4CA194;
       --green-subtle: #E8F4EF;
       --radius: 16px;
       --radius-lg: 24px;
       --shadow: 0 10px 30px rgba(22, 36, 56, 0.06);
-      --container: 1140px;
+      --shadow-lg: 0 24px 60px rgba(22, 36, 56, 0.14);
+      --container: 1180px;
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
     body {
       margin: 0;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -40,650 +90,710 @@
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
-
     a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    button { font: inherit; }
+    .container { max-width: var(--container); margin: 0 auto; padding: 0 20px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-    .container {
-      max-width: var(--container);
-      margin: 0 auto;
-      padding: 0 20px;
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      height: 52px; padding: 0 24px; border-radius: 14px; border: 1px solid transparent;
+      font-weight: 700; font-size: 15px; cursor: pointer; transition: .18s; white-space: nowrap;
     }
+    .btn svg { flex: none; }
+    .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 8px 20px rgba(49,109,200,.25); }
+    .btn-primary:hover { background: var(--brand-pressed); transform: translateY(-1px); }
+    .btn-accent { background: var(--accent); color: var(--navy); }
+    .btn-accent:hover { background: var(--accent-pressed); transform: translateY(-1px); }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--navy); }
+    .btn-outline:hover { border-color: #c8d0da; }
+    .btn-dark { background: var(--navy); color: #fff; }
+    .btn-dark:hover { background: var(--navy-800); }
+    .btn-sm { height: 40px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
 
-    /* Header */
+    .store-btn {
+      display: inline-flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px 0 14px;
+      border-radius: 14px; background: var(--navy); color: #fff; transition: .18s;
+    }
+    .store-btn:hover { background: var(--navy-800); transform: translateY(-1px); }
+    .store-btn small { display: block; font-size: 10px; opacity: .7; line-height: 1.2; }
+    .store-btn b { display: block; font-size: 16px; line-height: 1.2; }
+    .store-btn.soon { background: #fff; color: var(--muted); border: 1px dashed var(--border); cursor: default; }
+    .store-btn.soon:hover { transform: none; }
+
+    /* ---------- Header ---------- */
     .header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255,255,255,.9); backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
-    .header-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      height: 70px;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 20px;
-      letter-spacing: -0.02em;
-      color: var(--navy);
-    }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 70px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; color: var(--navy); }
     .brand-mark {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--brand);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 18px;
-      box-shadow: 0 4px 12px rgba(49, 109, 200, 0.28);
+      width: 38px; height: 38px; border-radius: 10px; background: var(--brand); color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; box-shadow: 0 4px 12px rgba(49,109,200,.28);
     }
     .brand span { color: var(--brand); }
+    .brand .brand-mark { color: #fff; }
+    .logo-img { height: 36px; width: auto; display: block; }
+    .footer .logo-img { height: 40px; }
+    .nav { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+    .nav a { padding: 8px 12px; border-radius: 10px; transition: .15s; }
+    .nav a:hover, .nav a.active { color: var(--brand); background: var(--brand-subtle); }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .lang-switch { display: inline-flex; background: var(--page); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+    .lang-btn { border: 0; background: transparent; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .lang-btn.active { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .burger { display: none; width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--border); background: #fff; cursor: pointer; place-items: center; }
 
-    .nav {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--muted);
+    /* ---------- Hero ---------- */
+    .hero { position: relative; overflow: hidden; padding: 56px 0 40px; background: linear-gradient(180deg, #fff 0%, var(--page) 100%); }
+    .hero::before {
+      content: ""; position: absolute; right: -10%; top: -20%; width: 720px; height: 720px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(49,109,200,.14), transparent 65%); pointer-events: none;
     }
-    .nav a:hover { color: var(--brand); }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .lang-switch {
-      display: inline-flex;
-      background: var(--page);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
-    }
-    .lang-btn {
-      border: 0;
-      background: transparent;
-      padding: 6px 11px;
-      border-radius: 7px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .lang-btn.active {
-      background: var(--surface);
-      color: var(--navy);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 13px 20px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 15px;
-      border: 0;
-      cursor: pointer;
-      transition: transform 0.12s ease, background-color 0.15s ease;
-    }
-    .btn:active { transform: translateY(1px); }
-    .btn-primary {
-      background: var(--brand);
-      color: #fff;
-    }
-    .btn-primary:hover { background: var(--brand-pressed); }
-    .btn-accent {
-      background: var(--accent);
-      color: var(--navy);
-    }
-    .btn-accent:hover { background: var(--accent-pressed); }
-    .btn-outline {
-      background: var(--surface);
-      color: var(--navy);
-      border: 1px solid var(--border);
-    }
-    .btn-outline:hover { border-color: var(--brand); color: var(--brand); }
-
-    /* Hero */
-    .hero {
-      padding: 56px 0 44px;
-      background: linear-gradient(180deg, #FFFFFF 0%, var(--page) 100%);
-    }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 32px;
-      align-items: center;
-    }
+    .hero-grid { position: relative; display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--brand-subtle);
-      color: var(--brand);
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 16px;
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+      background: var(--brand-subtle); color: var(--brand); font-size: 13px; font-weight: 700;
     }
-    .hero h1 {
-      font-size: clamp(30px, 4.4vw, 46px);
-      line-height: 1.14;
-      letter-spacing: -0.03em;
-      margin: 0 0 16px;
-      color: var(--navy);
-    }
-    .hero p.lead {
-      font-size: 17px;
-      color: var(--muted);
-      margin: 0 0 26px;
-      max-width: 580px;
-    }
-    .hero-cta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 28px;
-    }
-    .stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 24px;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
-    }
-    .stat-num {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--navy);
-      line-height: 1.2;
-    }
-    .stat-lbl {
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green-2); box-shadow: 0 0 0 4px rgba(76,161,148,.2); }
+    h1 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.06; letter-spacing: -.035em; margin: 18px 0 16px; font-weight: 800; }
+    h1 .hl { color: var(--brand); }
+    .lead { font-size: 18px; color: var(--muted); max-width: 580px; margin: 0; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .hero-stats { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .stat-val { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+    .stat-lbl { font-size: 13px; color: var(--muted); }
 
-    .hero-card {
-      background: var(--navy);
-      color: #fff;
-      border-radius: var(--radius-lg);
-      padding: 28px;
-      box-shadow: 0 18px 44px rgba(22, 36, 56, 0.22);
-      position: relative;
-      overflow: hidden;
+    .hero-visual { position: relative; display: flex; justify-content: center; align-items: flex-start; min-height: 690px; padding-top: 10px; }
+    .phone {
+      position: relative; width: 290px; border-radius: 46px; padding: 10px; background: var(--navy);
+      box-shadow: var(--shadow-lg), inset 0 0 0 2px #2b3c55; flex: none;
     }
-    .hero-card::after {
-      content: "";
-      position: absolute;
-      width: 220px;
-      height: 220px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(49, 109, 200, 0.35), transparent 70%);
-      right: -50px;
-      top: -50px;
-      pointer-events: none;
+    .phone img { border-radius: 36px; width: 100%; height: auto; aspect-ratio: 375/812; object-fit: cover; object-position: top; background: #fff; }
+    .phone::after { content: ""; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 84px; height: 22px; border-radius: 20px; background: var(--navy); }
+    .hero .phone { z-index: 2; transform: rotate(2deg); }
+    .hero .phone.back { position: absolute; z-index: 1; width: 240px; left: 2%; top: 60px; transform: rotate(-7deg); opacity: .96; }
+    .float-card {
+      position: absolute; z-index: 3; background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow-lg);
+      display: flex; gap: 12px; align-items: center; font-size: 13px; animation: bob 5s ease-in-out infinite;
     }
-    .hero-card h2 {
-      font-size: 20px;
-      margin: 0 0 8px;
-    }
-    .hero-card p {
-      color: #B7C4D6;
-      font-size: 14px;
-      margin: 0 0 20px;
-    }
-    .mini-list {
-      display: grid;
-      gap: 12px;
-    }
-    .mini-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .mini-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent);
-      flex: none;
-    }
+    .float-card b { display: block; font-size: 14px; }
+    .float-card small { color: var(--muted); }
+    .float-card .fi { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+    .float-card.f1 { right: -6px; top: 70px; }
+    .float-card.f2 { right: 4%; bottom: 70px; animation-delay: -2.5s; }
+    .float-card.f2 img { width: 64px; height: 44px; object-fit: contain; }
+    @keyframes bob { 50% { transform: translateY(-8px); } }
 
-    /* Sections */
-    section { padding: 48px 0; }
-    .section-head {
-      max-width: 680px;
-      margin-bottom: 28px;
-    }
-    .section-tag {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-weight: 800;
-      color: var(--brand);
-      margin-bottom: 6px;
-    }
-    .section-head h2 {
-      font-size: clamp(24px, 3vw, 32px);
-      line-height: 1.2;
-      margin: 0 0 10px;
-      letter-spacing: -0.02em;
-    }
-    .section-head p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 16px;
-    }
+    /* Ecosystem strip */
+    .eco { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 24px; position: relative; }
+    .eco-item { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; gap: 12px; align-items: center; }
+    .eco-item img { width: 64px; height: 46px; object-fit: contain; flex: none; }
+    .eco-item .ei { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+    .eco-item span { font-size: 13px; font-weight: 600; line-height: 1.35; }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-    }
+    /* ---------- Sections ---------- */
+    section { padding: 88px 0; }
+    .section-head { max-width: 720px; margin-bottom: 40px; }
+    .section-head.center { margin-inline: auto; text-align: center; }
+    .section-tag { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--brand); margin-bottom: 10px; }
+    h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.12; letter-spacing: -.03em; margin: 0 0 12px; font-weight: 800; }
+    .section-head p { color: var(--muted); font-size: 17px; margin: 0; }
+    .white { background: #fff; }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 26px;
-      box-shadow: var(--shadow);
-    }
-    .card h3 {
-      font-size: 20px;
-      margin: 0 0 8px;
-      color: var(--navy);
-    }
-    .card p {
-      color: var(--muted);
-      margin: 0 0 16px;
-      font-size: 15px;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 12px;
-    }
+    .badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .badge-blue { background: var(--brand-subtle); color: var(--brand); }
-    .badge-yellow { background: var(--accent-subtle); color: #9A6D00; }
-    .badge-green { background: var(--green-subtle); color: #246E63; }
+    .badge-yellow { background: var(--accent-subtle); color: var(--accent-text); }
+    .badge-green { background: var(--green-subtle); color: var(--green); }
 
-    .check-list {
-      list-style: none;
-      padding: 0;
-      margin: 0 0 20px;
-      display: grid;
-      gap: 10px;
+    /* Catalog */
+    .catalog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .cat {
+      background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 14px; transition: .2s;
+      display: flex; flex-direction: column;
     }
-    .check-list li {
-      position: relative;
-      padding-left: 24px;
-      font-size: 14px;
-      color: var(--text);
+    .cat:hover { border-color: var(--brand-100); box-shadow: var(--shadow); transform: translateY(-3px); }
+    .cat .ph { background: linear-gradient(160deg, var(--brand-subtle), #fff); border-radius: 14px; aspect-ratio: 3/2; display: grid; place-items: center; margin-bottom: 12px; overflow: hidden; }
+    .cat .ph img { width: 90%; height: auto; mix-blend-mode: multiply; transition: .35s; }
+    .cat:hover .ph img { transform: scale(1.05); }
+    .cat h3 { font-size: 16px; margin: 0 0 2px; }
+    .cat p { font-size: 13px; color: var(--muted); margin: 0; }
+    .catalog-cta { margin-top: 28px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 14px; }
+
+    /* How it works */
+    .how { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
+    .steps { display: grid; gap: 10px; }
+    .step {
+      display: flex; gap: 16px; padding: 18px; border-radius: 18px; border: 1px solid transparent; cursor: pointer; transition: .2s; text-align: left;
+      background: transparent; width: 100%; color: inherit;
     }
+    .step:hover { background: #fff; }
+    .step.active { background: #fff; border-color: var(--border); box-shadow: var(--shadow); }
+    .step .num { width: 40px; height: 40px; border-radius: 12px; background: var(--page); color: var(--muted); display: grid; place-items: center; font-weight: 800; flex: none; transition: .2s; }
+    .step.active .num { background: var(--brand); color: #fff; }
+    .step h3 { font-size: 17px; margin: 0 0 4px; }
+    .step p { margin: 0; color: var(--muted); font-size: 14px; }
+    .how-visual { display: flex; justify-content: center; position: relative; }
+    .how-visual::before { content: ""; position: absolute; inset: 8% 10%; border-radius: 40px; background: linear-gradient(160deg, var(--brand-subtle), var(--accent-subtle)); }
+    .how-visual .phone { width: 300px; }
+    .how-visual .phone img { transition: opacity .25s; }
+
+    /* Apps */
+    .apps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .app-card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 32px; position: relative; overflow: hidden;
+      display: grid; grid-template-columns: 1fr 150px; gap: 20px;
+    }
+    .app-card h3 { font-size: 24px; margin: 14px 0 8px; letter-spacing: -.02em; }
+    .app-card > div > p { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
+    .check-list { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; font-size: 14px; }
+    .check-list li { display: flex; gap: 10px; align-items: flex-start; }
     .check-list li::before {
-      content: "✓";
-      position: absolute;
-      left: 0;
-      top: 0;
-      color: var(--brand);
-      font-weight: 800;
+      content: ""; flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%;
+      background: var(--green-subtle) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F7F72' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat;
     }
+    .app-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .app-card .mini-phone { align-self: end; margin-bottom: -60px; }
+    .app-card .mini-phone .phone { width: 150px; border-radius: 26px; padding: 6px; }
+    .app-card .mini-phone .phone img { border-radius: 21px; }
+    .app-card .mini-phone .phone::after { width: 44px; height: 12px; top: 11px; }
+    .qr { display: flex; gap: 12px; align-items: center; margin-top: 16px; font-size: 12px; color: var(--muted); }
+    .qr img { width: 76px; height: 76px; border-radius: 10px; border: 1px solid var(--border); padding: 4px; background: #fff; }
 
-    .store-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .store-soon {
-      display: inline-flex;
-      align-items: center;
-      padding: 12px 16px;
-      border-radius: 12px;
-      background: var(--page);
-      color: var(--muted);
-      font-size: 14px;
-      font-weight: 600;
-      border: 1px dashed var(--border);
-    }
+    /* Services */
+    .services { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .srv { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; transition: .2s; }
+    .srv:hover { box-shadow: var(--shadow); }
+    .srv .ph { background: linear-gradient(160deg, var(--brand-subtle), #fff); height: 190px; display: grid; place-items: center; }
+    .srv .ph img { max-height: 160px; width: auto; mix-blend-mode: multiply; }
+    .srv .ph.mat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 14px 12px 10px; place-items: stretch; }
+    .mat-grid figure { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+    .mat-grid img { width: 100%; height: auto; max-height: 120px; object-fit: contain; }
+    .mat-grid figcaption { font-size: 12px; font-weight: 600; color: var(--navy); }
+    .srv .body { padding: 24px; }
+    .srv h3 { font-size: 20px; margin: 12px 0 8px; }
+    .srv p { color: var(--muted); font-size: 14px; margin: 0; }
 
-    /* Partner highlight banner */
-    .partner-box {
-      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-800) 100%);
-      color: #fff;
-      border-radius: var(--radius-lg);
-      padding: 34px;
-      display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
-      gap: 28px;
-      align-items: center;
-    }
-    .partner-box h3 {
-      margin: 0 0 10px;
-      font-size: 26px;
-      color: #fff;
-    }
-    .partner-box p {
-      margin: 0 0 18px;
-      color: #CBD6E5;
-    }
-    .partner-points {
-      display: grid;
-      gap: 10px;
-      font-size: 14px;
-      color: #E5EDF8;
-    }
-    .partner-actions {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: var(--radius);
-      padding: 22px;
-      display: grid;
-      gap: 12px;
-    }
+    /* Tariffs */
+    .tariffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .tariff { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 24px; }
+    .tariff .ti { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 14px; }
+    .tariff h3 { font-size: 18px; margin: 0 0 6px; }
+    .tariff p { color: var(--muted); font-size: 14px; margin: 0; }
+    .tariff.hot { border: 2px solid var(--accent); }
 
-    /* Contact cards */
-    .contact-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    /* Trust */
+    .trust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .trust-item { padding: 22px; border-radius: 20px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+    .trust-item .ti { width: 44px; height: 44px; border-radius: 12px; background: rgba(246,200,73,.14); color: var(--accent); display: grid; place-items: center; margin-bottom: 14px; }
+    .trust-item h3 { font-size: 17px; margin: 0 0 6px; color: #fff; }
+    .trust-item p { margin: 0; color: #A9B6C8; font-size: 14px; }
+    .dark { background: var(--navy); color: #fff; }
+    .dark .section-tag { color: var(--accent); }
+    .dark .section-head p { color: #A9B6C8; }
+
+    /* Franchise */
+    .franchise {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-800) 100%); color: #fff; border-radius: 28px; padding: 48px;
+      display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; position: relative; overflow: hidden;
     }
-    .contact-label {
-      font-size: 13px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .contact-val {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--navy);
-      word-break: break-word;
-    }
-    .contact-val:hover { color: var(--brand); }
+    .franchise::after { content: ""; position: absolute; right: -120px; top: -120px; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, rgba(49,109,200,.4), transparent 70%); }
+    .franchise .section-tag { color: var(--accent); }
+    .franchise h2 { color: #fff; }
+    .franchise > div > p { color: #C5D0DE; margin: 0 0 20px; }
+    .fr-points { display: grid; gap: 10px; font-size: 14px; color: #E2E8F0; }
+    .fr-box { position: relative; z-index: 1; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 26px; align-self: center; }
+    .fr-box h3 { margin: 0 0 8px; font-size: 18px; }
+    .fr-box p { margin: 0 0 18px; color: #C5D0DE; font-size: 14px; }
+    .fr-box .btn { width: 100%; margin-bottom: 10px; white-space: normal; height: auto; min-height: 52px; padding: 12px 18px; text-align: center; }
+
+    /* Parks */
+    .parks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .park { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 26px; }
+    .park .pi { width: 46px; height: 46px; border-radius: 12px; background: var(--brand-subtle); color: var(--brand); display: grid; place-items: center; margin-bottom: 14px; }
+    .park h3 { font-size: 18px; margin: 0 0 8px; }
+    .park p { color: var(--muted); font-size: 14px; margin: 0; }
+
+    /* FAQ */
+    .faq { max-width: 820px; margin: 0 auto; display: grid; gap: 10px; }
+    .faq details { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 0 22px; transition: .2s; }
+    .faq details[open] { box-shadow: var(--shadow); }
+    .faq summary { list-style: none; cursor: pointer; padding: 18px 0; font-weight: 700; display: flex; justify-content: space-between; gap: 16px; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; font-size: 24px; line-height: 1; color: var(--brand); transition: .2s; font-weight: 500; }
+    .faq details[open] summary::after { transform: rotate(45deg); }
+    .faq details p { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+
+    /* Contact */
+    .contacts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .contact { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 22px; display: flex; gap: 14px; align-items: center; transition: .2s; }
+    .contact:hover { border-color: var(--brand-100); box-shadow: var(--shadow); }
+    .contact .ci { width: 48px; height: 48px; border-radius: 14px; background: var(--brand-subtle); color: var(--brand); display: grid; place-items: center; flex: none; }
+    .contact small { display: block; color: var(--muted); font-size: 13px; }
+    .contact b { font-size: 16px; word-break: break-all; }
 
     /* Footer */
-    footer {
-      background: var(--navy);
-      color: #B7C4D6;
-      padding: 36px 0;
-      margin-top: 24px;
-      font-size: 14px;
-    }
-    .footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-    }
-    .footer-links a:hover { color: #fff; text-decoration: underline; }
+    .footer { background: var(--navy); color: #A9B6C8; padding: 56px 0 28px; font-size: 14px; }
+    .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 32px; }
+    .footer .brand { color: #fff; margin-bottom: 14px; }
+    .footer h4 { color: #fff; margin: 0 0 14px; font-size: 14px; }
+    .footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .footer a:hover { color: #fff; }
+    .footer-bottom { border-top: 1px solid rgba(255,255,255,.1); margin-top: 40px; padding-top: 22px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
-    @media (max-width: 900px) {
+    /* Mobile sticky CTA */
+    .mobile-cta { display: none; }
+
+    /* Reveal */
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.in { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .float-card { animation: none; }
+      html { scroll-behavior: auto; }
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1024px) {
+      .hero-grid, .how, .franchise { grid-template-columns: 1fr; }
+      .hero-visual { min-height: 560px; }
+      .catalog { grid-template-columns: repeat(3, 1fr); }
+      .eco, .trust { grid-template-columns: repeat(2, 1fr); }
+      .apps-grid { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .how-visual { order: -1; }
+    }
+    @media (max-width: 860px) {
       .nav { display: none; }
-      .hero-grid, .grid-2, .grid-3, .partner-box {
-        grid-template-columns: 1fr;
+      .nav.open { display: flex; flex-direction: column; align-items: stretch; position: absolute; top: 70px; left: 0; right: 0; background: #fff; padding: 12px 16px 18px; border-bottom: 1px solid var(--border); box-shadow: var(--shadow); }
+      .burger { display: grid; }
+      .header-actions .btn { display: none; }
+      .services, .tariffs, .parks, .contacts { grid-template-columns: 1fr; }
+      section { padding: 64px 0; }
+      .franchise { padding: 28px 22px; }
+      .mobile-cta {
+        display: flex; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; gap: 8px;
+        transform: translateY(120%); transition: transform .3s;
       }
-      .hero { padding-top: 32px; }
+      .mobile-cta.show { transform: none; }
+      .mobile-cta .btn { flex: 1; height: 50px; box-shadow: var(--shadow-lg); }
+      body { padding-bottom: 0; }
+    }
+    @media (max-width: 560px) {
+      .catalog { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .cat { padding: 10px; border-radius: 16px; }
+      .cat h3 { font-size: 14px; }
+      .cat p { display: none; }
+      .eco, .trust { grid-template-columns: 1fr; }
+      .app-card { grid-template-columns: 1fr; padding: 24px; }
+      .app-card .mini-phone { display: none; }
+      .hero .phone { width: 240px; }
+      .hero .phone.back { display: none; }
+      .hero-visual { min-height: 500px; }
+      .float-card.f1 { right: 0; top: 30px; }
+      .float-card.f2 { right: auto; left: 0; bottom: 40px; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .hero-actions .btn { flex: 1; }
+      .how-visual .phone { width: 250px; }
     }
   </style>
 </head>
 <body>
   <header class="header">
     <div class="container header-inner">
-      <a href="#top" class="brand">
-        <div class="brand-mark">M</div>
-        <div>MoveX <span>GO</span></div>
+      <a href="#top" class="brand" aria-label="MoveX GO">
+        <img src="assets/logo.svg" alt="MoveX GO" width="165" height="36" class="logo-img">
       </a>
-      <nav class="nav" aria-label="Primary">
+      <nav class="nav" id="nav">
+        <a href="#catalog" data-i18n="nav_catalog">Texnika</a>
+        <a href="#how" data-i18n="nav_how">Qanday ishlaydi</a>
         <a href="#download" data-i18n="nav_download">Ilovalar</a>
-        <a href="#services" data-i18n="nav_services">Xizmatlar</a>
         <a href="#franchise" data-i18n="nav_franchise">Franshiza</a>
         <a href="#parks" data-i18n="nav_parks">Taksoparklar</a>
         <a href="#contact" data-i18n="nav_contact">Bog‘lanish</a>
       </nav>
       <div class="header-actions">
         <div class="lang-switch" role="group" aria-label="Til">
-          <button type="button" class="lang-btn active" data-lang="uz">UZ</button>
-          <button type="button" class="lang-btn" data-lang="ru">RU</button>
+          <button class="lang-btn active" data-lang="uz">UZ</button>
+          <button class="lang-btn" data-lang="ru">RU</button>
         </div>
+        <a href="#download" class="btn btn-primary btn-sm" data-i18n="hdr_download">Yuklab olish</a>
+        <button class="burger" id="burger" aria-label="Menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#162438" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
       </div>
     </div>
   </header>
 
   <main id="top">
+    <!-- HERO -->
     <section class="hero">
-      <div class="container hero-grid">
-        <div>
-          <div class="eyebrow" data-i18n="hero_badge">O‘zbekiston bo‘ylab raqamli platforma</div>
-          <h1 data-i18n="hero_title">Maxsus texnika ijarasi, yuk tashish va qurilish materiallari — bir ilovada</h1>
-          <p class="lead" data-i18n="hero_lead">MoveX GO buyurtmachilar, texnika egalari, haydovchilar va hududiy hamkorlarni shaffof narxlar, xavfsiz to‘lov (escrow) va tezkor yetkazib berish bilan bog‘laydi.</p>
-          <div class="hero-cta">
-            <a href="#download" class="btn btn-primary" data-i18n="hero_btn_apps">Ilovani yuklab olish</a>
-            <a href="#franchise" class="btn btn-outline" data-i18n="hero_btn_partner">Franshiza va Taksoparklar</a>
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="eyebrow" data-i18n="hero_badge">O‘zbekiston bo‘ylab raqamli platforma</div>
+            <h1 data-i18n="hero_title">Maxsus texnika ijarasi, yuk tashish va qurilish materiallari — bir ilovada</h1>
+            <p class="lead" data-i18n="hero_lead">MoveX GO buyurtmachilar, texnika egalari, haydovchilar va hududiy hamkorlarni shaffof narxlar, xavfsiz to‘lov (escrow) va tezkor yetkazib berish bilan bog‘laydi.</p>
+            <div class="hero-actions">
+              <a href="https://play.google.com/store/apps/details?id=uz.movexgo.app" target="_blank" rel="noopener" class="btn btn-primary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 1.8c-.3.3-.5.8-.5 1.4v17.6c0 .6.2 1.1.5 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1zM16.9 15.6l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1zM17 15.5L13.6 12 3.6 22c.4.4 1 .4 1.7.1L17 15.5M17 8.5L5.3 1.9c-.7-.4-1.3-.3-1.7.1l10 10L17 8.5z"/></svg>
+                <span data-i18n="hero_btn_apps">Ilovani yuklab olish</span>
+              </a>
+              <a href="#franchise" class="btn btn-outline" data-i18n="hero_btn_partner">Franshiza va Taksoparklar</a>
+            </div>
+            <div class="hero-stats">
+              <div><div class="stat-val">17+</div><div class="stat-lbl" data-i18n="stat_types">Maxsus texnika turlari</div></div>
+              <div><div class="stat-val">24/7</div><div class="stat-lbl" data-i18n="stat_orders">Buyurtma va qo‘llab-quvvatlash</div></div>
+              <div><div class="stat-val">Escrow</div><div class="stat-lbl" data-i18n="stat_escrow">Kafolatlangan xavfsiz hisob-kitob</div></div>
+            </div>
           </div>
-          <div class="stats">
-            <div>
-              <div class="stat-num">17+</div>
-              <div class="stat-lbl" data-i18n="stat_types">Maxsus texnika turlari</div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="phone back"><img src="assets/screens/katalog.webp" alt="" width="280" height="607"></div>
+            <div class="phone"><img src="assets/screens/home-map.webp" alt="" width="280" height="607" fetchpriority="high"></div>
+            <div class="float-card f1">
+              <span class="fi" style="background:var(--green-subtle);color:var(--green)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              </span>
+              <div><b data-i18n="fc1_t">Texnika yo‘lda</b><small data-i18n="fc1_d">~12 daqiqada yetib keladi</small></div>
             </div>
-            <div>
-              <div class="stat-num">24/7</div>
-              <div class="stat-lbl" data-i18n="stat_orders">Buyurtma va qo‘llab-quvvatlash</div>
-            </div>
-            <div>
-              <div class="stat-num">Escrow</div>
-              <div class="stat-lbl" data-i18n="stat_escrow">Kafolatlangan xavfsiz hisob-kitob</div>
+            <div class="float-card f2">
+              <img src="assets/texnika/ekskavator.webp" alt="">
+              <div><b data-i18n="fc2_t">Ekskavator · Ekonom</b><small data-i18n="fc2_d">Narx oldindan ma’lum</small></div>
             </div>
           </div>
         </div>
 
-        <div class="hero-card">
-          <h2 data-i18n="card_title">Platforma ekotizimi</h2>
-          <p data-i18n="card_desc">Buyurtmachi uchun qulay zakaz, texnika egasi va avtoparklar uchun barqaror daromad.</p>
-          <div class="mini-list">
-            <div class="mini-item"><span class="mini-dot"></span><span data-i18n="mini_1">Ekskavator, avtokran, samosval, beton nasos</span></div>
-            <div class="mini-item"><span class="mini-dot"></span><span data-i18n="mini_2">Damas, Labo, Porter va HOWO yuk tashish</span></div>
-            <div class="mini-item"><span class="mini-dot"></span><span data-i18n="mini_3">G‘isht, sement, qum, shag‘al yetkazib berish</span></div>
-            <div class="mini-item"><span class="mini-dot"></span><span data-i18n="mini_4">Hududiy franshiza va taksopark boshqaruvi</span></div>
-          </div>
+        <div class="eco reveal">
+          <div class="eco-item"><img src="assets/texnika/ekskavator.webp" alt=""><span data-i18n="mini_1">Ekskavator, avtokran, samosval, beton nasos</span></div>
+          <div class="eco-item"><img src="assets/texnika/yuk_mashina_tentli.webp" alt=""><span data-i18n="mini_2">Damas, Labo, Porter va HOWO yuk tashish</span></div>
+          <div class="eco-item"><img src="assets/materiallar/gisht.webp" alt=""><span data-i18n="mini_3">G‘isht, sement, qum, shag‘al yetkazib berish</span></div>
+          <div class="eco-item"><span class="ei" style="background:var(--accent-subtle);color:var(--accent-text)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span data-i18n="mini_4">Hududiy franshiza va taksopark boshqaruvi</span></div>
         </div>
       </div>
     </section>
 
-    <section id="download">
+    <!-- CATALOG -->
+    <section id="catalog" class="white">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head center reveal">
+          <div class="section-tag" data-i18n="cat_tag">Texnika katalogi</div>
+          <h2 data-i18n="cat_title">Qanday texnika kerak?</h2>
+          <p data-i18n="cat_sub">Kerakli turini tanlang — ilovada marka, model va tarifni ko‘rib, bir necha bosishda buyurtma bering.</p>
+        </div>
+        <div class="catalog" id="catalog-grid"></div>
+        <div class="catalog-cta reveal">
+          <span data-i18n="cat_more">va boshqa 5+ turdagi texnika ilovada</span>
+          <a href="https://play.google.com/store/apps/details?id=uz.movexgo.app" target="_blank" rel="noopener" class="btn btn-primary btn-sm" data-i18n="cat_btn">Ilovada buyurtma berish</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how">
+      <div class="container how">
+        <div>
+          <div class="section-head reveal" style="margin-bottom:24px">
+            <div class="section-tag" data-i18n="how_tag">Qanday ishlaydi</div>
+            <h2 data-i18n="how_title">4 qadamda texnika obyektingizda</h2>
+            <p data-i18n="how_sub">Qo‘ng‘iroq qilib, kelishib o‘tirish shart emas — hammasi ilovada.</p>
+          </div>
+          <div class="steps" id="steps">
+            <button class="step active" data-img="assets/screens/katalog.webp">
+              <span class="num">1</span>
+              <div><h3 data-i18n="st1_t">Texnikani tanlang</h3><p data-i18n="st1_d">Kategoriya, marka yoki modelni toping. Manzilni xaritada belgilang.</p></div>
+            </button>
+            <button class="step" data-img="assets/screens/tanlash.webp">
+              <span class="num">2</span>
+              <div><h3 data-i18n="st2_t">Tarif va vaqtni belgilang</h3><p data-i18n="st2_d">Ekonom, tezkor yoki kunlik tarif — narx buyurtmadan oldin ko‘rinadi.</p></div>
+            </button>
+            <button class="step" data-img="assets/screens/yolda.webp">
+              <span class="num">3</span>
+              <div><h3 data-i18n="st3_t">Texnika yo‘lda</h3><p data-i18n="st3_d">Haydovchi va texnikani xaritada kuzating, qo‘ng‘iroq yoki chat orqali bog‘laning.</p></div>
+            </button>
+            <button class="step" data-img="assets/screens/yakunlandi.webp">
+              <span class="num">4</span>
+              <div><h3 data-i18n="st4_t">Ish yakunlandi — to‘lov</h3><p data-i18n="st4_d">Naqd, karta yoki balans orqali to‘lang va ijrochini baholang.</p></div>
+            </button>
+          </div>
+        </div>
+        <div class="how-visual reveal">
+          <div class="phone"><img id="how-img" src="assets/screens/katalog.webp" alt="MoveXgo ilovasi" width="300" height="650" loading="lazy"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- APPS -->
+    <section id="download" class="white">
+      <div class="container">
+        <div class="section-head reveal">
           <div class="section-tag" data-i18n="dl_tag">Mobil ilovalar</div>
           <h2 data-i18n="dl_title">MoveX GO ilovalarini yuklab oling</h2>
           <p data-i18n="dl_sub">Buyurtma berish uchun MoveXgo, texnika va yuk tashish buyurtmalarini qabul qilish uchun MoveX GO Driver ilovasidan foydalaning.</p>
         </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <span class="badge badge-blue" data-i18n="app_client_badge">Buyurtmachilar uchun</span>
-            <h3>MoveXgo</h3>
-            <p data-i18n="app_client_desc">Xaritadan yaqin atrofdagi maxsus texnikani tanlang, yuk tashish chaqiring yoki qurilish materiallarini yetkazib berish bilan buyurtma qiling.</p>
-            <ul class="check-list">
-              <li data-i18n="app_client_1">Aniq tariflar (soatlik, tezkor 6 soat, kunlik 12 soat)</li>
-              <li data-i18n="app_client_2">Naqd yoki karta/balans orqali xavfsiz to‘lov</li>
-              <li data-i18n="app_client_3">Buyurtma holati va ijrochi bilan bevosita aloqa</li>
-            </ul>
-            <div class="store-row">
-              <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=uz.movexgo.app" target="_blank" rel="noopener" data-i18n="btn_gplay">Google Play orqali yuklab olish</a>
-              <span class="store-soon" data-i18n="ios_soon">App Store — tez kunda</span>
+        <div class="apps-grid">
+          <article class="app-card reveal">
+            <div>
+              <span class="badge badge-blue" data-i18n="app_client_badge">Buyurtmachilar uchun</span>
+              <h3>MoveXgo</h3>
+              <p data-i18n="app_client_desc">Xaritadan yaqin atrofdagi maxsus texnikani tanlang, yuk tashish chaqiring yoki qurilish materiallarini yetkazib berish bilan buyurtma qiling.</p>
+              <ul class="check-list">
+                <li data-i18n="app_client_1">Aniq tariflar (soatlik, tezkor 6 soat, kunlik 12 soat)</li>
+                <li data-i18n="app_client_2">Naqd yoki karta/balans orqali xavfsiz to‘lov</li>
+                <li data-i18n="app_client_3">Buyurtma holati va ijrochi bilan bevosita aloqa</li>
+              </ul>
+              <div class="app-actions">
+                <a class="store-btn" href="https://play.google.com/store/apps/details?id=uz.movexgo.app" target="_blank" rel="noopener">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 1.8c-.3.3-.5.8-.5 1.4v17.6c0 .6.2 1.1.5 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1zM16.9 15.6l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1zM17 15.5L13.6 12 3.6 22c.4.4 1 .4 1.7.1L17 15.5M17 8.5L5.3 1.9c-.7-.4-1.3-.3-1.7.1l10 10L17 8.5z"/></svg>
+                  <span><small data-i18n="store_get">Yuklab olish</small><b>Google Play</b></span>
+                </a>
+                <span class="store-btn soon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z"/></svg>
+                  <span><small data-i18n="store_soon_sm">Tez kunda</small><b>App Store</b></span>
+                </span>
+              </div>
+              <div class="qr"><img src="assets/qr-client.png" alt="QR"><span data-i18n="qr_hint">Telefon kamerasi bilan skanerlang va ilovani o‘rnating</span></div>
             </div>
-          </div>
+            <div class="mini-phone"><div class="phone"><img src="assets/screens/model.webp" alt="" loading="lazy"></div></div>
+          </article>
 
-          <div class="card">
-            <span class="badge badge-yellow" data-i18n="app_driver_badge">Texnika egalari va haydovchilar uchun</span>
-            <h3>MoveX GO Driver</h3>
-            <p data-i18n="app_driver_desc">Yaqin atrofdagi buyurtmalarni xaritada ko‘ring, bir surish bilan qabul qiling va daromadingizni Uzcard / Humo kartangizga yechib oling.</p>
-            <ul class="check-list">
-              <li data-i18n="app_driver_1">Texnika va yuk mashinangizni bir ilovada boshqaring</li>
-              <li data-i18n="app_driver_2">Buyurtma narxi, masofa va to‘lov turi oldindan ko‘rinadi</li>
-              <li data-i18n="app_driver_3">Kunlik, haftalik va oylik daromad statistikasi</li>
-            </ul>
-            <div class="store-row">
-              <a class="btn btn-accent" href="https://play.google.com/store/apps/details?id=uz.movexgo.driver" target="_blank" rel="noopener" data-i18n="btn_gplay">Google Play orqali yuklab olish</a>
-              <span class="store-soon" data-i18n="ios_soon">App Store — tez kunda</span>
+          <article class="app-card reveal">
+            <div>
+              <span class="badge badge-yellow" data-i18n="app_driver_badge">Texnika egalari va haydovchilar uchun</span>
+              <h3>MoveX GO Driver</h3>
+              <p data-i18n="app_driver_desc">Yaqin atrofdagi buyurtmalarni xaritada ko‘ring, bir surish bilan qabul qiling va daromadingizni Uzcard / Humo kartangizga yechib oling.</p>
+              <ul class="check-list">
+                <li data-i18n="app_driver_1">Texnika va yuk mashinangizni bir ilovada boshqaring</li>
+                <li data-i18n="app_driver_2">Buyurtma narxi, masofa va to‘lov turi oldindan ko‘rinadi</li>
+                <li data-i18n="app_driver_3">Kunlik, haftalik va oylik daromad statistikasi</li>
+              </ul>
+              <div class="app-actions">
+                <a class="store-btn" style="background:var(--accent);color:var(--navy)" href="https://play.google.com/store/apps/details?id=uz.movexgo.driver" target="_blank" rel="noopener">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 1.8c-.3.3-.5.8-.5 1.4v17.6c0 .6.2 1.1.5 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1zM16.9 15.6l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2h-.1zM17 15.5L13.6 12 3.6 22c.4.4 1 .4 1.7.1L17 15.5M17 8.5L5.3 1.9c-.7-.4-1.3-.3-1.7.1l10 10L17 8.5z"/></svg>
+                  <span><small data-i18n="store_get">Yuklab olish</small><b>Google Play</b></span>
+                </a>
+                <span class="store-btn soon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z"/></svg>
+                  <span><small data-i18n="store_soon_sm">Tez kunda</small><b>App Store</b></span>
+                </span>
+              </div>
+              <div class="qr"><img src="assets/qr-driver.png" alt="QR"><span data-i18n="qr_hint">Telefon kamerasi bilan skanerlang va ilovani o‘rnating</span></div>
             </div>
-          </div>
+            <div class="mini-phone"><div class="phone"><img src="assets/screens/yolda.webp" alt="" loading="lazy"></div></div>
+          </article>
         </div>
       </div>
     </section>
 
+    <!-- SERVICES -->
     <section id="services">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
           <div class="section-tag" data-i18n="srv_tag">Xizmat yo‘nalishlari</div>
           <h2 data-i18n="srv_title">Qurilish va logistika uchun to‘liq yechim</h2>
         </div>
-        <div class="grid-3">
-          <div class="card">
-            <span class="badge badge-blue" data-i18n="srv_1_badge">Ijara</span>
-            <h3 data-i18n="srv_1_title">Maxsus texnika</h3>
-            <p data-i18n="srv_1_desc">Ekskavator, avtokran, buldozer, frontal yuklagich, manipulyator, avtovishka, katok, kompressor va boshqa texnikalar.</p>
+        <div class="services">
+          <article class="srv reveal">
+            <div class="ph"><img src="assets/texnika/avtokran.webp" alt="" loading="lazy"></div>
+            <div class="body"><span class="badge badge-blue" data-i18n="srv_1_badge">Ijara</span><h3 data-i18n="srv_1_title">Maxsus texnika</h3><p data-i18n="srv_1_desc">Ekskavator, avtokran, buldozer, frontal yuklagich, manipulyator, avtovishka, katok, kompressor va boshqa texnikalar.</p></div>
+          </article>
+          <article class="srv reveal">
+            <div class="ph"><img src="assets/texnika/yuk_mashina_tentli.webp" alt="" loading="lazy"></div>
+            <div class="body"><span class="badge badge-green" data-i18n="srv_2_badge">Logistika</span><h3 data-i18n="srv_2_title">Yuk tashish</h3><p data-i18n="srv_2_desc">Shahar ichida va viloyatlararo yuk tashish: Damas, Labo, Porter, Gazel dan tortib yirik samosval va HOWO gacha.</p></div>
+          </article>
+          <article class="srv reveal">
+            <div class="ph mat-grid">
+              <figure><img src="assets/materiallar/gisht.webp" alt="" loading="lazy"><figcaption data-i18n="mat_gisht">G‘isht</figcaption></figure>
+              <figure><img src="assets/materiallar/gazoblok.webp" alt="" loading="lazy"><figcaption data-i18n="mat_gazoblok">Gazoblok</figcaption></figure>
+              <figure><img src="assets/materiallar/sement.webp" alt="" loading="lazy"><figcaption data-i18n="mat_sement">Sement</figcaption></figure>
+              <figure><img src="assets/materiallar/qum.webp" alt="" loading="lazy"><figcaption data-i18n="mat_qum">Qum</figcaption></figure>
+            </div>
+            <div class="body"><span class="badge badge-yellow" data-i18n="srv_3_badge">Ta’minot</span><h3 data-i18n="srv_3_title">Qurilish materiallari</h3><p data-i18n="srv_3_desc">G‘isht, gazoblok, sement, qum, shag‘al va armatura — tasdiqlangan sotuvchilardan to‘g‘ridan-to‘g‘ri obyektingizga yetkazib beriladi.</p></div>
+          </article>
+        </div>
+
+        <div class="section-head reveal" style="margin:64px 0 24px">
+          <div class="section-tag" data-i18n="tr_tag">Tariflar</div>
+          <h2 data-i18n="tr_title">O‘zingizga qulay tarifni tanlang</h2>
+          <p data-i18n="tr_sub">Yakuniy narx buyurtma berishdan oldin ilovada ko‘rsatiladi — kutilmagan to‘lovlar yo‘q.</p>
+        </div>
+        <div class="tariffs">
+          <div class="tariff reveal">
+            <div class="ti" style="background:var(--brand-subtle);color:var(--brand)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <h3 data-i18n="tr1_t">Soatlik</h3><p data-i18n="tr1_d">Qisqa ishlar uchun — faqat ishlagan soatlar uchun to‘laysiz. Minimal buyurtma vaqti ilovada ko‘rsatiladi.</p>
           </div>
-          <div class="card">
-            <span class="badge badge-green" data-i18n="srv_2_badge">Logistika</span>
-            <h3 data-i18n="srv_2_title">Yuk tashish</h3>
-            <p data-i18n="srv_2_desc">Shahar ichida va viloyatlararo yuk tashish: Damas, Labo, Porter, Gazel dan tortib yirik samosval va HOWO gacha.</p>
+          <div class="tariff hot reveal">
+            <div class="ti" style="background:var(--accent-subtle);color:var(--accent-text)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+            <h3 data-i18n="tr2_t">Tezkor — 6 soat</h3><p data-i18n="tr2_d">Yarim kunlik ish uchun qulay paket: texnika imkon qadar tez yetkaziladi.</p>
           </div>
-          <div class="card">
-            <span class="badge badge-yellow" data-i18n="srv_3_badge">Ta’minot</span>
-            <h3 data-i18n="srv_3_title">Qurilish materiallari</h3>
-            <p data-i18n="srv_3_desc">G‘isht, gazoblok, sement, qum, shag‘al va armaturani tasdiqlangan sotuvchilardan to‘g‘ridan-to‘g‘ri obyektga yetkazish.</p>
+          <div class="tariff reveal">
+            <div class="ti" style="background:var(--green-subtle);color:var(--green)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div>
+            <h3 data-i18n="tr3_t">Kunlik — 12 soat</h3><p data-i18n="tr3_d">Katta hajmdagi ishlar uchun to‘liq ish kuni — soatlikka nisbatan foydaliroq.</p>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- TRUST -->
+    <section class="dark">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-tag" data-i18n="ts_tag">Nega MoveX GO</div>
+          <h2 style="color:#fff" data-i18n="ts_title">Ishonch va xavfsizlik birinchi o‘rinda</h2>
+          <p data-i18n="ts_sub">Har bir buyurtma nazorat ostida — buyurtmachi ham, ijrochi ham himoyalangan.</p>
+        </div>
+        <div class="trust">
+          <div class="trust-item reveal"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div><h3 data-i18n="ts1_t">Escrow to‘lov</h3><p data-i18n="ts1_d">Pul ish bajarilgunga qadar platformada saqlanadi va shundan keyingina ijrochiga o‘tkaziladi.</p></div>
+          <div class="trust-item reveal"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M14 10h4M14 14h4M6 17c.5-1.5 1.7-2.5 3-2.5s2.5 1 3 2.5"/></svg></div><h3 data-i18n="ts2_t">Tekshirilgan ijrochilar</h3><p data-i18n="ts2_d">Har bir haydovchi va texnika hujjatlari platformaga qo‘shilishdan oldin tasdiqlanadi.</p></div>
+          <div class="trust-item reveal"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><h3 data-i18n="ts3_t">Jonli kuzatuv</h3><p data-i18n="ts3_d">Texnika qayerda va qachon yetib kelishini xaritada real vaqtda ko‘rasiz.</p></div>
+          <div class="trust-item reveal"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 .9-5.1 4.8 1.3 7-6.2-3.4-6.2 3.4 1.3-7L2 9.4l7-.9L12 2z"/></svg></div><h3 data-i18n="ts4_t">Reyting va sharhlar</h3><p data-i18n="ts4_d">Har bir ishdan so‘ng baho qo‘yiladi — eng yaxshi ijrochilar birinchi bo‘lib taklif qilinadi.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FRANCHISE -->
     <section id="franchise">
       <div class="container">
-        <div class="partner-box">
-          <div>
-            <div class="section-tag" style="color: var(--accent);" data-i18n="fr_tag">Franshiza dasturi</div>
-            <h3 data-i18n="fr_title">O‘z hududingizda MoveX GO franshizasini oching</h3>
+        <div class="franchise reveal">
+          <div style="position:relative;z-index:1">
+            <div class="section-tag" data-i18n="fr_tag">Franshiza dasturi</div>
+            <h2 data-i18n="fr_title">O‘z hududingizda MoveX GO franshizasini oching</h2>
             <p data-i18n="fr_desc">Viloyat yoki shahringizda maxsus texnika va yuk tashish bozorini raqamlashtiring. Biz tayyor texnologik platforma, brend va boshqaruv tizimini taqdim etamiz.</p>
-            <div class="partner-points">
+            <div class="fr-points">
               <div data-i18n="fr_p1">✓ Tayyor MoveXgo va MoveX GO Driver mobil ilovalari hamda admin-panel</div>
               <div data-i18n="fr_p2">✓ Hududiy narx zonalari, tariflar va komissiya stavkalarini boshqarish</div>
               <div data-i18n="fr_p3">✓ To‘lov shlyuzi (Multicard / Rahmat), SMS-xabarnomalar va texnik qo‘llab-quvvatlash</div>
               <div data-i18n="fr_p4">✓ Hamkorlar uchun shaffof daromad ulushi va ishga tushirish bo‘yicha ko‘mak</div>
             </div>
           </div>
-          <div class="partner-actions">
-            <strong style="font-size:17px;" data-i18n="fr_cta_title">Franshiza shartlarini olish</strong>
-            <span style="font-size:14px; color:#CBD6E5;" data-i18n="fr_cta_desc">Hududingiz bo‘yicha tijorat taklifi va moliyaviy modelni Telegram yoki telefon orqali so‘rang.</span>
-            <a class="btn btn-accent" href="https://t.me/movex_support" target="_blank" rel="noopener" data-i18n="btn_tg">Telegram orqali yozish (@movex_support)</a>
-            <a class="btn btn-outline" href="tel:+998200059890">+998 20 005 98 90</a>
+          <div class="fr-box">
+            <h3 data-i18n="fr_cta_title">Franshiza shartlarini olish</h3>
+            <p data-i18n="fr_cta_desc">Hududingiz bo‘yicha tijorat taklifi va moliyaviy modelni Telegram yoki telefon orqali so‘rang.</p>
+            <a href="https://t.me/movex_support" target="_blank" rel="noopener" class="btn btn-accent" data-i18n="btn_tg">Telegram orqali yozish (@movex_support)</a>
+            <a href="tel:+998200059890" class="btn btn-outline">+998 20 005 98 90</a>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="parks">
+    <!-- PARKS -->
+    <section id="parks" class="white">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal">
           <div class="section-tag" data-i18n="pk_tag">Avtopark va Taksoparklar</div>
           <h2 data-i18n="pk_title">Taksoparklar va maxsus texnika parklari uchun hamkorlik</h2>
           <p data-i18n="pk_sub">Agar sizda yuk mashinalari parki, taksopark yoki maxsus qurilish texnikalari bazasi bo‘lsa — barcha mashina va haydovchilaringizni MoveX GO tizimiga ulang.</p>
         </div>
-
-        <div class="grid-3">
-          <div class="card">
-            <h3 data-i18n="pk_1_t">Doimiy buyurtmalar oqimi</h3>
-            <p data-i18n="pk_1_d">Qurilish obyektlari va xususiy mijozlardan keladigan kunlik ijaralar hamda yuk tashish so‘rovlari park texnikangizning bo‘sh turishini kamaytiradi.</p>
-          </div>
-          <div class="card">
-            <h3 data-i18n="pk_2_t">Haydovchi va park nazorati</h3>
-            <p data-i18n="pk_2_d">Har bir texnika va haydovchi hujjatlari tasdiqlanadi, buyurtmalar tarixi, komissiya va tushumlar shaffof hisobda yuritiladi.</p>
-          </div>
-          <div class="card">
-            <h3 data-i18n="pk_3_t">Tezkor ulanish va pul yechish</h3>
-            <p data-i18n="pk_3_d">Naqd va naqdsiz to‘lovlar, escrow kafolati hamda daromadni Uzcard / Humo kartalari va hisob raqamga yechib olish imkoniyati.</p>
-          </div>
+        <div class="parks">
+          <div class="park reveal"><div class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg></div><h3 data-i18n="pk_1_t">Doimiy buyurtmalar oqimi</h3><p data-i18n="pk_1_d">Qurilish obyektlari va xususiy mijozlardan keladigan kunlik ijaralar hamda yuk tashish so‘rovlari park texnikangizning bo‘sh turishini kamaytiradi.</p></div>
+          <div class="park reveal"><div class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3 data-i18n="pk_2_t">Haydovchi va park nazorati</h3><p data-i18n="pk_2_d">Har bir texnika va haydovchi hujjatlari tasdiqlanadi, buyurtmalar tarixi, komissiya va tushumlar shaffof hisobda yuritiladi.</p></div>
+          <div class="park reveal"><div class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div><h3 data-i18n="pk_3_t">Tezkor ulanish va pul yechish</h3><p data-i18n="pk_3_d">Naqd va naqdsiz to‘lovlar, escrow kafolati hamda daromadni Uzcard / Humo kartalari va hisob raqamga yechib olish imkoniyati.</p></div>
         </div>
       </div>
     </section>
 
-    <section id="contact">
+    <!-- FAQ -->
+    <section id="faq">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head center reveal">
+          <div class="section-tag" data-i18n="fq_tag">Savol-javob</div>
+          <h2 data-i18n="fq_title">Ko‘p beriladigan savollar</h2>
+        </div>
+        <div class="faq reveal">
+          <details open><summary data-i18n="fq1_q">Texnikani qanday buyurtma qilaman?</summary><p data-i18n="fq1_a">MoveXgo ilovasini yuklab oling, telefon raqamingiz bilan kiring, texnika turini va manzilni tanlang. Tarif va narxni ko‘rib, «Buyurtma berish» tugmasini bosing.</p></details>
+          <details><summary data-i18n="fq2_q">Qanday to‘lov usullari bor?</summary><p data-i18n="fq2_a">Naqd pul, bank kartasi yoki ilova balansi orqali to‘lash mumkin. Karta va balans orqali to‘lovlar escrow bilan himoyalangan.</p></details>
+          <details><summary data-i18n="fq3_q">Escrow nima?</summary><p data-i18n="fq3_a">Bu xavfsiz hisob-kitob usuli: to‘lov ish bajarilgunga qadar platformada saqlanadi va ish yakunlangach ijrochiga o‘tkaziladi.</p></details>
+          <details><summary data-i18n="fq4_q">Narx qanday hisoblanadi?</summary><p data-i18n="fq4_a">Narx tanlangan texnika, tarif (soatlik, tezkor 6 soat yoki kunlik 12 soat) va masofaga qarab hisoblanadi. Yakuniy summa buyurtma berishdan oldin ko‘rsatiladi.</p></details>
+          <details><summary data-i18n="fq5_q">Texnikamni platformaga qanday qo‘shaman?</summary><p data-i18n="fq5_a">MoveX GO Driver ilovasini yuklab oling, ro‘yxatdan o‘ting va texnika hamda haydovchi hujjatlarini yuklang. Tekshiruvdan so‘ng buyurtmalarni qabul qilishingiz mumkin.</p></details>
+          <details><summary data-i18n="fq6_q">iPhone uchun ilova bormi?</summary><p data-i18n="fq6_a">App Store versiyasi tez orada chiqadi. Hozircha ilovalar Google Play’da mavjud.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="white">
+      <div class="container">
+        <div class="section-head reveal">
           <div class="section-tag" data-i18n="ct_tag">Aloqa</div>
           <h2 data-i18n="ct_title">Biz bilan bog‘lanish</h2>
           <p data-i18n="ct_sub">Ilova, hamkorlik, franshiza yoki taksopark ulash bo‘yicha savollaringiz bo‘lsa, murojaat qiling.</p>
         </div>
-        <div class="grid-3">
-          <div class="contact-card">
-            <span class="contact-label" data-i18n="ct_phone_lbl">Telefon</span>
-            <a class="contact-val" href="tel:+998200059890">+998 20 005 98 90</a>
-          </div>
-          <div class="contact-card">
-            <span class="contact-label">Telegram</span>
-            <a class="contact-val" href="https://t.me/movex_support" target="_blank" rel="noopener">@movex_support</a>
-          </div>
-          <div class="contact-card">
-            <span class="contact-label" data-i18n="ct_email_lbl">Elektron pochta</span>
-            <a class="contact-val" href="mailto:yakuboff25@gmail.com">yakuboff25@gmail.com</a>
-          </div>
+        <div class="contacts">
+          <a class="contact reveal" href="tel:+998200059890"><span class="ci"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><div><small data-i18n="ct_phone_lbl">Telefon</small><b>+998 20 005 98 90</b></div></a>
+          <a class="contact reveal" href="https://t.me/movex_support" target="_blank" rel="noopener"><span class="ci"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.4l-3.1 14.8c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.6 13 1.9 11.5c-1-.3-1-1 .2-1.5L20.6 3c.8-.3 1.6.2 1.3 1.4z"/></svg></span><div><small>Telegram</small><b>@movex_support</b></div></a>
+          <a class="contact reveal" href="mailto:yakuboff25@gmail.com"><span class="ci"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg></span><div><small data-i18n="ct_email_lbl">Elektron pochta</small><b>yakuboff25@gmail.com</b></div></a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
-    <div class="container footer-inner">
-      <div>© 2026 MoveX GO — O‘zbekiston</div>
-      <div class="footer-links">
-        <a href="/privacy" data-i18n="ft_privacy">Maxfiylik siyosati</a>
-        <a href="/terms" data-i18n="ft_terms">Foydalanuvchi shartnomasi</a>
-        <a href="/delete-account" data-i18n="ft_delete">Hisobni o‘chirish</a>
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="#top" class="brand" aria-label="MoveX GO"><img src="assets/logo-white.svg" alt="MoveX GO" width="184" height="40" class="logo-img"></a>
+          <p style="margin:0;max-width:320px" data-i18n="ft_about">Maxsus texnika ijarasi, yuk tashish va qurilish materiallari uchun O‘zbekiston bo‘ylab raqamli platforma.</p>
+        </div>
+        <div>
+          <h4 data-i18n="ft_apps">Ilovalar</h4>
+          <ul>
+            <li><a href="https://play.google.com/store/apps/details?id=uz.movexgo.app" target="_blank" rel="noopener">MoveXgo</a></li>
+            <li><a href="https://play.google.com/store/apps/details?id=uz.movexgo.driver" target="_blank" rel="noopener">MoveX GO Driver</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 data-i18n="ft_partners">Hamkorlik</h4>
+          <ul>
+            <li><a href="#franchise" data-i18n="nav_franchise">Franshiza</a></li>
+            <li><a href="#parks" data-i18n="nav_parks">Taksoparklar</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 data-i18n="ft_docs">Hujjatlar</h4>
+          <ul>
+            <li><a href="/privacy" data-i18n="ft_privacy">Maxfiylik siyosati</a></li>
+            <li><a href="/terms" data-i18n="ft_terms">Foydalanuvchi shartnomasi</a></li>
+            <li><a href="/delete-account" data-i18n="ft_delete">Hisobni o‘chirish</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 MoveX GO — <span data-i18n="ft_country">O‘zbekiston</span></span>
+        <span>+998 20 005 98 90 · @movex_support</span>
       </div>
     </div>
   </footer>
 
+  <div class="mobile-cta" id="mobile-cta">
+    <a href="https://play.google.com/store/apps/details?id=uz.movexgo.app" target="_blank" rel="noopener" class="btn btn-primary" data-i18n="mcta_client">Buyurtma berish</a>
+    <a href="https://play.google.com/store/apps/details?id=uz.movexgo.driver" target="_blank" rel="noopener" class="btn btn-accent" data-i18n="mcta_driver">Haydovchi bo‘lish</a>
+  </div>
+
   <script>
+    const CATALOG = [
+      { img: "ekskavator", uz: ["Ekskavator", "Zanjirli, g‘ildirakli, mini"], ru: ["Экскаватор", "Гусеничный, колёсный, мини"] },
+      { img: "avtokran", uz: ["Avtokran", "16 t dan 300 t gacha"], ru: ["Автокран", "От 16 до 300 т"] },
+      { img: "samosval", uz: ["Samosval", "KamAZ, HOWO, Shacman"], ru: ["Самосвал", "КамАЗ, HOWO, Shacman"] },
+      { img: "buldozer", uz: ["Buldozer", "Yer tekislash va qazish"], ru: ["Бульдозер", "Планировка и выемка грунта"] },
+      { img: "frontal_yuklagich", uz: ["Frontal yuklagich", "Yuklash, qor tozalash"], ru: ["Фронтальный погрузчик", "Погрузка, уборка снега"] },
+      { img: "manipulyator", uz: ["Manipulyator", "Bort va kran bir mashinada"], ru: ["Манипулятор", "Борт и кран в одной машине"] },
+      { img: "beton_nasos", uz: ["Beton nasos", "Betonni balandlikka uzatish"], ru: ["Бетононасос", "Подача бетона на высоту"] },
+      { img: "beton_mikser", uz: ["Beton mikser", "Tayyor beton yetkazish"], ru: ["Бетономиксер", "Доставка готового бетона"] },
+      { img: "yuk_mashina_tentli", uz: ["Yuk tashish", "Damas, Labo, Porter, Gazel, fura"], ru: ["Грузоперевозки", "Damas, Labo, Porter, Газель, фура"] },
+      { img: "avtovishka", uz: ["Avtovishka", "Balandlikda ishlash"], ru: ["Автовышка", "Работы на высоте"] },
+      { img: "katok", uz: ["Katok", "Asfalt va grunt zichlash"], ru: ["Каток", "Уплотнение асфальта и грунта"] },
+      { img: "vakuum_assenizator", uz: ["Vakuum / assenizator", "Kanalizatsiya, ilos so‘rish"], ru: ["Вакуумная / ассенизатор", "Канализация, илосос"] },
+    ];
+
     const I18N = {
       uz: {
+        nav_catalog: "Texnika",
+        nav_how: "Qanday ishlaydi",
+        hdr_download: "Yuklab olish",
         nav_download: "Ilovalar",
         nav_services: "Xizmatlar",
         nav_franchise: "Franshiza",
@@ -697,12 +807,30 @@
         stat_types: "Maxsus texnika turlari",
         stat_orders: "Buyurtma va qo‘llab-quvvatlash",
         stat_escrow: "Kafolatlangan xavfsiz hisob-kitob",
-        card_title: "Platforma ekotizimi",
-        card_desc: "Buyurtmachi uchun qulay zakaz, texnika egasi va avtoparklar uchun barqaror daromad.",
+        fc1_t: "Texnika yo‘lda",
+        fc1_d: "~12 daqiqada yetib keladi",
+        fc2_t: "Ekskavator · Ekonom",
+        fc2_d: "Narx oldindan ma’lum",
         mini_1: "Ekskavator, avtokran, samosval, beton nasos",
         mini_2: "Damas, Labo, Porter va HOWO yuk tashish",
         mini_3: "G‘isht, sement, qum, shag‘al yetkazib berish",
         mini_4: "Hududiy franshiza va taksopark boshqaruvi",
+        cat_tag: "Texnika katalogi",
+        cat_title: "Qanday texnika kerak?",
+        cat_sub: "Kerakli turini tanlang — ilovada marka, model va tarifni ko‘rib, bir necha bosishda buyurtma bering.",
+        cat_more: "va boshqa 5+ turdagi texnika ilovada",
+        cat_btn: "Ilovada buyurtma berish",
+        how_tag: "Qanday ishlaydi",
+        how_title: "4 qadamda texnika obyektingizda",
+        how_sub: "Qo‘ng‘iroq qilib, kelishib o‘tirish shart emas — hammasi ilovada.",
+        st1_t: "Texnikani tanlang",
+        st1_d: "Kategoriya, marka yoki modelni toping. Manzilni xaritada belgilang.",
+        st2_t: "Tarif va vaqtni belgilang",
+        st2_d: "Ekonom, tezkor yoki kunlik tarif — narx buyurtmadan oldin ko‘rinadi.",
+        st3_t: "Texnika yo‘lda",
+        st3_d: "Haydovchi va texnikani xaritada kuzating, qo‘ng‘iroq yoki chat orqali bog‘laning.",
+        st4_t: "Ish yakunlandi — to‘lov",
+        st4_d: "Naqd, karta yoki balans orqali to‘lang va ijrochini baholang.",
         dl_tag: "Mobil ilovalar",
         dl_title: "MoveX GO ilovalarini yuklab oling",
         dl_sub: "Buyurtma berish uchun MoveXgo, texnika va yuk tashish buyurtmalarini qabul qilish uchun MoveX GO Driver ilovasidan foydalaning.",
@@ -718,6 +846,9 @@
         app_driver_3: "Kunlik, haftalik va oylik daromad statistikasi",
         btn_gplay: "Google Play orqali yuklab olish",
         ios_soon: "App Store — tez kunda",
+        store_get: "Yuklab olish",
+        store_soon_sm: "Tez kunda",
+        qr_hint: "Telefon kamerasi bilan skanerlang va ilovani o‘rnating",
         srv_tag: "Xizmat yo‘nalishlari",
         srv_title: "Qurilish va logistika uchun to‘liq yechim",
         srv_1_badge: "Ijara",
@@ -728,7 +859,31 @@
         srv_2_desc: "Shahar ichida va viloyatlararo yuk tashish: Damas, Labo, Porter, Gazel dan tortib yirik samosval va HOWO gacha.",
         srv_3_badge: "Ta’minot",
         srv_3_title: "Qurilish materiallari",
-        srv_3_desc: "G‘isht, gazoblok, sement, qum, shag‘al va armaturani tasdiqlangan sotuvchilardan to‘g‘ridan-to‘g‘ri obyektga yetkazish.",
+        srv_3_desc: "G‘isht, gazoblok, sement, qum, shag‘al va armatura — tasdiqlangan sotuvchilardan to‘g‘ridan-to‘g‘ri obyektingizga yetkazib beriladi.",
+        mat_gisht: "G‘isht",
+        mat_gazoblok: "Gazoblok",
+        mat_sement: "Sement",
+        mat_qum: "Qum",
+        tr_tag: "Tariflar",
+        tr_title: "O‘zingizga qulay tarifni tanlang",
+        tr_sub: "Yakuniy narx buyurtma berishdan oldin ilovada ko‘rsatiladi — kutilmagan to‘lovlar yo‘q.",
+        tr1_t: "Soatlik",
+        tr1_d: "Qisqa ishlar uchun — faqat ishlagan soatlar uchun to‘laysiz. Minimal buyurtma vaqti ilovada ko‘rsatiladi.",
+        tr2_t: "Tezkor — 6 soat",
+        tr2_d: "Yarim kunlik ish uchun qulay paket: texnika imkon qadar tez yetkaziladi.",
+        tr3_t: "Kunlik — 12 soat",
+        tr3_d: "Katta hajmdagi ishlar uchun to‘liq ish kuni — soatlikka nisbatan foydaliroq.",
+        ts_tag: "Nega MoveX GO",
+        ts_title: "Ishonch va xavfsizlik birinchi o‘rinda",
+        ts_sub: "Har bir buyurtma nazorat ostida — buyurtmachi ham, ijrochi ham himoyalangan.",
+        ts1_t: "Escrow to‘lov",
+        ts1_d: "Pul ish bajarilgunga qadar platformada saqlanadi va shundan keyingina ijrochiga o‘tkaziladi.",
+        ts2_t: "Tekshirilgan ijrochilar",
+        ts2_d: "Har bir haydovchi va texnika hujjatlari platformaga qo‘shilishdan oldin tasdiqlanadi.",
+        ts3_t: "Jonli kuzatuv",
+        ts3_d: "Texnika qayerda va qachon yetib kelishini xaritada real vaqtda ko‘rasiz.",
+        ts4_t: "Reyting va sharhlar",
+        ts4_d: "Har bir ishdan so‘ng baho qo‘yiladi — eng yaxshi ijrochilar birinchi bo‘lib taklif qilinadi.",
         fr_tag: "Franshiza dasturi",
         fr_title: "O‘z hududingizda MoveX GO franshizasini oching",
         fr_desc: "Viloyat yoki shahringizda maxsus texnika va yuk tashish bozorini raqamlashtiring. Biz tayyor texnologik platforma, brend va boshqaruv tizimini taqdim etamiz.",
@@ -748,16 +903,40 @@
         pk_2_d: "Har bir texnika va haydovchi hujjatlari tasdiqlanadi, buyurtmalar tarixi, komissiya va tushumlar shaffof hisobda yuritiladi.",
         pk_3_t: "Tezkor ulanish va pul yechish",
         pk_3_d: "Naqd va naqdsiz to‘lovlar, escrow kafolati hamda daromadni Uzcard / Humo kartalari va hisob raqamga yechib olish imkoniyati.",
+        fq_tag: "Savol-javob",
+        fq_title: "Ko‘p beriladigan savollar",
+        fq1_q: "Texnikani qanday buyurtma qilaman?",
+        fq1_a: "MoveXgo ilovasini yuklab oling, telefon raqamingiz bilan kiring, texnika turini va manzilni tanlang. Tarif va narxni ko‘rib, «Buyurtma berish» tugmasini bosing.",
+        fq2_q: "Qanday to‘lov usullari bor?",
+        fq2_a: "Naqd pul, bank kartasi yoki ilova balansi orqali to‘lash mumkin. Karta va balans orqali to‘lovlar escrow bilan himoyalangan.",
+        fq3_q: "Escrow nima?",
+        fq3_a: "Bu xavfsiz hisob-kitob usuli: to‘lov ish bajarilgunga qadar platformada saqlanadi va ish yakunlangach ijrochiga o‘tkaziladi.",
+        fq4_q: "Narx qanday hisoblanadi?",
+        fq4_a: "Narx tanlangan texnika, tarif (soatlik, tezkor 6 soat yoki kunlik 12 soat) va masofaga qarab hisoblanadi. Yakuniy summa buyurtma berishdan oldin ko‘rsatiladi.",
+        fq5_q: "Texnikamni platformaga qanday qo‘shaman?",
+        fq5_a: "MoveX GO Driver ilovasini yuklab oling, ro‘yxatdan o‘ting va texnika hamda haydovchi hujjatlarini yuklang. Tekshiruvdan so‘ng buyurtmalarni qabul qilishingiz mumkin.",
+        fq6_q: "iPhone uchun ilova bormi?",
+        fq6_a: "App Store versiyasi tez orada chiqadi. Hozircha ilovalar Google Play’da mavjud.",
         ct_tag: "Aloqa",
         ct_title: "Biz bilan bog‘lanish",
         ct_sub: "Ilova, hamkorlik, franshiza yoki taksopark ulash bo‘yicha savollaringiz bo‘lsa, murojaat qiling.",
         ct_phone_lbl: "Telefon",
         ct_email_lbl: "Elektron pochta",
+        ft_about: "Maxsus texnika ijarasi, yuk tashish va qurilish materiallari uchun O‘zbekiston bo‘ylab raqamli platforma.",
+        ft_apps: "Ilovalar",
+        ft_partners: "Hamkorlik",
+        ft_docs: "Hujjatlar",
+        ft_country: "O‘zbekiston",
         ft_privacy: "Maxfiylik siyosati",
         ft_terms: "Foydalanuvchi shartnomasi",
-        ft_delete: "Hisobni o‘chirish"
+        ft_delete: "Hisobni o‘chirish",
+        mcta_client: "Buyurtma berish",
+        mcta_driver: "Haydovchi bo‘lish"
       },
       ru: {
+        nav_catalog: "Техника",
+        nav_how: "Как это работает",
+        hdr_download: "Скачать",
         nav_download: "Приложения",
         nav_services: "Услуги",
         nav_franchise: "Франшиза",
@@ -765,95 +944,219 @@
         nav_contact: "Контакты",
         hero_badge: "Цифровая платформа по всему Узбекистану",
         hero_title: "Аренда спецтехники, грузоперевозки и стройматериалы — в одном приложении",
-        hero_lead: "MoveX GO объединяет заказчиков, владельцев техники, водителей и региональных партнёров: прозрачные тарифы, безопасные расчёты (escrow) и быстрая подача.",
+        hero_lead: "MoveX GO соединяет заказчиков, владельцев техники, водителей и региональных партнёров: прозрачные цены, безопасная оплата (escrow) и быстрая доставка.",
         hero_btn_apps: "Скачать приложение",
         hero_btn_partner: "Франшиза и таксопарки",
         stat_types: "Видов спецтехники",
         stat_orders: "Заказы и поддержка",
-        stat_escrow: "Безопасная сделка escrow",
-        card_title: "Экосистема платформы",
-        card_desc: "Удобный заказ для клиентов, стабильные заявки для владельцев техники и парков.",
-        mini_1: "Экскаваторы, автокраны, самосвалы, бетононасосы",
-        mini_2: "Грузоперевозки от Damas и Labo до HOWO",
+        stat_escrow: "Гарантированные безопасные расчёты",
+        fc1_t: "Техника в пути",
+        fc1_d: "Прибудет через ~12 минут",
+        fc2_t: "Экскаватор · Эконом",
+        fc2_d: "Цена известна заранее",
+        mini_1: "Экскаватор, автокран, самосвал, бетононасос",
+        mini_2: "Грузоперевозки на Damas, Labo, Porter и HOWO",
         mini_3: "Доставка кирпича, цемента, песка и щебня",
-        mini_4: "Региональная франшиза и управление парком",
+        mini_4: "Региональная франшиза и управление таксопарком",
+        cat_tag: "Каталог техники",
+        cat_title: "Какая техника нужна?",
+        cat_sub: "Выберите вид техники — в приложении можно посмотреть марку, модель и тариф и заказать в несколько касаний.",
+        cat_more: "и ещё 5+ видов техники в приложении",
+        cat_btn: "Заказать в приложении",
+        how_tag: "Как это работает",
+        how_title: "Техника на объекте за 4 шага",
+        how_sub: "Не нужно обзванивать и договариваться — всё в приложении.",
+        st1_t: "Выберите технику",
+        st1_d: "Найдите категорию, марку или модель. Отметьте адрес на карте.",
+        st2_t: "Укажите тариф и время",
+        st2_d: "Эконом, срочный или дневной тариф — цена видна до оформления заказа.",
+        st3_t: "Техника в пути",
+        st3_d: "Следите за водителем и техникой на карте, связывайтесь по звонку или в чате.",
+        st4_t: "Работа выполнена — оплата",
+        st4_d: "Оплатите наличными, картой или с баланса и оцените исполнителя.",
         dl_tag: "Мобильные приложения",
         dl_title: "Скачайте приложения MoveX GO",
-        dl_sub: "Для оформления заказов используйте MoveXgo, а для приёма заявок и управления техникой — MoveX GO Driver.",
+        dl_sub: "Для заказа используйте MoveXgo, а для приёма заказов на технику и перевозки — MoveX GO Driver.",
         app_client_badge: "Для заказчиков",
-        app_client_desc: "Выбирайте спецтехнику рядом на карте, заказывайте грузоперевозки или стройматериалы с доставкой прямо на объект.",
-        app_client_1: "Понятные тарифы (почасовой, 6 часов, смена 12 часов)",
-        app_client_2: "Безопасная оплата наличными или картой / с баланса",
-        app_client_3: "Отслеживание статуса и прямая связь с исполнителем",
+        app_client_desc: "Выбирайте спецтехнику рядом на карте, вызывайте грузоперевозку или заказывайте стройматериалы с доставкой.",
+        app_client_1: "Понятные тарифы (почасовой, срочный 6 часов, дневной 12 часов)",
+        app_client_2: "Безопасная оплата наличными, картой или с баланса",
+        app_client_3: "Статус заказа и прямая связь с исполнителем",
         app_driver_badge: "Для владельцев техники и водителей",
-        app_driver_desc: "Получайте заказы рядом на карте, принимайте одним свайпом и выводите заработок на карты Uzcard / Humo.",
-        app_driver_1: "Управление спецтехникой и грузовиками в одном месте",
-        app_driver_2: "Стоимость, расстояние и способ оплаты видны заранее",
-        app_driver_3: "Прозрачная статистика дохода по дням и месяцам",
+        app_driver_desc: "Смотрите заказы рядом на карте, принимайте их одним свайпом и выводите заработок на карту Uzcard / Humo.",
+        app_driver_1: "Управляйте техникой и грузовиками в одном приложении",
+        app_driver_2: "Цена заказа, расстояние и способ оплаты видны заранее",
+        app_driver_3: "Статистика дохода за день, неделю и месяц",
         btn_gplay: "Скачать в Google Play",
         ios_soon: "App Store — скоро",
+        store_get: "Скачать в",
+        store_soon_sm: "Скоро",
+        qr_hint: "Отсканируйте камерой телефона и установите приложение",
         srv_tag: "Направления",
-        srv_title: "Комплексное решение для стройки и логистики",
+        srv_title: "Полное решение для стройки и логистики",
         srv_1_badge: "Аренда",
         srv_1_title: "Спецтехника",
-        srv_1_desc: "Экскаваторы, автокраны, бульдозеры, погрузчики, манипуляторы, автовышки, катки, компрессоры и другая техника.",
+        srv_1_desc: "Экскаваторы, автокраны, бульдозеры, фронтальные погрузчики, манипуляторы, автовышки, катки, компрессоры и другая техника.",
         srv_2_badge: "Логистика",
         srv_2_title: "Грузоперевозки",
-        srv_2_desc: "Городские и междугородние перевозки: от Damas, Labo, Porter и Газель до тяжёлых самосвалов и HOWO.",
+        srv_2_desc: "Перевозки по городу и между регионами: от Damas, Labo, Porter, Газели до крупных самосвалов и HOWO.",
         srv_3_badge: "Снабжение",
         srv_3_title: "Стройматериалы",
-        srv_3_desc: "Кирпич, газоблок, цемент, песок, щебень и арматура от проверенных поставщиков с доставкой на объект.",
-        fr_tag: "Франшиза",
+        srv_3_desc: "Кирпич, газоблок, цемент, песок, щебень и арматура — напрямую от проверенных продавцов с доставкой на ваш объект.",
+        mat_gisht: "Кирпич",
+        mat_gazoblok: "Газоблок",
+        mat_sement: "Цемент",
+        mat_qum: "Песок",
+        tr_tag: "Тарифы",
+        tr_title: "Выберите удобный тариф",
+        tr_sub: "Итоговая цена показывается в приложении до оформления заказа — без неожиданных доплат.",
+        tr1_t: "Почасовой",
+        tr1_d: "Для небольших работ — платите только за отработанные часы. Минимальное время заказа указано в приложении.",
+        tr2_t: "Срочный — 6 часов",
+        tr2_d: "Удобный пакет на полдня: техника приезжает максимально быстро.",
+        tr3_t: "Дневной — 12 часов",
+        tr3_d: "Полный рабочий день для больших объёмов — выгоднее почасового.",
+        ts_tag: "Почему MoveX GO",
+        ts_title: "Доверие и безопасность на первом месте",
+        ts_sub: "Каждый заказ под контролем — защищены и заказчик, и исполнитель.",
+        ts1_t: "Оплата через escrow",
+        ts1_d: "Деньги хранятся на платформе до выполнения работы и только потом переводятся исполнителю.",
+        ts2_t: "Проверенные исполнители",
+        ts2_d: "Документы каждого водителя и техники проверяются до подключения к платформе.",
+        ts3_t: "Отслеживание онлайн",
+        ts3_d: "Вы видите на карте в реальном времени, где техника и когда она приедет.",
+        ts4_t: "Рейтинг и отзывы",
+        ts4_d: "После каждой работы ставится оценка — лучшие исполнители получают заказы первыми.",
+        fr_tag: "Программа франшизы",
         fr_title: "Откройте франшизу MoveX GO в своём регионе",
-        fr_desc: "Развивайте рынок аренды спецтехники и грузоперевозок в вашем городе или области. Мы передаём готовую платформу, бренд и инструменты управления.",
-        fr_p1: "✓ Готовые приложения MoveXgo и MoveX GO Driver + административная панель",
+        fr_desc: "Оцифруйте рынок спецтехники и грузоперевозок в своей области или городе. Мы предоставляем готовую технологическую платформу, бренд и систему управления.",
+        fr_p1: "✓ Готовые мобильные приложения MoveXgo и MoveX GO Driver, а также админ-панель",
         fr_p2: "✓ Управление региональными ценовыми зонами, тарифами и комиссиями",
         fr_p3: "✓ Платёжный шлюз (Multicard / Rahmat), SMS-уведомления и техподдержка",
-        fr_p4: "✓ Прозрачная модель распределения дохода и помощь при запуске",
+        fr_p4: "✓ Прозрачная доля дохода для партнёров и помощь в запуске",
         fr_cta_title: "Получить условия франшизы",
-        fr_cta_desc: "Запросите коммерческое предложение и финансовую модель для вашего региона через Telegram или по телефону.",
+        fr_cta_desc: "Запросите коммерческое предложение и финансовую модель для вашего региона в Telegram или по телефону.",
         btn_tg: "Написать в Telegram (@movex_support)",
         pk_tag: "Автопарки и таксопарки",
-        pk_title: "Сотрудничество с таксопарками и парками спецтехники",
-        pk_sub: "Если вы управляете грузовым парком, таксопарком или базой строительной техники — подключите все машины и водителей к системе MoveX GO.",
+        pk_title: "Партнёрство для таксопарков и парков спецтехники",
+        pk_sub: "Если у вас парк грузовиков, таксопарк или база строительной спецтехники — подключите все машины и водителей к системе MoveX GO.",
         pk_1_t: "Постоянный поток заказов",
         pk_1_d: "Ежедневные заявки от строительных объектов и частных заказчиков сокращают простой вашей техники.",
         pk_2_t: "Контроль водителей и парка",
         pk_2_d: "Верификация документов водителей, прозрачная история заказов, комиссий и финансовых начислений.",
         pk_3_t: "Быстрое подключение и выплаты",
         pk_3_d: "Наличные и безналичные заказы, защита расчётов escrow и вывод средств на карты Uzcard / Humo.",
+        fq_tag: "Вопросы и ответы",
+        fq_title: "Частые вопросы",
+        fq1_q: "Как заказать технику?",
+        fq1_a: "Скачайте приложение MoveXgo, войдите по номеру телефона, выберите вид техники и адрес. Посмотрите тариф и цену и нажмите «Заказать».",
+        fq2_q: "Какие способы оплаты доступны?",
+        fq2_a: "Наличные, банковская карта или баланс в приложении. Оплата картой и с баланса защищена escrow.",
+        fq3_q: "Что такое escrow?",
+        fq3_a: "Это безопасный способ расчёта: оплата хранится на платформе до выполнения работы и переводится исполнителю после её завершения.",
+        fq4_q: "Как рассчитывается цена?",
+        fq4_a: "Цена зависит от выбранной техники, тарифа (почасовой, срочный 6 часов или дневной 12 часов) и расстояния. Итоговая сумма показывается до оформления заказа.",
+        fq5_q: "Как подключить свою технику?",
+        fq5_a: "Скачайте MoveX GO Driver, зарегистрируйтесь и загрузите документы на технику и водителя. После проверки вы сможете принимать заказы.",
+        fq6_q: "Есть ли приложение для iPhone?",
+        fq6_a: "Версия для App Store выйдет в ближайшее время. Пока приложения доступны в Google Play.",
         ct_tag: "Контакты",
         ct_title: "Связаться с нами",
         ct_sub: "По вопросам работы приложения, франшизы или подключения таксопарка свяжитесь с нашей командой.",
         ct_phone_lbl: "Телефон",
         ct_email_lbl: "Электронная почта",
+        ft_about: "Цифровая платформа по всему Узбекистану для аренды спецтехники, грузоперевозок и стройматериалов.",
+        ft_apps: "Приложения",
+        ft_partners: "Партнёрство",
+        ft_docs: "Документы",
+        ft_country: "Узбекистан",
         ft_privacy: "Политика конфиденциальности",
         ft_terms: "Пользовательское соглашение",
-        ft_delete: "Удаление аккаунта"
+        ft_delete: "Удаление аккаунта",
+        mcta_client: "Заказать",
+        mcta_driver: "Стать водителем"
       }
     };
 
+    let currentLang = "uz";
+
+    function renderCatalog() {
+      const grid = document.getElementById("catalog-grid");
+      grid.innerHTML = CATALOG.map((c) => {
+        const [name, desc] = c[currentLang] || c.uz;
+        return `<a class="cat reveal in" href="https://play.google.com/store/apps/details?id=uz.movexgo.app" target="_blank" rel="noopener">
+          <div class="ph"><img src="assets/texnika/${c.img}.webp" alt="${name}" loading="lazy" width="300" height="200"></div>
+          <h3>${name}</h3><p>${desc}</p></a>`;
+      }).join("");
+    }
+
     function applyLang(lang) {
       const dict = I18N[lang] || I18N.uz;
-      document.documentElement.lang = lang;
+      currentLang = I18N[lang] ? lang : "uz";
+      document.documentElement.lang = currentLang;
       for (const el of document.querySelectorAll("[data-i18n]")) {
         const key = el.getAttribute("data-i18n");
         if (dict[key]) el.textContent = dict[key];
       }
       for (const btn of document.querySelectorAll(".lang-btn")) {
-        btn.classList.toggle("active", btn.getAttribute("data-lang") === lang);
+        btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
       }
-      try { localStorage.setItem("movex_site_lang", lang); } catch (_) {}
+      renderCatalog();
+      try { localStorage.setItem("movex_site_lang", currentLang); } catch (_) {}
     }
 
     for (const btn of document.querySelectorAll(".lang-btn")) {
       btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang")));
     }
 
+    // Saqlangan til yoki brauzer tili (ru bo'lsa) bo'yicha
+    let initial = "uz";
     try {
       const saved = localStorage.getItem("movex_site_lang");
-      if (saved && I18N[saved]) applyLang(saved);
+      if (saved && I18N[saved]) initial = saved;
+      else if ((navigator.language || "").toLowerCase().startsWith("ru")) initial = "ru";
     } catch (_) {}
+    applyLang(initial);
+
+    // Mobil menyu
+    const nav = document.getElementById("nav");
+    document.getElementById("burger").addEventListener("click", () => nav.classList.toggle("open"));
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) nav.classList.remove("open"); });
+
+    // "Qanday ishlaydi" qadamlari — ekranni almashtirish (+ avtomatik aylanish)
+    const steps = [...document.querySelectorAll(".step")];
+    const howImg = document.getElementById("how-img");
+    let stepIdx = 0, stepTimer;
+    steps.forEach((s) => new Image().src = s.dataset.img); // preload
+    function setStep(i) {
+      stepIdx = i;
+      steps.forEach((s, k) => s.classList.toggle("active", k === i));
+      howImg.style.opacity = 0;
+      setTimeout(() => { howImg.src = steps[i].dataset.img; howImg.style.opacity = 1; }, 180);
+    }
+    function autoSteps() { clearInterval(stepTimer); stepTimer = setInterval(() => setStep((stepIdx + 1) % steps.length), 4000); }
+    steps.forEach((s, i) => s.addEventListener("click", () => { setStep(i); autoSteps(); }));
+    autoSteps();
+
+    // Scroll animatsiyasi
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+    // Nav: faol bo'limni belgilash + mobil pastki CTA
+    const links = [...document.querySelectorAll(".nav a")];
+    const mcta = document.getElementById("mobile-cta");
+    const sectionIO = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    document.querySelectorAll("section[id]").forEach((s) => sectionIO.observe(s));
+    window.addEventListener("scroll", () => {
+      const nearEnd = window.innerHeight + window.scrollY > document.body.scrollHeight - 400;
+      mcta.classList.toggle("show", window.scrollY > 600 && !nearEnd);
+    }, { passive: true });
   </script>
 </body>
 </html>

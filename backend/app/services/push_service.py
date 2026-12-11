@@ -29,6 +29,7 @@ import requests
 from jose import jwt
 from sqlalchemy.orm import Session
 
+from app.core.app_info import version_tuple
 from app.core.config import settings
 from app.models.notification import DeviceToken
 
@@ -126,15 +127,53 @@ def _access_token_cached() -> Optional[str]:
 
 # ---------------------------------------------------------------- yuborish
 
-def _send_to_token(access_token: str, device_token: str, title: str,
-                   body: Optional[str], data: Dict[str, str]) -> Optional[int]:
-    """Bitta qurilmaga yuboradi. HTTP kodni qaytaradi (xato bo'lsa None)."""
-    payload = {
+#: Входящий заказ водителю. Такой push «звонит»: своя мелодия по кругу,
+#: до 30 с (Шерзодбек 11.12.2026), и приложение поверх других (Шерзодбек 05.12.2026, «как Yandex
+#: Taxi / Uzum Tezkor»). Звонит НЕ сам Android, а IncomingRingReceiver в
+#: MoveX GO Driver — поэтому push без блока notification.
+RING_TYPES = frozenset({"quick_request", "delivery_job", "freight_job"})
+
+#: Первая версия Driver, у которой есть IncomingRingReceiver. Старая сборка
+#: push без notification не покажет вовсе — ей уходит обычный.
+RING_MIN_VERSION = (1, 0, 17)
+
+#: Предложение живёт 30 с на экране водителя. Push, застрявший в сети
+#: дольше, звонить уже не должен — FCM его просто выбросит.
+RING_TTL = "30s"
+
+
+def can_ring(device: DeviceToken) -> bool:
+    """Токен из MoveX GO Driver под Android, версия с IncomingRingReceiver."""
+    v = version_tuple(getattr(device, "app_version", None))
+    return (
+        device.platform == "android"
+        and getattr(device, "app_flavor", None) == "driver"
+        and v is not None
+        and v >= RING_MIN_VERSION
+    )
+
+
+def build_message(device_token: str, title: str, body: Optional[str],
+                  data: Dict[str, str], ring: bool = False) -> Dict:
+    """Тело запроса FCM v1. Вынесено отдельно — его проверяет тест."""
+    clean = {k: str(v) for k, v in data.items() if v is not None}
+    if ring:
+        # Только data: тогда Android не рисует уведомление сам, а будит
+        # приложение, и IncomingRingReceiver звонит. Текст — в data.
+        clean.update({"ring": "1", "title": title, "body": body or ""})
+        return {
+            "message": {
+                "token": device_token,
+                "data": clean,
+                "android": {"priority": "high", "ttl": RING_TTL},
+            }
+        }
+    return {
         "message": {
             "token": device_token,
             "notification": {"title": title, "body": body or ""},
             # data — faqat matn qiymatlari, FCM boshqasini qabul qilmaydi
-            "data": {k: str(v) for k, v in data.items() if v is not None},
+            "data": clean,
             # channel_id — канал, который приложение создаёт при старте
             # (push_service.dart): с ним уведомление всплывает поверх
             # экрана и звучит. Нет канала (старая сборка) — Android кладёт
@@ -146,6 +185,13 @@ def _send_to_token(access_token: str, device_token: str, title: str,
             "apns": {"headers": {"apns-priority": "10"}},
         }
     }
+
+
+def _send_to_token(access_token: str, device_token: str, title: str,
+                   body: Optional[str], data: Dict[str, str],
+                   ring: bool = False) -> Optional[int]:
+    """Bitta qurilmaga yuboradi. HTTP kodni qaytaradi (xato bo'lsa None)."""
+    payload = build_message(device_token, title, body, data, ring)
     try:
         response = requests.post(
             FCM_SEND_URL.format(project=settings.FCM_PROJECT_ID),
@@ -202,8 +248,9 @@ def send_to_user(
         sent = 0
         dead: List[DeviceToken] = []
         for device in tokens:
+            ring = (data or {}).get("type") in RING_TYPES and can_ring(device)
             status = _send_to_token(
-                access_token, device.token, title, body, data or {}
+                access_token, device.token, title, body, data or {}, ring
             )
             if status == 200:
                 sent += 1
@@ -227,4 +274,71 @@ def send_to_user(
             db.rollback()
         except Exception:
             pass
+        return 0
+
+
+def ring_ref(kind: str, obj_id: int) -> str:
+    """Метка заказа в звонке: `quick:12`, `delivery:5`, `freight:7`."""
+    return f"{kind}:{obj_id}"
+
+
+def build_ring_cancel(device_token: str, ref: str) -> Dict:
+    """Отбой звонка: только data, тихо. Тело вынесено — его проверяет тест."""
+    return {
+        "message": {
+            "token": device_token,
+            "data": {"type": "ring_cancel", "ring_cancel": "1", "ref": ref},
+            "android": {"priority": "high", "ttl": RING_TTL},
+        }
+    }
+
+
+def cancel_ring(db: Session, notif_type: str, ref: str, except_user_id: Optional[int]) -> int:
+    """
+    Заказ «кто первый взял» уже взят — у остальных водителей звонок по нему
+    умолкает сразу, а не играет до конца 30 с (Шерзодбек 11.12.2026).
+
+    Кому слать — тем, кому за последние 2 минуты уходил звонок этого типа.
+    Список шире нужного (там могут быть звонки по другим заказам), но
+    телефон глушит только звонок с ТЕМ ЖЕ `ref`, так что лишний отбой
+    безвреден. Ошибки глотаются: заказ уже взят, отбой — удобство.
+    """
+    if not settings.fcm_configured:
+        return 0
+    try:
+        from datetime import datetime, timedelta, timezone
+        from app.models.notification import Notification
+
+        since = datetime.now(timezone.utc) - timedelta(minutes=2)
+        q = db.query(Notification.user_id).filter(
+            Notification.type == notif_type, Notification.created_at >= since,
+        )
+        if except_user_id is not None:
+            q = q.filter(Notification.user_id != except_user_id)
+        user_ids = {row[0] for row in q.distinct()}
+        if not user_ids:
+            return 0
+        tokens = [d for d in db.query(DeviceToken).filter(DeviceToken.user_id.in_(user_ids)).all()
+                  if can_ring(d)]
+        if not tokens:
+            return 0
+        access_token = _access_token_cached()
+        if access_token is None:
+            return 0
+        sent = 0
+        for d in tokens:
+            try:
+                r = requests.post(
+                    FCM_SEND_URL.format(project=settings.FCM_PROJECT_ID),
+                    json=build_ring_cancel(d.token, ref),
+                    headers={"Authorization": f"Bearer {access_token}"},
+                    timeout=REQUEST_TIMEOUT,
+                )
+                if r.status_code == 200:
+                    sent += 1
+            except Exception:
+                logger.warning("ring_cancel: token=%s", d.id)
+        return sent
+    except Exception:
+        logger.exception("ring_cancel не ушёл: %s", ref)
         return 0

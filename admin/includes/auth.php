@@ -40,6 +40,7 @@ const ADMIN_PERMS = [
     'disputes'      => 'Nizolarni hal qilish',
     'support'       => 'Support chat',
     'push'          => 'Push yuborish',
+    'promo'         => "Sovrinli o'yin (aksiyalar, qur'a)",
     'settings'      => 'Tariflar, limitlar, hududlar',
     'admins'        => 'Adminlar va rollar',
     'audit'         => 'Audit jurnali',
@@ -52,7 +53,7 @@ function defaultRolePermissions(): array {
         'operator' => array_merge($none, [
             'orders_view' => 'full', 'orders_manage' => 'full', 'finance' => 'view', 'docs' => 'view',
             'equipment' => 'view', 'users_block' => 'full', 'disputes' => 'full', 'support' => 'full',
-            'push' => 'full', 'audit' => 'view',
+            'push' => 'full', 'promo' => 'full', 'audit' => 'view',
         ]),
         'finance' => array_merge($none, [
             'orders_view' => 'full', 'refund' => 'full', 'payouts' => 'full', 'finance' => 'full',

@@ -104,6 +104,10 @@ def _push(db: Session, notification: Notification) -> None:
                 "type": notification.type,
                 "order_id": notification.order_id,
                 "equipment_type": notification.equipment_type,
+                # Метка заказа для звонка водителю: по ней телефон глушит
+                # звонок, когда заказ взял другой (push_service.cancel_ring).
+                # Атрибут не колонка — живёт только до отправки.
+                "ref": getattr(notification, "ring_ref", None),
             },
         )
     except Exception:
@@ -274,7 +278,14 @@ def delete(db: Session, user_id: int, notification_id: int) -> bool:
 
 # ------------------------------------------------------------ push tokenlari
 
-def register_device(db: Session, user_id: int, token: str, platform: str) -> DeviceToken:
+def register_device(
+    db: Session,
+    user_id: int,
+    token: str,
+    platform: str,
+    app_flavor: Optional[str] = None,
+    app_version: Optional[str] = None,
+) -> DeviceToken:
     """
     Qurilma tokenini saqlash.
 
@@ -286,11 +297,18 @@ def register_device(db: Session, user_id: int, token: str, platform: str) -> Dev
     if existing is not None:
         existing.user_id = user_id
         existing.platform = platform
+        # Обновилось приложение — версия у токена тоже новая (с ней push
+        # входящего заказа начинает звонить)
+        existing.app_flavor = app_flavor
+        existing.app_version = app_version
         db.commit()
         db.refresh(existing)
         return existing
 
-    device = DeviceToken(user_id=user_id, token=token, platform=platform)
+    device = DeviceToken(
+        user_id=user_id, token=token, platform=platform,
+        app_flavor=app_flavor, app_version=app_version,
+    )
     db.add(device)
     db.commit()
     db.refresh(device)
