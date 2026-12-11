@@ -23,6 +23,17 @@ class HIcon extends StatelessWidget {
 
   static final Map<IconData, List<List<dynamic>>> _map = {
     Icons.access_time_rounded: HugeIcons.strokeRoundedClock01,
+    Icons.attach_file_rounded: HugeIcons.strokeRoundedAttachment01,
+    Icons.card_giftcard_rounded: HugeIcons.strokeRoundedGift,
+    Icons.confirmation_number_outlined: HugeIcons.strokeRoundedTicket01,
+    Icons.copy_rounded: HugeIcons.strokeRoundedCopy01,
+    Icons.gavel_rounded: HugeIcons.strokeRoundedLegalHammer,
+    Icons.keyboard_arrow_up_rounded: HugeIcons.strokeRoundedArrowUp01,
+    Icons.layers_outlined: HugeIcons.strokeRoundedLayers01,
+    Icons.photo_camera_outlined: HugeIcons.strokeRoundedCamera01,
+    Icons.report_gmailerrorred_rounded: HugeIcons.strokeRoundedAlertCircle,
+    Icons.sms_outlined: HugeIcons.strokeRoundedMessage01,
+    Icons.support_agent_rounded: HugeIcons.strokeRoundedCustomerSupport,
     Icons.account_balance_outlined: HugeIcons.strokeRoundedBank,
     Icons.account_balance_wallet: HugeIcons.strokeRoundedWallet01,
     Icons.account_balance_wallet_outlined: HugeIcons.strokeRoundedWallet01,

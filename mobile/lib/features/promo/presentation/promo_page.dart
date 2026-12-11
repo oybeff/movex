@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/widgets/h_icon.dart';
 
 import '../../../core/constants/app_config.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -226,7 +227,7 @@ class _PromoPageState extends State<PromoPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 32),
+          const HIcon(Icons.card_giftcard_rounded, color: Colors.white, size: 32),
           const SizedBox(height: 10),
           Text(
             (m.isDriver ? 'promo.headline_driver' : 'promo.headline_client').tr(),
@@ -268,7 +269,7 @@ class _PromoPageState extends State<PromoPage> {
                 child: Text(m.code,
                     style: AppTypography.h1.copyWith(letterSpacing: 3, fontFeatures: const [FontFeature.tabularFigures()])),
               ),
-              IconButton(onPressed: _copy, icon: const Icon(Icons.copy_rounded), tooltip: 'promo.copy'.tr()),
+              IconButton(onPressed: _copy, icon: const HIcon(Icons.copy_rounded), tooltip: 'promo.copy'.tr()),
             ]),
             Text(m.link, style: AppTypography.captionS.copyWith(color: AppPalette.textBrand)),
             const SizedBox(height: 14),
@@ -291,7 +292,7 @@ class _PromoPageState extends State<PromoPage> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed: onTap,
-          icon: Icon(icon, size: 18),
+          icon: HIcon(icon, size: 18),
           label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       );
@@ -323,7 +324,7 @@ class _PromoPageState extends State<PromoPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(color: AppPalette.accentSubtle, borderRadius: BorderRadius.circular(8)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.confirmation_number_outlined, size: 16),
+                  const HIcon(Icons.confirmation_number_outlined, size: 16),
                   const SizedBox(width: 4),
                   Text(t, style: AppTypography.captionSemibold),
                 ]),
@@ -355,10 +356,10 @@ class _PromoPageState extends State<PromoPage> {
                       width: double.infinity,
                       color: AppPalette.brandSubtle,
                       child: (p.imageUrl ?? '').isEmpty
-                          ? const Icon(Icons.card_giftcard_rounded, size: 40, color: AppPalette.brand)
+                          ? const HIcon(Icons.card_giftcard_rounded, size: 40, color: AppPalette.brand)
                           : Image.network(AppConfig.mediaUrl(p.imageUrl), fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) =>
-                                  const Icon(Icons.card_giftcard_rounded, size: 40, color: AppPalette.brand)),
+                                  const HIcon(Icons.card_giftcard_rounded, size: 40, color: AppPalette.brand)),
                     ),
                   ),
                 ),
@@ -445,7 +446,7 @@ class PromoBanner extends StatelessWidget {
               gradient: const LinearGradient(colors: [Color(0xFF316DC8), Color(0xFF1E4C9A)]),
             ),
             child: Row(children: [
-              const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 30),
+              const HIcon(Icons.card_giftcard_rounded, color: Colors.white, size: 30),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -453,7 +454,7 @@ class PromoBanner extends StatelessWidget {
                   style: AppTypography.bodyMMedium.copyWith(color: Colors.white),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white),
+              const HIcon(Icons.chevron_right_rounded, color: Colors.white),
             ]),
           ),
         ),

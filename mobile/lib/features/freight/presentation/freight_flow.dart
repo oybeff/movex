@@ -690,12 +690,12 @@ class _FreightCargoPageState extends State<FreightCargoPage> {
               Expanded(child: Text('freight.loader_hours'.tr(), style: const TextStyle(fontWeight: FontWeight.w600))),
               IconButton(
                 onPressed: _loaderHours > 1 ? () => setState(() => _loaderHours--) : null,
-                icon: const Icon(Icons.remove_circle_outline),
+                icon: const HIcon(Icons.remove_circle_outline),
               ),
               Text('$_loaderHours', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               IconButton(
                 onPressed: _loaderHours < 24 ? () => setState(() => _loaderHours++) : null,
-                icon: const Icon(Icons.add_circle_outline),
+                icon: const HIcon(Icons.add_circle_outline),
               ),
             ]),
           Text(
