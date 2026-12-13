@@ -515,7 +515,8 @@ class _FreightBodyPageState extends State<FreightBodyPage> {
         Container(
           height: 110,
           decoration: BoxDecoration(color: AppPalette.brandSubtle, borderRadius: BorderRadius.circular(AppRadius.lg)),
-          child: const Center(child: HIcon(Icons.local_shipping_outlined, color: AppPalette.iconBrand, size: 64)),
+          // Rasm modelning o'zi (catalog.php → Rasm), yo'q bo'lsa — umumiy yuk mashinasi
+          child: Center(child: TruckPhoto(iconUrl: v.iconUrl, width: 160, height: 96)),
         ),
         const SizedBox(height: 12),
         for (final b in kBodyTypes)

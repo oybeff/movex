@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Sovg'a va Rahmat shakllarida rejim va foiz maydonlari yo'q —
     // ularni tekshirish shart emas.
-    $error = in_array($form, ['bonus', 'rahmat', 'listing_fee', 'app_status', 'cash_deposit', 'compensation'], true)
+    $error = in_array($form, ['bonus', 'rahmat', 'listing_fee', 'app_status', 'cash_deposit', 'compensation', 'map_fleet'], true)
         ? null
         : validateCommission($mode, $fixed, $percent);
 
@@ -185,6 +185,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? "Saqlandi. Yangi naqd buyurtmalarga qo'llaniladi."
                 : "Saqlandi. Naqd buyurtma garovsiz.";
         }
+    } elseif ($form === 'map_fleet') {
+        // Xaritada texnika (Шерзодбек 11–12.12.2026, nearby_service.py):
+        // atrofda shuncha jonli haydovchi bo'lmaguncha ilova demo-mashinalarni
+        // yurgizadi; yetganda — o'zi jonlilarga o'tadi.
+        $minLive = trim((string)($_POST['map_fleet_min_live'] ?? '5'));
+        if (!ctype_digit($minLive) || (int)$minLive < 1 || (int)$minLive > 100) {
+            $error = "Jonli haydovchilar soni 1 dan 100 gacha bo'lishi kerak";
+        } else {
+            saveSetting($db, 'map_fleet_min_live', (string)(int)$minLive);
+            saveSetting($db, 'map_fleet_demo', !empty($_POST['map_fleet_demo']) ? 'true' : 'false');
+            $message = "Saqlandi. Ilova 10 soniya ichida yangi sozlamani oladi.";
+        }
     } elseif ($form === 'listing_fee') {
         // E'lon joylash narxi. 0 — bepul. Shaxsiy narx users.php da.
         $listingFee = trim((string)($_POST['listing_fee'] ?? '0'));
@@ -238,6 +250,12 @@ $bonusAmount = settingValue($db, 'signup_bonus_amount', '50000');
 $listingFee = settingValue($db, 'listing_fee_amount', '0');
 // Standart 50 000 — request_service.CASH_DEPOSIT_DEFAULT bilan bir xil.
 $cashDepositAmount = settingValue($db, 'cash_deposit_amount', '50000');
+$mapFleetMinLive = settingValue($db, 'map_fleet_min_live', '5');
+$mapFleetDemo = !in_array(strtolower(settingValue($db, 'map_fleet_demo', 'true')), ['0', 'false', 'no', 'off', ''], true);
+// Hozir onlayn, GPS yangi (nearby_service: GPS ≤ 4 daq, signal ≤ 2 daq)
+$mapFleetLiveNow = (int)$db->query("SELECT COUNT(*) FROM driver_locations WHERE online
+    AND latitude IS NOT NULL AND location_at > NOW() - INTERVAL '240 seconds'
+    AND updated_at > NOW() - INTERVAL '120 seconds'")->fetchColumn();
 // Standart 0 — compensation_service.amount_setting bilan bir xil (o'chirilgan).
 $compensationAmount = settingValue($db, 'cancel_compensation_amount', '0');
 $minAppVersion = settingValue($db, 'min_app_version', '0.0.0');
@@ -697,6 +715,42 @@ include 'includes/header.php';
                            value="<?= htmlspecialchars($cashDepositAmount) ?>"
                            style="max-width: 220px; margin-top: 6px;">
                     <small class="text-muted">so'm</small>
+                </div>
+                <button type="submit" class="btn btn-primary" style="margin-top: 20px;">
+                    <i data-lucide="save"></i> Saqlash
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-3" style="margin-top: 24px;">
+        <div class="card-header">
+            <h3 class="card-title">Xaritada texnika (mijoz ilovasi)</h3>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info" style="margin-bottom: 18px;">
+                <div>Mijoz xaritasida atrofdagi texnika ko'rinadi. Mijoz atrofida (8 km) shuncha
+                <strong>jonli haydovchi</strong> bo'lmaguncha, ilova yo'llar bo'ylab yuradigan
+                <strong>demo-mashinalarni</strong> ko'rsatadi; yetganda — o'zi jonlilarga o'tadi,
+                yangi versiya kerak emas. Band haydovchilar ko'rsatilmaydi.
+                Hozir onlayn (GPS bilan): <strong><?= $mapFleetLiveNow ?></strong>.</div>
+            </div>
+            <form method="POST" action="">
+                <input type="hidden" name="csrf_token" value="<?= generateCsrfToken() ?>">
+                <input type="hidden" name="form" value="map_fleet">
+                <div class="form-group">
+                    <label>Jonliga o'tish uchun kamida haydovchi</label><br>
+                    <input type="number" name="map_fleet_min_live" min="1" max="100" step="1"
+                           value="<?= htmlspecialchars($mapFleetMinLive) ?>"
+                           style="max-width: 220px; margin-top: 6px;">
+                    <small class="text-muted">ta, mijoz atrofida</small>
+                </div>
+                <div class="form-group" style="margin-top: 12px;">
+                    <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
+                        <input type="checkbox" name="map_fleet_demo" value="1" <?= $mapFleetDemo ? 'checked' : '' ?>>
+                        Jonlilar yetmaganda demo-mashinalarni ko'rsatish
+                    </label>
+                    <small class="text-muted">O'chirilsa — jonlilar yetmaguncha xaritada texnika ko'rinmaydi.</small>
                 </div>
                 <button type="submit" class="btn btn-primary" style="margin-top: 20px;">
                     <i data-lucide="save"></i> Saqlash

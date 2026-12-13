@@ -421,7 +421,11 @@ def public_winners(db: Session, audience: str, limit: int = 5) -> List[Dict]:
     for d in draws:
         camp = db.query(PromoCampaign).filter(PromoCampaign.id == d.campaign_id).first()
         ws = db.query(PromoWinner).filter(PromoWinner.draw_id == d.id).order_by(PromoWinner.place).all()
+        lb = d.algorithm == LEADERBOARD_ALGORITHM
+        # leaderboard: snimok — [user_id, ball, vaqt, kod]; g'olibga balini ko'rsatamiz
+        pts = {int(r[0]): int(r[1]) for r in (d.snapshot or [])} if lb else {}
         out.append({
+            "mode": "leaderboard" if lb else "draw",
             "draw_uid": d.uid,
             "campaign": camp.title if camp else "",
             "drawn_at": d.drawn_at.isoformat(),
@@ -429,7 +433,7 @@ def public_winners(db: Session, audience: str, limit: int = 5) -> List[Dict]:
             "tickets": d.tickets_count,
             "winners": [{
                 "place": w.place, "name": short_name(w.winner_name), "phone": mask_phone(w.winner_phone),
-                "prize": w.prize_title, "ticket": w.ticket_code,
+                "prize": w.prize_title, "ticket": w.ticket_code, "points": pts.get(w.user_id),
             } for w in ws],
         })
     return out

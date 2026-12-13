@@ -276,6 +276,50 @@ w = sql("SELECT campaign_id FROM promo_tickets WHERE user_id=:u", u=z_id)
 check("новая акция забрала ожидающий билет", w and w[0][0] == rn.json().get("id"), w)
 sql("DELETE FROM promo_campaigns WHERE id = :c", c=rn.json().get("id"))
 
+head("6b. Eng ko'p ball (leaderboard, Шерзодбек 12.12.2026)")
+rb = requests.post(f"{API}/promo/internal/campaigns", headers=SECRET, json={
+    "audience": "client", "title": "TEST ball", "condition": "registered", "mode": "nonsense",
+    "starts_at": iso(datetime.now(TZ) - timedelta(minutes=1)), "ends_at": iso(datetime.now(TZ) + timedelta(hours=1))})
+check("неизвестный режим — 400", rb.status_code == 400, rb.status_code)
+rb = requests.post(f"{API}/promo/internal/campaigns", headers=SECRET, json={
+    "audience": "client", "title": "TEST ball", "condition": "registered", "mode": "leaderboard",
+    "tickets_per_referral": 1, "winners_count": 2,
+    "starts_at": iso(datetime.now(TZ) - timedelta(minutes=1)), "ends_at": iso(datetime.now(TZ) + timedelta(hours=1))})
+check("акция «по баллам» создана", rb.status_code == 200 and rb.json().get("mode") == "leaderboard", rb.text[:200])
+lb = rb.json()
+requests.post(f"{API}/promo/internal/campaigns/{lb['id']}/prizes", headers=SECRET, json={"title": "Kubok", "quantity": 2})
+# L1 набирает 3 балла раньше L3 (у L3 тоже 3) — при равенстве выигрывает L1; у L2 один балл
+l1_id, l1_h, _ = register("client", "Lider Birinchi")
+l2_id, l2_h, _ = register("client", "Lider Ikkinchi")
+l3_id, l3_h, _ = register("client", "Lider Uchinchi")
+codes = {u: my_tickets(h)["code"] for u, h in ((l1_id, l1_h), (l2_id, l2_h), (l3_id, l3_h))}
+for i in range(3):
+    register("client", f"Lb Friend A{i}", codes[l1_id])
+register("client", "Lb Friend B0", codes[l2_id])
+for i in range(3):
+    register("client", f"Lb Friend C{i}", codes[l3_id])
+m1, m2 = my_tickets(l1_h), my_tickets(l2_h)
+check("me: режим leaderboard", (m1.get("campaign") or {}).get("mode") == "leaderboard", m1.get("campaign"))
+check("me: у L1 3 балла, 1-е место", m1.get("points") == 3 and m1.get("rank") == 1, (m1.get("points"), m1.get("rank")))
+check("me: у L2 1 балл, 3-е место", m2.get("points") == 1 and m2.get("rank") == 3, (m2.get("points"), m2.get("rank")))
+ld = m2.get("leaders") or []
+check("me: топ по местам, «я» отмечен", [x["place"] for x in ld][:3] == [1, 2, 3] and ld[2].get("me") is True, ld)
+check("me: имена сокращены", all(x["name"].endswith(".") for x in ld), ld)
+sql("UPDATE promo_campaigns SET ends_at = now() - interval '1 minute' WHERE id = :c", c=lb["id"])
+rd = requests.post(f"{API}/promo/internal/campaigns/{lb['id']}/draw", headers=SECRET, json={})
+check("итоги по баллам подведены", rd.status_code == 200, rd.text[:300])
+ws = sql("SELECT user_id FROM promo_winners WHERE draw_id=:d ORDER BY place", d=rd.json().get("draw_id"))
+check("победители L1, затем L3 (равенство — кто раньше)", [w[0] for w in ws] == [l1_id, l3_id], ws)
+alg = sql("SELECT algorithm FROM promo_draws WHERE id=:d", d=rd.json().get("draw_id"))
+check("алгоритм leaderboard-points-v1", alg and alg[0][0] == "leaderboard-points-v1", alg)
+vf = requests.get(f"{API}/promo/internal/draws/{rd.json().get('draw_id')}/verify", headers=SECRET).json()
+check("verify по баллам сходится", vf.get("ok") is True, vf)
+pw = requests.get(f"{API}/promo/winners", headers=l2_h).json()
+mine = next((d for d in pw if d["draw_uid"] == rd.json().get("draw_uid")), None)
+check("приложение: режим и баллы победителей",
+      mine is not None and mine.get("mode") == "leaderboard" and [w.get("points") for w in mine["winners"]] == [3, 3],
+      mine)
+
 head("7. SMS taklif")
 r = requests.post(f"{API}/promo/invite-sms", headers=a_h, json={"phone": a_phone})
 check("себе — 400", r.status_code == 400, r.status_code)

@@ -2030,6 +2030,9 @@
     "send": "Отправить"
   },
   "promo": {
+    "draw_meta_leaderboard": "Итоги {} · участников: {}",
+    "ends_leaderboard": "Итоги: {} · осталось {} дн.",
+    "points_waiting": "Ещё {} балл. перейдут в следующую акцию",
     "stat_points": "Мои баллы",
     "leaderboard_title": "Рейтинг",
     "my_rank": "Ваше место: {}",

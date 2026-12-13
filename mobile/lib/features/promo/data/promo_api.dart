@@ -89,12 +89,14 @@ class PromoWinner {
         name = '${j['name'] ?? ''}',
         phone = '${j['phone'] ?? ''}',
         prize = '${j['prize'] ?? ''}',
-        ticket = '${j['ticket'] ?? ''}';
+        ticket = '${j['ticket'] ?? ''}',
+        points = (j['points'] as num?)?.toInt();
   final int place;
   final String name;
   final String phone;
   final String prize;
   final String ticket;
+  final int? points;
 }
 
 class PromoDraw {
@@ -102,10 +104,12 @@ class PromoDraw {
       : campaign = '${j['campaign'] ?? ''}',
         drawnAt = DateTime.parse('${j['drawn_at']}').toLocal(),
         participants = (j['participants'] as num?)?.toInt() ?? 0,
+        isLeaderboard = j['mode'] == 'leaderboard',
         winners = [for (final w in (j['winners'] as List? ?? const [])) PromoWinner(w as Map)];
   final String campaign;
   final DateTime drawnAt;
   final int participants;
+  final bool isLeaderboard;
   final List<PromoWinner> winners;
 }
 

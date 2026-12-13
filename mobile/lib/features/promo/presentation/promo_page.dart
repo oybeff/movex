@@ -174,7 +174,8 @@ class _PromoPageState extends State<PromoPage> {
                         const SizedBox(height: 12),
                         _leaderboard(m),
                       ],
-                      if (m.tickets.isNotEmpty || m.ticketsWaiting > 0) ...[
+                      // «Ball» rejimida chipta kodlari ma'nosiz — faqat kutayotgan ballar
+                      if ((!m.isLeaderboard && m.tickets.isNotEmpty) || m.ticketsWaiting > 0) ...[
                         const SizedBox(height: 12),
                         _tickets(m),
                       ],
@@ -218,6 +219,7 @@ class _PromoPageState extends State<PromoPage> {
   Widget _hero(PromoMe m) {
     final c = m.campaign;
     final days = c == null ? 0 : c.endsAt.difference(DateTime.now()).inDays;
+    final key = (c?.isLeaderboard ?? false) ? 'promo.ends_leaderboard' : 'promo.ends';
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -250,7 +252,7 @@ class _PromoPageState extends State<PromoPage> {
               decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(10)),
               child: Text(
                 c.started
-                    ? 'promo.ends'.tr(args: [DateFormat('dd.MM.yyyy HH:mm').format(c.endsAt), '${days < 0 ? 0 : days}'])
+                    ? key.tr(args: [DateFormat('dd.MM.yyyy HH:mm').format(c.endsAt), '${days < 0 ? 0 : days}'])
                     : 'promo.starts'.tr(args: [DateFormat('dd.MM.yyyy').format(c.startsAt)]),
                 style: AppTypography.captionSemibold.copyWith(color: Colors.white),
               ),
@@ -360,10 +362,12 @@ class _PromoPageState extends State<PromoPage> {
 
   Widget _tickets(PromoMe m) => _card(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('promo.my_tickets'.tr(), style: AppTypography.bodyMMedium),
-          const SizedBox(height: 10),
+          if (!m.isLeaderboard) ...[
+            Text('promo.my_tickets'.tr(), style: AppTypography.bodyMMedium),
+            const SizedBox(height: 10),
+          ],
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final t in m.tickets)
+            for (final t in m.isLeaderboard ? const <String>[] : m.tickets)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(color: AppPalette.accentSubtle, borderRadius: BorderRadius.circular(8)),
@@ -376,7 +380,7 @@ class _PromoPageState extends State<PromoPage> {
           ]),
           if (m.ticketsWaiting > 0) ...[
             const SizedBox(height: 8),
-            Text('promo.tickets_waiting'.tr(args: ['${m.ticketsWaiting}']), style: AppTypography.captionS),
+            Text((m.isLeaderboard ? 'promo.points_waiting' : 'promo.tickets_waiting').tr(args: ['${m.ticketsWaiting}']), style: AppTypography.captionS),
           ],
         ]),
       );
@@ -444,12 +448,14 @@ class _PromoPageState extends State<PromoPage> {
         ]),
       );
 
-  Widget _draw(PromoDraw d) => Padding(
+  Widget _draw(PromoDraw d) {
+    final key = d.isLeaderboard ? 'promo.draw_meta_leaderboard' : 'promo.draw_meta';
+    return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: _card(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(d.campaign, style: AppTypography.bodyMMedium),
-            Text('promo.draw_meta'.tr(args: [DateFormat('dd.MM.yyyy').format(d.drawnAt), '${d.participants}']),
+            Text(key.tr(args: [DateFormat('dd.MM.yyyy').format(d.drawnAt), '${d.participants}']),
                 style: AppTypography.captionS),
             const SizedBox(height: 8),
             for (final w in d.winners)
@@ -460,7 +466,11 @@ class _PromoPageState extends State<PromoPage> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${w.name} · ${w.phone}', style: AppTypography.body),
-                      Text('${w.prize} · ${w.ticket}', style: AppTypography.captionS),
+                      Text(
+                          d.isLeaderboard && w.points != null
+                              ? '${w.prize} · ${'promo.points_short'.tr(args: ['${w.points}'])}'
+                              : '${w.prize} · ${w.ticket}',
+                          style: AppTypography.captionS),
                     ]),
                   ),
                 ]),
@@ -468,6 +478,7 @@ class _PromoPageState extends State<PromoPage> {
           ]),
         ),
       );
+  }
 }
 
 /// Profildagi banner — ekranga kirish (mijoz va haydovchi profillari).

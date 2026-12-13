@@ -2028,6 +2028,9 @@
     "send": "Yuborish"
   },
   "promo": {
+    "draw_meta_leaderboard": "Natija {} · {} ishtirokchi",
+    "ends_leaderboard": "Natija: {} · {} kun qoldi",
+    "points_waiting": "Yana {} ball keyingi aksiyaga o'tadi",
     "stat_points": "Ballarim",
     "leaderboard_title": "Reyting",
     "my_rank": "Sizning o'rningiz: {}",

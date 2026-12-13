@@ -259,7 +259,7 @@ include 'includes/header.php';
         <div class="card-header"><h3 class="card-title"><?= $isLb ? "G'oliblar (eng ko'p ball)" : "Qur'a natijalari" ?></h3></div>
         <div class="card-body">
             <dl class="kv">
-                <dt>Qur'a ID</dt><dd class="num"><?= htmlspecialchars($draw['uid']) ?></dd>
+                <dt><?= $isLb ? 'Natija ID' : "Qur'a ID" ?></dt><dd class="num"><?= htmlspecialchars($draw['uid']) ?></dd>
                 <dt>Sana va vaqt</dt><dd><?= date('d.m.Y H:i:s', strtotime($draw['drawn_at'])) ?> · <?= htmlspecialchars($draw['by_name'] ?? '—') ?></dd>
                 <dt>Ishtirokchilar</dt><dd><?= (int) $draw['participants_count'] ?> kishi, <?= (int) $draw['tickets_count'] ?> chipta</dd>
                 <dt>G'oliblar</dt><dd><?= (int) $draw['winners_count'] ?></dd>
