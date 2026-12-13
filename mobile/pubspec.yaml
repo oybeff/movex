@@ -152,6 +152,7 @@ flutter:
       # (rasm)»). Уменьшены до 512 px по ширине: в оригинале 11 МБ на семь
       # картинок, которые на экране занимают 70×52.
       - assets/equipment_photos/
+      - assets/equipment_markers/
       # Иконки потока заказа из макета (Home/Icon/*), одноцветные SVG.
       - assets/icons/
       # Texnika turlari ikonkalari: .svg — interfeys uchun, .png — xarita

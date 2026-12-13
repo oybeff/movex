@@ -16,6 +16,7 @@ import '../../../../core/widgets/app_logo.dart';
 import '../../../../core/widgets/map_or_placeholder.dart';
 import '../../data/taxi_geo.dart';
 import '../../data/taxi_service.dart';
+import '../widgets/nearby_fleet.dart';
 import '../widgets/taxi_map_layer.dart';
 import '../widgets/taxi_sheets.dart';
 import '../widgets/taxi_ui.dart';
@@ -57,6 +58,8 @@ enum _Step { route, type, tariff, searching, notFound, active, confirm, done }
 
 class _TaxiHomePageState extends State<TaxiHomePage> {
   final _api = TaxiService();
+  /// Техника вокруг на главной и при поиске (ТЗ 11–12.12.2026).
+  late final NearbyFleet _fleet = NearbyFleet(_api);
   YandexMapController? _map;
 
   _Step _step = _Step.route;
@@ -137,6 +140,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
   void dispose() {
     _poll?.cancel();
     _clock?.cancel();
+    _fleet.dispose();
     _addressDebounce?.cancel();
     _foundTimer?.cancel();
     _netWatch?.cancel();
@@ -322,6 +326,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
       CameraUpdate.newCameraPosition(CameraPosition(target: p.point, zoom: 15)),
       animation: const MapAnimation(duration: 0.4),
     );
+    if (_step == _Step.route && !MapOrPlaceholder.isWeb) _fleet.show(p.point);
   }
 
   Future<void> _resolveFromAddress() async {
@@ -968,6 +973,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
   /// видно над шторкой.
   Future<void> _refreshMap() async {
     final step = _step;
+    _syncFleet();
     if (step == _Step.route) {
       if (_mapObjects.isNotEmpty || _pulseAt != null) {
         setState(() {
@@ -1048,6 +1054,20 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
     if (step == _Step.searching) _updatePulse();
   }
 
+  /// Машины вокруг: на главной — все типы у центра карты, при поиске —
+  /// выбранный тип у точки заказа. На остальных шагах их нет: там на
+  /// карте своя техника заказа.
+  void _syncFleet() {
+    if (MapOrPlaceholder.isWeb) return;
+    if (_step == _Step.route) {
+      _fleet.show(_from.point);
+    } else if (_step == _Step.searching) {
+      _fleet.show(_from.point, type: _type);
+    } else {
+      _fleet.hide();
+    }
+  }
+
   /// Камера показывает [pts] в части экрана над шторкой.
   Future<void> _fit(List<Point> pts) async {
     final map = _map;
@@ -1104,8 +1124,12 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
           Positioned.fill(
             child: MapOrPlaceholder(
               hintKey: 'taxi.map_web_hint',
-              mapBuilder: (_) => YandexMap(
-                mapObjects: _mapObjects,
+              // Машины вокруг двигаются ~10 раз в секунду — перестраивается
+              // только карта, не вся страница.
+              mapBuilder: (_) => ListenableBuilder(
+                listenable: _fleet,
+                builder: (_, __) => YandexMap(
+                mapObjects: [..._mapObjects, ..._fleet.objects],
                 onMapCreated: (c) {
                   _map = c;
                   _moveMap(_from);
@@ -1117,10 +1141,12 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
                   if (_step != _Step.route || reason != CameraUpdateReason.gestures) return;
                   _from = TaxiPlace(pos.target.latitude, pos.target.longitude);
                   if (finished) {
+                    _fleet.show(_from.point);
                     _addressDebounce?.cancel();
                     _addressDebounce = Timer(const Duration(milliseconds: 300), _resolveFromAddress);
                   }
                 },
+              ),
               ),
             ),
           ),

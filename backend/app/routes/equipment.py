@@ -88,6 +88,24 @@ def list_equipment_types():
     """
     return EQUIPMENT_TYPES
 
+@router.get("/nearby")
+def nearby_equipment(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    type: Optional[str] = Query(None, max_length=50),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Свободная техника вокруг точки для карты клиента (главная и поиск).
+    live=false — живых меньше порога админки: приложение рисует демо.
+    """
+    from app.services import nearby_service
+
+    code = normalize_type(type) if type else None
+    return nearby_service.nearby(db, lat, lon, code)
+
+
 @router.get("/catalog")
 def equipment_catalog(lang: str = Query("uz"), db: Session = Depends(get_db)):
     """

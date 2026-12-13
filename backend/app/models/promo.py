@@ -22,6 +22,8 @@ class PromoCampaign(Base):
     tickets_per_referral = Column(Integer, nullable=False, default=1)
     winners_count = Column(Integer, nullable=False, default=1)
     status = Column(String(10), nullable=False, default="active")  # active | drawn
+    # draw — RANDOM qur'a; leaderboard — eng ko'p ball (chipta) yutadi (e7a3c9d1b452)
+    mode = Column(String(12), nullable=False, default="draw", server_default="draw")
     created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

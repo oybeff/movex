@@ -64,6 +64,7 @@ class CampaignIn(BaseModel):
     condition: str
     tickets_per_referral: int = 1
     winners_count: int = 1
+    mode: str = "draw"  # draw | leaderboard (eng ko'p ball)
 
 
 class PrizeIn(BaseModel):

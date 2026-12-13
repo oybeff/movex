@@ -32,8 +32,64 @@ class TaxiMarkers {
   /// Техника: белый круг с синей обводкой и синей фотографией машины из
   /// Figma (та же, что в карточке заказа). Фото нет — SVG типа, нет и
   /// его — прежний экскаватор.
-  static Future<TaxiMarker> equipment(String? label, {String? type}) =>
-      _cached('e|$label|$type', () => _marker(_Kind.equipment, label, true, type: type));
+  ///
+  /// С 13.12.2026 (Шерзодбек 11.12: «убрать туман вокруг, пусть останется
+  /// сам экскаватор») — если есть вырезанное фото, рисуется только машина,
+  /// без круга. Круг остаётся типам, у которых фото нет.
+  static Future<TaxiMarker> equipment(String? label, {String? type}) {
+    if (label == null && EquipmentTypes.markerPhoto(type) != null) {
+      return vehicle(type, width: 84);
+    }
+    return _cached('e|$label|$type', () => _marker(_Kind.equipment, label, true, type: type));
+  }
+
+  /// Машина без подложки: вырезанное синее фото из Figma и мягкая тень
+  /// под колёсами. [mirrored] — нос влево (едет на запад). Точка метки —
+  /// там, где машина стоит на земле.
+  static Future<TaxiMarker> vehicle(String? type, {bool mirrored = false, double width = 62}) =>
+      _cached('v|$type|$mirrored|$width', () => _vehicle(type, mirrored, width));
+
+  static Future<TaxiMarker> _vehicle(String? type, bool mirrored, double width) async {
+    final path = EquipmentTypes.markerPhoto(type);
+    ui.Image? img;
+    if (path != null) {
+      try {
+        final data = await rootBundle.load(path);
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        img = (await codec.getNextFrame()).image;
+      } catch (_) {}
+    }
+    if (img == null) return _marker(_Kind.equipment, null, true, type: type);
+
+    final dpr = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
+    final ih = width * img.height / img.width;
+    const pad = 6.0;
+    final w = width + pad * 2, h = ih + pad * 2;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec)..scale(dpr);
+    final ground = pad + ih - 2;
+    c.drawOval(
+      Rect.fromCenter(center: Offset(w / 2, ground), width: width * .86, height: 9),
+      Paint()
+        ..color = const Color(0x40162438)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    c.save();
+    if (mirrored) {
+      c.translate(w, 0);
+      c.scale(-1, 1);
+    }
+    c.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      Rect.fromLTWH(pad, pad, width, ih),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    c.restore();
+    final out = await rec.endRecording().toImage((w * dpr).ceil(), (h * dpr).ceil());
+    final bytes = await out.toByteData(format: ui.ImageByteFormat.png);
+    return TaxiMarker(BitmapDescriptor.fromBytes(bytes!.buffer.asUint8List()), Offset(.5, ground / h));
+  }
 
   static Future<TaxiMarker> _cached(String key, Future<TaxiMarker> Function() build) =>
       _cache.putIfAbsent(key, build);

@@ -50,6 +50,11 @@ from app.models.user import User
 logger = logging.getLogger(__name__)
 
 ALGORITHM = "hmac-sha256-rejection-v1"
+#: Режим «eng ko'p ball» (12.12.2026): балл = билеты человека в акции,
+#: места — по баллам, при равенстве — кто раньше набрал этот балл, потом
+#: меньший user_id. Случайности нет, seed не нужен.
+LEADERBOARD_ALGORITHM = "leaderboard-points-v1"
+MODES = ("draw", "leaderboard")
 
 AUDIENCE_OF_ROLE = {"client": "client", "owner": "driver"}
 CONDITIONS = {
@@ -362,6 +367,7 @@ def campaign_dict(db: Session, c: PromoCampaign) -> Dict:
         "starts_at": c.starts_at.isoformat(), "ends_at": c.ends_at.isoformat(),
         "condition": c.condition, "tickets_per_referral": c.tickets_per_referral,
         "winners_count": c.winners_count, "status": c.status,
+        "mode": c.mode or "draw",
         "prizes": [_prize_dict(p) for p in prizes_of(db, c.id)],
     }
 
@@ -380,6 +386,16 @@ def me(db: Session, user: User) -> Dict:
             PromoTicket.user_id == user.id, PromoTicket.campaign_id == camp.id).order_by(PromoTicket.id)]
     waiting = db.query(func.count(PromoTicket.id)).filter(
         PromoTicket.user_id == user.id, PromoTicket.campaign_id.is_(None)).scalar() or 0
+    rank, leaders = None, []
+    if camp and (camp.mode or "draw") == "leaderboard":
+        board = leaderboard(db, camp)
+        users = {u.id: u for u in db.query(User).filter(User.id.in_({r[0] for r in board[:5]} or {0}))}
+        for i, (uid, pts, _, _) in enumerate(board, start=1):
+            if uid == user.id:
+                rank = i
+            if i <= 5 and uid in users:
+                leaders.append({"place": i, "name": short_name(users[uid].full_name or ""),
+                                "points": pts, "me": uid == user.id})
     return {
         "audience": aud,
         "code": code,
@@ -390,6 +406,10 @@ def me(db: Session, user: User) -> Dict:
         "tickets_waiting": int(waiting),
         "campaign": campaign_dict(db, camp) if camp else None,
         "sms_left_today": max(0, SMS_PER_DAY - _sms_today(db, user.id)),
+        # leaderboard: ball = chiptalar soni, o'rin va top-5 (ism qisqa)
+        "points": len(my_tickets),
+        "rank": rank,
+        "leaders": leaders,
     }
 
 
@@ -516,6 +536,9 @@ def save_campaign(db: Session, data: Dict, admin_id: Optional[int]) -> PromoCamp
     wc = int(data.get("winners_count") or 1)
     if not 1 <= tpr <= 100 or not 1 <= wc <= 1000:
         raise HTTPException(400, "Chiptalar 1–100, g'oliblar 1–1000")
+    mode = data.get("mode") or "draw"
+    if mode not in MODES:
+        raise HTTPException(400, "Rejim noto'g'ri")
 
     cid = data.get("id")
     if cid:
@@ -545,10 +568,11 @@ def save_campaign(db: Session, data: Dict, admin_id: Optional[int]) -> PromoCamp
     c.title, c.description = title, (data.get("description") or "").strip() or None
     c.starts_at, c.ends_at, c.condition = starts, ends, cond
     c.tickets_per_referral, c.winners_count = tpr, wc
+    c.mode = mode
     db.flush()
     _audit(db, admin_id, "promo_saved", c.id, {
         "audience": aud, "title": title, "starts_at": starts.isoformat(), "ends_at": ends.isoformat(),
-        "condition": cond, "tickets_per_referral": tpr, "winners_count": wc,
+        "condition": cond, "tickets_per_referral": tpr, "winners_count": wc, "mode": mode,
     })
     db.commit()
     db.refresh(c)
@@ -634,6 +658,32 @@ def _eligible_tickets(db: Session, c: PromoCampaign) -> List[Tuple[str, int]]:
             good = _driver_approved(db, uid)
         ok_user[uid] = good
     return sorted(((code, uid) for code, uid in rows if ok_user.get(uid)), key=lambda t: t[0])
+
+
+def leaderboard(db: Session, c: PromoCampaign) -> List[List]:
+    """
+    Рейтинг акции: [user_id, баллы, когда набрал (iso), код последнего
+    билета] — только те, кто вправе выиграть (как в `_eligible_tickets`).
+    Сортировка: баллы ↓, время набора ↑, user_id ↑ — её же повторяет
+    `pick_leaders`, поэтому снимок проверяется так же, как у qur'a.
+    """
+    eligible = {code for code, _ in _eligible_tickets(db, c)}
+    rows = (db.query(PromoTicket.code, PromoTicket.user_id, PromoTicket.created_at, PromoTicket.id)
+            .filter(PromoTicket.campaign_id == c.id)
+            .order_by(PromoTicket.created_at, PromoTicket.id).all())
+    agg: Dict[int, List] = {}
+    for code, uid, at, _ in rows:
+        if code not in eligible:
+            continue
+        a = agg.setdefault(uid, [uid, 0, "", ""])
+        a[1] += 1
+        a[2] = at.isoformat()
+        a[3] = code
+    return pick_leaders(list(agg.values()), len(agg))
+
+
+def pick_leaders(board: List[List], n: int) -> List[List]:
+    return sorted(board, key=lambda r: (-int(r[1]), r[2], int(r[0])))[:n]
 
 
 def _units(db: Session, c: PromoCampaign) -> List[PromoPrize]:
@@ -725,16 +775,23 @@ def draw(db: Session, campaign_id: int, admin_id: Optional[int]) -> PromoDraw:
         db.rollback()
         raise HTTPException(400, "Ishtirokchilar yo'q")
 
-    snapshot = [[code, uid] for code, uid in tickets]
     participants = len({uid for _, uid in tickets})
     n = min(c.winners_count, len(units), participants)
-    seed = secrets.token_hex(32)
-    chosen = pick_winners(snapshot, seed, n)
+    if (c.mode or "draw") == "leaderboard":
+        # Eng ko'p ball: snimok — butun reyting, g'oliblar — tepadagi n ta
+        snapshot = leaderboard(db, c)
+        chosen = [[r[3], r[0]] for r in pick_leaders(snapshot, n)]
+        algorithm, seed = LEADERBOARD_ALGORITHM, "-"
+    else:
+        snapshot = [[code, uid] for code, uid in tickets]
+        seed = secrets.token_hex(32)
+        chosen = pick_winners(snapshot, seed, n)
+        algorithm = ALGORITHM
 
     d = PromoDraw(
         uid=str(uuid.uuid4()), campaign_id=c.id, audience=c.audience, drawn_by=admin_id,
-        participants_count=participants, tickets_count=len(snapshot), winners_count=len(chosen),
-        algorithm=ALGORITHM, snapshot_hash=snapshot_hash(snapshot), snapshot=snapshot, seed=seed,
+        participants_count=participants, tickets_count=len(tickets), winners_count=len(chosen),
+        algorithm=algorithm, snapshot_hash=snapshot_hash(snapshot), snapshot=snapshot, seed=seed,
     )
     db.add(d)
     db.flush()
@@ -749,8 +806,8 @@ def draw(db: Session, campaign_id: int, admin_id: Optional[int]) -> PromoDraw:
         ))
     c.status = "drawn"
     _audit(db, admin_id, "promo_draw", c.id, {
-        "draw_uid": d.uid, "participants": participants, "tickets": len(snapshot),
-        "winners": len(chosen), "snapshot_hash": d.snapshot_hash, "algorithm": ALGORITHM,
+        "draw_uid": d.uid, "participants": participants, "tickets": len(tickets),
+        "winners": len(chosen), "snapshot_hash": d.snapshot_hash, "algorithm": algorithm,
     })
     db.commit()
     db.refresh(d)
@@ -779,7 +836,10 @@ def verify(db: Session, draw_id: int) -> Dict:
     hash_ok = snapshot_hash(d.snapshot) == d.snapshot_hash
     stored = [[w.ticket_code, w.user_id] for w in
               db.query(PromoWinner).filter(PromoWinner.draw_id == d.id).order_by(PromoWinner.place)]
-    recomputed = pick_winners(d.snapshot, d.seed, d.winners_count)
+    if d.algorithm == LEADERBOARD_ALGORITHM:
+        recomputed = [[r[3], r[0]] for r in pick_leaders(d.snapshot, d.winners_count)]
+    else:
+        recomputed = pick_winners(d.snapshot, d.seed, d.winners_count)
     return {"draw_uid": d.uid, "snapshot_ok": hash_ok, "winners_ok": recomputed == stored,
             "ok": hash_ok and recomputed == stored}
 

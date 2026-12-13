@@ -71,6 +71,17 @@ class EquipmentTypes {
     return _photoCodes.contains(c) ? 'assets/equipment_photos/$c.png' : null;
   }
 
+  /// Метка на карте: то же фото, но вырезанное по контуру (прозрачный фон),
+  /// без круга — Шерзодбек 11.12.2026: «atrofdagi tumanini olib tashlash
+  /// kerak, ekskavatorning o'zi qolsin». Нос машины смотрит вправо.
+  static String? markerPhoto(String? code) {
+    final c = code == 'freight_truck' ? code! : normalize(code);
+    return _photoCodes.contains(c) || c == 'freight_truck' ? 'assets/equipment_markers/$c.png' : null;
+  }
+
+  /// Типы с вырезанным фото — из них набираются демо-машины на главной.
+  static List<String> get markerPhotoCodes => [..._photoCodes];
+
   /// Vektorli toza SVG ikonkasi (interfeys, chiplar, kartochkalar uchun).
   static String svgAsset(String? code) =>
       'assets/equipment_types/${normalize(code)}.svg';

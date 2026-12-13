@@ -35,6 +35,30 @@ class TaxiService {
         .toList();
   }
 
+  /// Свободная техника вокруг точки (GET /equipment/nearby). live=false —
+  /// живых меньше порога админки, рисовать демо (если demo=true).
+  Future<NearbyFleetData> nearby(double lat, double lon, {String? type}) async {
+    final r = await _dio.get('/equipment/nearby', queryParameters: {
+      'lat': lat,
+      'lon': lon,
+      if (type != null) 'type': type,
+    });
+    final d = r.data as Map<String, dynamic>;
+    return NearbyFleetData(
+      live: d['live'] == true,
+      demo: d['demo'] != false,
+      items: [
+        for (final e in (d['items'] as List? ?? const []))
+          NearbyCar(
+            id: e['id'].toString(),
+            lat: (e['lat'] as num).toDouble(),
+            lon: (e['lon'] as num).toDouble(),
+            type: e['type']?.toString(),
+          ),
+      ],
+    );
+  }
+
   /// Залог за наличный заказ — замораживается на балансе, пока заказ не
   /// закончится (0 — без залога). Сумму задаёт админ, поэтому спрашиваем.
   Future<double> cashDeposit() async {
@@ -521,4 +545,21 @@ class ProfileApi {
     final r = await _dio.post('/users/me/avatar', data: form);
     return (r.data as Map<String, dynamic>)['avatar_url'] as String?;
   }
+}
+
+class NearbyFleetData {
+  const NearbyFleetData({required this.live, required this.demo, required this.items});
+
+  final bool live;
+  final bool demo;
+  final List<NearbyCar> items;
+}
+
+class NearbyCar {
+  const NearbyCar({required this.id, required this.lat, required this.lon, this.type});
+
+  final String id;
+  final double lat;
+  final double lon;
+  final String? type;
 }
