@@ -53,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'condition' => (string) ($_POST['condition'] ?? ''),
             'tickets_per_referral' => (int) ($_POST['tickets_per_referral'] ?? 1),
             'winners_count' => (int) ($_POST['winners_count'] ?? 1),
+            'mode' => ($_POST['mode'] ?? 'draw') === 'leaderboard' ? 'leaderboard' : 'draw',
         ];
         $r = internalApiPost('/promo/internal/campaigns', $payload);
         if (!$r['ok']) {
@@ -84,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($a === 'draw') {
         $r = internalApiPost("/promo/internal/campaigns/$cid/draw", ['admin_id' => $adminId]);
         promoBack($back, $r['ok'] ? 'success' : 'error',
-            $r['ok'] ? "Qur'a o'tkazildi: " . (int) $r['data']['winners'] . " ta g'olib" : $r['error']);
+            $r['ok'] ? "G'oliblar aniqlandi: " . (int) $r['data']['winners'] . " ta g'olib" : $r['error']);
     }
     if ($a === 'delivered' || $a === 'undelivered') {
         $r = internalApiPost('/promo/internal/winners/' . (int) $_POST['winner_id'] . '/delivered',
@@ -107,7 +108,9 @@ if ($id) {
 $formOld = $_SESSION['promo_form'] ?? null;
 unset($_SESSION['promo_form']);
 $csrf = generateCsrfToken();
-$statusBadge = ['active' => ['Faol', 'success'], 'drawn' => ["Qur'a o'tkazildi", 'secondary']];
+$statusBadge = ['active' => ['Faol', 'success'], 'drawn' => ["G'oliblar aniqlangan", 'secondary']];
+// Rejim (e7a3c9d1b452): draw — RANDOM qur'a, leaderboard — eng ko'p ball yutadi
+$modeNames = ['draw' => "RANDOM qur'a", 'leaderboard' => "Eng ko'p ball"];
 
 if (!$campaign && !$isNew) {
     $rows = $db->prepare("
@@ -165,6 +168,7 @@ if ($campaign) {
         }
     }
     $editable = $campaign['status'] === 'active';
+    $isLb = ($campaign['mode'] ?? 'draw') === 'leaderboard';
     $ended = strtotime($campaign['ends_at']) <= time();
 }
 
@@ -172,11 +176,11 @@ $f = $formOld ?: ($campaign ? [
     'title' => $campaign['title'], 'description' => $campaign['description'],
     'starts_at' => dtLocal($campaign['starts_at']), 'ends_at' => dtLocal($campaign['ends_at']),
     'condition' => $campaign['condition'], 'tickets_per_referral' => $campaign['tickets_per_referral'],
-    'winners_count' => $campaign['winners_count'],
+    'winners_count' => $campaign['winners_count'], 'mode' => $campaign['mode'] ?? 'draw',
 ] : [
     'title' => '', 'description' => '', 'starts_at' => date('Y-m-01\T00:00'),
     'ends_at' => date('Y-m-t\T23:59'), 'condition' => array_key_first($conditions),
-    'tickets_per_referral' => 1, 'winners_count' => 3,
+    'tickets_per_referral' => 1, 'winners_count' => 3, 'mode' => 'draw',
 ]);
 
 include 'includes/header.php';
@@ -209,11 +213,11 @@ include 'includes/header.php';
             <tbody>
             <?php foreach ($rows as $r):
                 [$bt, $bc] = $statusBadge[$r['status']];
-                if ($r['status'] === 'active' && strtotime($r['ends_at']) <= time()) { $bt = "Qur'a kutilmoqda"; $bc = 'warning'; }
+                if ($r['status'] === 'active' && strtotime($r['ends_at']) <= time()) { $bt = "Natija kutilmoqda"; $bc = 'warning'; }
                 elseif ($r['status'] === 'active' && strtotime($r['starts_at']) > time()) { $bt = 'Boshlanmagan'; $bc = 'info'; } ?>
                 <tr>
                     <td><a href="<?= $self ?>&id=<?= (int) $r['id'] ?>"><b><?= htmlspecialchars($r['title']) ?></b></a>
-                        <small class="sub"><?= htmlspecialchars($conditions[$r['condition']] ?? $r['condition']) ?> · <?= (int) $r['tickets_per_referral'] ?> chipta</small></td>
+                        <small class="sub"><?= htmlspecialchars($conditions[$r['condition']] ?? $r['condition']) ?> · <?= (int) $r['tickets_per_referral'] ?> chipta · <?= $modeNames[$r['mode'] ?? 'draw'] ?? '' ?></small></td>
                     <td><?= date('d.m.Y', strtotime($r['starts_at'])) ?> — <?= date('d.m.Y H:i', strtotime($r['ends_at'])) ?></td>
                     <td><span class="badge badge-<?= $bc ?>"><?= $bt ?></span></td>
                     <td class="text-right num"><?= (int) $r['participants'] ?></td>
@@ -240,7 +244,7 @@ include 'includes/header.php';
         <div class="stat-card"><div class="stat-header"><span class="stat-icon"><i data-lucide="send"></i></span><span class="stat-title">Taklif qilingan</span></div>
             <div class="stat-value"><?= (int) $refStats['confirmed'] + (int) $refStats['pending'] ?></div><div class="stat-change"><?= (int) $refStats['confirmed'] ?> tasdiqlangan, <?= (int) $refStats['pending'] ?> shartni kutmoqda</div></div>
         <div class="stat-card"><div class="stat-header"><span class="stat-icon success"><i data-lucide="users"></i></span><span class="stat-title">Ishtirokchilar</span></div>
-            <div class="stat-value"><?= (int) $pv['participants'] ?></div><div class="stat-change">qur'ada qatnashadi</div></div>
+            <div class="stat-value"><?= (int) $pv['participants'] ?></div><div class="stat-change"><?= $isLb ? 'reytingda' : "qur'ada qatnashadi" ?></div></div>
         <div class="stat-card"><div class="stat-header"><span class="stat-icon warning"><i data-lucide="ticket"></i></span><span class="stat-title">Chiptalar</span></div>
             <div class="stat-value"><?= (int) $pv['tickets'] ?></div>
             <div class="stat-change"><?= (int) $pv['tickets_excluded'] ? (int) $pv['tickets_excluded'] . " ta chiqarilgan (bloklangan / tasdiqlanmagan)" : 'hammasi hisobda' ?></div></div>
@@ -252,7 +256,7 @@ include 'includes/header.php';
     <?php if ($campaign && $draw): ?>
     <!-- Natijalar -->
     <div class="card">
-        <div class="card-header"><h3 class="card-title">Qur'a natijalari</h3></div>
+        <div class="card-header"><h3 class="card-title"><?= $isLb ? "G'oliblar (eng ko'p ball)" : "Qur'a natijalari" ?></h3></div>
         <div class="card-body">
             <dl class="kv">
                 <dt>Qur'a ID</dt><dd class="num"><?= htmlspecialchars($draw['uid']) ?></dd>
@@ -261,7 +265,7 @@ include 'includes/header.php';
                 <dt>G'oliblar</dt><dd><?= (int) $draw['winners_count'] ?></dd>
                 <dt>Algoritm</dt><dd class="num"><?= htmlspecialchars($draw['algorithm']) ?></dd>
                 <dt>Ro'yxat xeshi</dt><dd class="num" style="font-size:12px"><?= htmlspecialchars($draw['snapshot_hash']) ?></dd>
-                <dt>Seed</dt><dd class="num" style="font-size:12px"><?= htmlspecialchars($draw['seed']) ?></dd>
+                <?php if (!$isLb): ?><dt>Seed</dt><dd class="num" style="font-size:12px"><?= htmlspecialchars($draw['seed']) ?></dd><?php endif; ?>
             </dl>
             <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
                 <a class="btn btn-secondary btn-sm" href="<?= $self ?>&id=<?= $id ?>&verify=1"><i data-lucide="shield-check"></i> Natijani tekshirish</a>
@@ -273,7 +277,9 @@ include 'includes/header.php';
                     <?php endif; ?>
                 <?php endif; ?>
             </div>
-            <p class="form-hint">G'oliblar serverda kriptografik tasodifiy seed bilan aniqlangan. Ro'yxat, xesh va seed saqlangan — natijani istalgan vaqtda qayta hisoblab tekshirish mumkin. Natijani hech kim o'zgartira olmaydi.</p>
+            <p class="form-hint"><?= $isLb
+                ? "G'oliblar ball bo'yicha aniqlangan: ball — aksiyadagi chiptalar soni, teng bo'lsa — shu ballga birinchi yetgan. Reyting va xesh saqlangan — natijani istalgan vaqtda qayta hisoblab tekshirish mumkin. Natijani hech kim o'zgartira olmaydi."
+                : "G'oliblar serverda kriptografik tasodifiy seed bilan aniqlangan. Ro'yxat, xesh va seed saqlangan — natijani istalgan vaqtda qayta hisoblab tekshirish mumkin. Natijani hech kim o'zgartira olmaydi." ?></p>
         </div>
         <div class="table-responsive"><table>
             <thead><tr><th>#</th><th>G'olib</th><th>Telefon</th><th>Sovg'a</th><th>Chipta ID</th><th>Topshirildi</th></tr></thead>
@@ -304,12 +310,12 @@ include 'includes/header.php';
         </table></div>
     </div>
     <?php elseif ($campaign && $pv): ?>
-    <!-- RANDOM QUR'A -->
+    <!-- RANDOM QUR'A / ENG KO'P BALL -->
     <div class="card"><div class="card-body">
         <div style="display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap">
-            <div><b>RANDOM QUR'A</b>
+            <div><b><?= $isLb ? "G'OLIBLARNI ANIQLASH (ENG KO'P BALL)" : "RANDOM QUR'A" ?></b>
                 <div class="text-muted"><?php if (!$ended): ?>
-                    Aksiya <?= date('d.m.Y H:i', strtotime($campaign['ends_at'])) ?> da tugaydi — qur'a shundan keyin ochiladi.
+                    Aksiya <?= date('d.m.Y H:i', strtotime($campaign['ends_at'])) ?> da tugaydi — <?= $isLb ? "g'oliblar" : "qur'a" ?> shundan keyin aniqlanadi.
                 <?php elseif (!$pv['prize_units']): ?>
                     Avval sovg'a qo'shing.
                 <?php elseif (!$pv['participants']): ?>
@@ -320,8 +326,8 @@ include 'includes/header.php';
             <form method="post"><input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                 <input type="hidden" name="aud" value="<?= $aud ?>"><input type="hidden" name="campaign_id" value="<?= $id ?>">
                 <button class="btn btn-primary" name="action" value="draw" <?= $pv['can_draw'] ? '' : 'disabled' ?>
-                        data-confirm="Qur'a boshlansinmi? <?= (int) $pv['participants'] ?> ishtirokchi, <?= (int) $pv['tickets'] ?> chipta. Natijani keyin o'zgartirib bo'lmaydi.">
-                    <i data-lucide="shuffle"></i> RANDOM QUR'A</button>
+                        data-confirm="<?= $isLb ? "G'oliblar ball bo'yicha aniqlansinmi?" : "Qur'a boshlansinmi?" ?> <?= (int) $pv['participants'] ?> ishtirokchi, <?= (int) $pv['tickets'] ?> chipta. Natijani keyin o'zgartirib bo'lmaydi.">
+                    <?php if ($isLb): ?><i data-lucide="trophy"></i> G'oliblarni aniqlash<?php else: ?><i data-lucide="shuffle"></i> RANDOM QUR'A<?php endif; ?></button>
             </form>
         </div>
     </div></div>
@@ -366,11 +372,11 @@ include 'includes/header.php';
 
     <?php if ($top): ?>
     <div class="card">
-        <div class="card-header"><h3 class="card-title">Eng ko'p chipta</h3></div>
+        <div class="card-header"><h3 class="card-title"><?= $isLb ? 'Reyting (top-10)' : "Eng ko'p chipta" ?></h3></div>
         <div class="table-responsive"><table>
-            <thead><tr><th>Ishtirokchi</th><th>Telefon</th><th class="text-right">Chipta</th></tr></thead>
-            <tbody><?php foreach ($top as $t): ?>
-                <tr><td><a href="user.php?id=<?= (int) $t['id'] ?>"><?= htmlspecialchars($t['full_name']) ?></a></td>
+            <thead><tr><?php if ($isLb): ?><th>#</th><?php endif; ?><th>Ishtirokchi</th><th>Telefon</th><th class="text-right"><?= $isLb ? 'Ball' : 'Chipta' ?></th></tr></thead>
+            <tbody><?php foreach ($top as $i => $t): ?>
+                <tr><?php if ($isLb): ?><td class="num"><?= $i + 1 ?></td><?php endif; ?><td><a href="user.php?id=<?= (int) $t['id'] ?>"><?= htmlspecialchars($t['full_name']) ?></a></td>
                     <td class="num">+<?= htmlspecialchars($t['phone']) ?></td><td class="text-right num"><?= (int) $t['tickets'] ?></td></tr>
             <?php endforeach; ?></tbody>
         </table></div>
@@ -395,15 +401,20 @@ include 'includes/header.php';
             <div class="form-group"><label>Chipta qachon beriladi (referal sharti)</label>
                 <select name="condition" <?= $dis ?>><?php foreach ($conditions as $k => $v): ?>
                     <option value="<?= $k ?>" <?= $f['condition'] === $k ? 'selected' : '' ?>>Taklif qilingan odam: <?= $v ?></option><?php endforeach; ?></select></div>
+            <div class="form-group"><label>G'olib qanday aniqlanadi</label>
+                <select name="mode" <?= $dis ?>>
+                    <option value="draw" <?= ($f['mode'] ?? 'draw') === 'draw' ? 'selected' : '' ?>>RANDOM qur'a — har bir chipta yutish imkoniyati</option>
+                    <option value="leaderboard" <?= ($f['mode'] ?? 'draw') === 'leaderboard' ? 'selected' : '' ?>>Eng ko'p ball — bali eng baland odam yutadi</option>
+                </select></div>
             <div class="promo-form-row">
-                <div class="form-group"><label>Bitta taklif uchun chipta</label><input type="number" name="tickets_per_referral" min="1" max="100" required value="<?= (int) $f['tickets_per_referral'] ?>" <?= $dis ?>></div>
+                <div class="form-group"><label>Bitta taklif uchun chipta (ball)</label><input type="number" name="tickets_per_referral" min="1" max="100" required value="<?= (int) $f['tickets_per_referral'] ?>" <?= $dis ?>></div>
                 <div class="form-group"><label>G'oliblar soni</label><input type="number" name="winners_count" min="1" max="1000" required value="<?= (int) $f['winners_count'] ?>" <?= $dis ?>></div>
             </div>
-            <p class="form-hint">Faqat <?= $aud === 'driver' ? 'haydovchi haydovchini' : 'mijoz mijozni' ?> taklif qilsa hisoblanadi. Bir guruhda aksiyalar muddati ustma-ust tushmasligi kerak. Bitta odam bitta qur'ada faqat bir marta yutadi.</p>
+            <p class="form-hint">Faqat <?= $aud === 'driver' ? 'haydovchi haydovchini' : 'mijoz mijozni' ?> taklif qilsa hisoblanadi. Bir guruhda aksiyalar muddati ustma-ust tushmasligi kerak. Bitta odam bitta aksiyada faqat bir marta yutadi. «Eng ko'p ball»da ball = chiptalar soni, teng bo'lsa — shu ballga birinchi yetgan yutadi.</p>
             <?php if (!$campaign || $editable): ?>
                 <button class="btn btn-primary" name="action" value="save_campaign"><?= $campaign ? 'Saqlash' : 'Aksiyani yaratish' ?></button>
             <?php else: ?>
-                <div class="text-muted">Qur'a o'tkazilgan — aksiyani o'zgartirib bo'lmaydi.</div>
+                <div class="text-muted">G'oliblar aniqlangan — aksiyani o'zgartirib bo'lmaydi.</div>
             <?php endif; ?>
         </form>
     </div></div>

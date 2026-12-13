@@ -27,6 +27,7 @@ class HIcon extends StatelessWidget {
     Icons.card_giftcard_rounded: HugeIcons.strokeRoundedGift,
     Icons.confirmation_number_outlined: HugeIcons.strokeRoundedTicket01,
     Icons.copy_rounded: HugeIcons.strokeRoundedCopy01,
+    Icons.emoji_events_rounded: HugeIcons.strokeRoundedChampion,
     Icons.gavel_rounded: HugeIcons.strokeRoundedLegalHammer,
     Icons.keyboard_arrow_up_rounded: HugeIcons.strokeRoundedArrowUp01,
     Icons.layers_outlined: HugeIcons.strokeRoundedLayers01,

@@ -170,6 +170,10 @@ class _PromoPageState extends State<PromoPage> {
                       _invite(m),
                       const SizedBox(height: 12),
                       _stats(m),
+                      if (m.isLeaderboard) ...[
+                        const SizedBox(height: 12),
+                        _leaderboard(m),
+                      ],
                       if (m.tickets.isNotEmpty || m.ticketsWaiting > 0) ...[
                         const SizedBox(height: 12),
                         _tickets(m),
@@ -302,8 +306,48 @@ class _PromoPageState extends State<PromoPage> {
         const SizedBox(width: 10),
         Expanded(child: _stat('${m.confirmed}', 'promo.stat_confirmed'.tr())),
         const SizedBox(width: 10),
-        Expanded(child: _stat('${m.tickets.length}', 'promo.stat_tickets'.tr())),
+        Expanded(
+          child: m.isLeaderboard
+              ? _stat('${m.points}', 'promo.stat_points'.tr())
+              : _stat('${m.tickets.length}', 'promo.stat_tickets'.tr()),
+        ),
       ]);
+
+  /// «Eng ko'p ball» rejimi: mening o'rnim va top-5 (ism «Ism F.», server beradi).
+  Widget _leaderboard(PromoMe m) => _card(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const HIcon(Icons.emoji_events_rounded, color: AppPalette.brand, size: 22),
+            const SizedBox(width: 8),
+            Expanded(child: Text('promo.leaderboard_title'.tr(), style: AppTypography.bodyMMedium)),
+            if (m.rank != null)
+              Text('promo.my_rank'.tr(args: ['${m.rank}']),
+                  style: AppTypography.captionSemibold.copyWith(color: AppPalette.textBrand)),
+          ]),
+          const SizedBox(height: 10),
+          if (m.rank == null) ...[
+            Text('promo.no_rank'.tr(), style: AppTypography.captionS),
+            if (m.leaders.isNotEmpty) const SizedBox(height: 10),
+          ],
+          for (final l in m.leaders)
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: l.me ? AppPalette.brandSubtle : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(children: [
+                SizedBox(width: 28, child: Text('${l.place}.', style: AppTypography.captionSemibold)),
+                Expanded(
+                  child: Text(l.me ? '${l.name} · ${'promo.you'.tr()}' : l.name,
+                      style: AppTypography.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                Text('promo.points_short'.tr(args: ['${l.points}']), style: AppTypography.captionSemibold),
+              ]),
+            ),
+        ]),
+      );
 
   Widget _stat(String value, String label) => _card(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -381,8 +425,8 @@ class _PromoPageState extends State<PromoPage> {
         const SizedBox(height: 10),
         _step('1', (m.isDriver ? 'promo.how_1_driver' : 'promo.how_1_client').tr()),
         _step('2', 'promo.how_2_$cond'.tr()),
-        _step('3', 'promo.how_3'.tr(args: ['$per'])),
-        _step('4', 'promo.how_4'.tr()),
+        _step('3', (m.isLeaderboard ? 'promo.how_3_leaderboard' : 'promo.how_3').tr(args: ['$per'])),
+        _step('4', (m.isLeaderboard ? 'promo.how_4_leaderboard' : 'promo.how_4').tr()),
       ]),
     );
   }

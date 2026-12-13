@@ -21,6 +21,7 @@ class PromoCampaign {
         endsAt = DateTime.parse('${j['ends_at']}').toLocal(),
         condition = '${j['condition'] ?? ''}',
         ticketsPerReferral = (j['tickets_per_referral'] as num?)?.toInt() ?? 1,
+        mode = '${j['mode'] ?? 'draw'}',
         prizes = [for (final p in (j['prizes'] as List? ?? const [])) PromoPrize(p as Map)];
   final String title;
   final String? description;
@@ -28,8 +29,12 @@ class PromoCampaign {
   final DateTime endsAt;
   final String condition;
   final int ticketsPerReferral;
+
+  /// draw — RANDOM qur'a; leaderboard — eng ko'p ball yutadi (12.12.2026).
+  final String mode;
   final List<PromoPrize> prizes;
 
+  bool get isLeaderboard => mode == 'leaderboard';
   bool get started => DateTime.now().isAfter(startsAt);
 }
 
@@ -43,7 +48,10 @@ class PromoMe {
         tickets = [for (final t in (j['tickets'] as List? ?? const [])) '$t'],
         ticketsWaiting = (j['tickets_waiting'] as num?)?.toInt() ?? 0,
         smsLeft = (j['sms_left_today'] as num?)?.toInt() ?? 0,
-        campaign = j['campaign'] is Map ? PromoCampaign(j['campaign'] as Map) : null;
+        campaign = j['campaign'] is Map ? PromoCampaign(j['campaign'] as Map) : null,
+        points = (j['points'] as num?)?.toInt() ?? 0,
+        rank = (j['rank'] as num?)?.toInt(),
+        leaders = [for (final l in (j['leaders'] as List? ?? const [])) PromoLeader(l as Map)];
   final String audience;
   final String code;
   final String link;
@@ -54,7 +62,25 @@ class PromoMe {
   final int smsLeft;
   final PromoCampaign? campaign;
 
+  /// Faqat leaderboard rejimida: ball (= shu aksiyadagi chiptalar), o'rin, top-5.
+  final int points;
+  final int? rank;
+  final List<PromoLeader> leaders;
+
   bool get isDriver => audience == 'driver';
+  bool get isLeaderboard => campaign?.isLeaderboard ?? false;
+}
+
+class PromoLeader {
+  PromoLeader(Map j)
+      : place = (j['place'] as num?)?.toInt() ?? 0,
+        name = '${j['name'] ?? ''}',
+        points = (j['points'] as num?)?.toInt() ?? 0,
+        me = j['me'] == true;
+  final int place;
+  final String name;
+  final int points;
+  final bool me;
 }
 
 class PromoWinner {

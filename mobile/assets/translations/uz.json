@@ -2028,6 +2028,14 @@
     "send": "Yuborish"
   },
   "promo": {
+    "stat_points": "Ballarim",
+    "leaderboard_title": "Reyting",
+    "my_rank": "Sizning o'rningiz: {}",
+    "no_rank": "Hali ballingiz yo'q — birinchi taklifdan keyin reytingga tushasiz",
+    "points_short": "{} ball",
+    "you": "Siz",
+    "how_3_leaderboard": "Har bir tasdiqlangan taklif uchun {} ball olasiz.",
+    "how_4_leaderboard": "Aksiya tugagach, bali eng baland ishtirokchilar yutadi. Ball teng bo'lsa — shu ballga birinchi yetgan yutadi.",
     "title": "Sovrinli o'yin",
     "headline_client": "Do'stingizni taklif qiling — sovg'alar yutib oling!",
     "headline_driver": "Tanishlaringizni MovexGo'ga taklif qiling — sovg'alar yutib oling!",
