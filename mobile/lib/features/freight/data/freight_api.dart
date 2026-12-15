@@ -19,6 +19,10 @@ class FreightVehicle {
   double get tonnes => capacityKg / 1000;
   bool get bodyChoice => j['has_body_choice'] == true;
   bool get hourly => j['price_mode'] == 'hour';
+  /// Режимы с ценой у машины: ['km'], ['hour'] или оба — тогда клиент
+  /// выбирает сам (Шерзодбек 15.12.2026). Старый сервер поля не шлёт.
+  List<String> get modes => [for (final m in (j['modes'] as List? ?? [j['price_mode'] ?? 'km'])) m as String];
+  double? get pricePerHour => _dn(j['price_per_hour']);
   int? get hours => j['hours'] as int?;
   int get minHours => (j['min_hours'] ?? 1) as int;
   double? get price => _dn(j['price']);
@@ -157,6 +161,7 @@ class FreightApi {
     bool loader = false,
     String? loaderMode,
     int? loaderHours,
+    String? mode,
   }) async {
     final r = await _dio.get('/freight/quote', queryParameters: {
       if (body != null) 'body': body,
@@ -173,6 +178,7 @@ class FreightApi {
       'to_lon': toLon,
       if (tonnes != null && tonnes > 0) 'tonnes': tonnes,
       if (hours != null) 'hours': hours,
+      if (mode != null) 'mode': mode,
     });
     return FreightQuote((r.data as Map).cast<String, dynamic>());
   }

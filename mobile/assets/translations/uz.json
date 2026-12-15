@@ -1989,6 +1989,9 @@
     "distance": "Masofa",
     "price": "Narx",
     "min_order": "Minimal buyurtma",
+    "mode_km": "Km bo'yicha",
+    "mode_hour": "Soatbay",
+    "pay_by": "Qanday hisoblansin",
     "total": "Jami",
     "confirm": "Buyurtmani tasdiqlash"
   },

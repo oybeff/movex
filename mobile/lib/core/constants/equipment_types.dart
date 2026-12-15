@@ -63,6 +63,15 @@ class EquipmentTypes {
     'aerial_platform',
     'roller',
     'concrete_mixer',
+    // 15.12.2026: Sherzodbek eski kichik SVG'larni yoqtirmadi — shu uslubda
+    // generatsiya qilingan fotolar (Figma AI).
+    'backhoe_loader',
+    'mini_excavator',
+    'grader',
+    'tow_truck',
+    'auger_drill',
+    'compressor',
+    'other',
   };
 
   /// Foto yo'li yoki null (bu turga foto yo'q).
@@ -80,7 +89,8 @@ class EquipmentTypes {
   }
 
   /// Типы с вырезанным фото — из них набираются демо-машины на главной.
-  static List<String> get markerPhotoCodes => [..._photoCodes];
+  static List<String> get markerPhotoCodes =>
+      [for (final c in _photoCodes) if (c != 'compressor' && c != 'other') c]; // kompressor yo'lda yurmaydi
 
   /// Vektorli toza SVG ikonkasi (interfeys, chiplar, kartochkalar uchun).
   static String svgAsset(String? code) =>

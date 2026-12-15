@@ -177,6 +177,29 @@ try:
     check("картинка модели в котировке", gi.get("icon_url") == (r.json().get("icon_url") if r.status_code == 200 else 1))
     sql("UPDATE delivery_vehicles SET icon_url=:u WHERE code='gazel'", u=old_icon)
 
+    head("1б. КМ И СОАТ ВМЕСТЕ (Шерзодбек 15.12.2026)")
+    sql("UPDATE delivery_vehicles SET price_per_hour=150000, min_hours=1 WHERE code='gazel'")
+    P = {"from_lat": 41.30, "from_lon": 69.24, "to_lat": 41.35, "to_lon": 69.30}
+    qm = requests.get(f"{API}/freight/quote", headers=client, params=P).json()
+    gm = next(v for v in qm["vehicles"] if v["code"] == "gazel")
+    check("у Gazel оба режима, первый — km (Asosiy)", gm.get("modes") == ["km", "hour"], str(gm.get("modes")))
+    check("без выбора — цена по км", gm["price_mode"] == "km" and D(gm["price"]) == D(gm["price_km"]), str(gm))
+    qh = requests.get(f"{API}/freight/quote", headers=client, params={**P, "mode": "hour", "hours": 3}).json()
+    gh = next(v for v in qh["vehicles"] if v["code"] == "gazel")
+    check("mode=hour, 3 ч — 450 000", gh["price_mode"] == "hour" and D(gh["price"]) == 450000 and gh["hours"] == 3, str(gh))
+    kh = next(v for v in qh["vehicles"] if v["code"] == "kamaz")
+    check("у KamAZ без цены км mode=hour не ломает", kh["price_mode"] == "hour", str(kh.get("price_mode")))
+    set_money(client_id, 1_000_000)
+    r = requests.post(f"{API}/freight/orders", headers=client,
+                      json={**A, "vehicle_code": "gazel", "body_type": "tent", "price_mode": "hour", "hours": 3})
+    check("заказ по часам создан", r.status_code == 200 and r.json().get("price_mode") == "hour"
+          and D(r.json().get("price")) == 450000, f"{r.status_code} {r.text[:200]}")
+    if r.status_code == 200:
+        requests.post(f"{API}/freight/orders/{r.json()['id']}/cancel", headers=client)
+    # уведомления «Yangi yuk» этого заказа не должны мешать проверке 2b
+    sql("DELETE FROM notifications WHERE user_id = ANY(:i)", i=[d1_id, d2_id, d3_id])
+    sql("UPDATE delivery_vehicles SET price_per_hour=NULL WHERE code='gazel'")
+
     head("2. ПРОВЕРКИ ПРИ СОЗДАНИИ")
     set_money(client_id, 1_000_000)
     r = requests.post(f"{API}/freight/orders", headers=client, json={**A, "vehicle_code": "gazel"})

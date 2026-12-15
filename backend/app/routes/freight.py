@@ -40,6 +40,8 @@ class FreightCreate(BaseModel):
     to_latitude: float = Field(ge=-90, le=90)
     to_longitude: float = Field(ge=-180, le=180)
     hours: Optional[int] = Field(default=None, ge=1, le=48)
+    # km | hour — выбор клиента, если у машины обе цены (15.12.2026)
+    price_mode: Optional[str] = Field(default=None, pattern="^(km|hour)$")
     payment_method: Optional[str] = Field(default="balance", pattern="^(balance|cash)$")
 
 
@@ -59,13 +61,14 @@ def freight_quote(
     loader: bool = Query(False),
     loader_mode: Optional[str] = Query(None, pattern="^(hour|day)$"),
     loader_hours: Optional[int] = Query(None, ge=1, le=24),
+    mode: Optional[str] = Query(None, pattern="^(km|hour)$"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Все грузовики с ценой на маршрут и подсказка, какой подходит по весу."""
     return freight_service.quote(db, from_lat, from_lon, to_lat, to_lon, tonnes, hours, body,
                                  weight_kg, length, width, height, loader,
-                                 loader_mode, loader_hours)
+                                 loader_mode, loader_hours, mode)
 
 
 @router.post("/orders")

@@ -422,20 +422,10 @@ class _CreateListingPageState extends State<CreateListingPage> {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              // 2) Telegram
-              _fieldLabel('listings.contact_telegram'.tr()),
-              TextField(
-                controller: _telegram,
-                textInputAction: TextInputAction.next,
-                style: AppTypography.body,
-                decoration: _fieldInputDecoration(
-                  hint: 'listings.contact_telegram_hint'.tr(),
-                  prefixIcon: Icons.send_rounded,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
+              // Telegram maydoni olib tashlandi (Sherzodbek, 13.12.2026:
+              // «telegram kerak emas»). Eski e'lonlarda tugma qoladi.
 
-              // 3) Telefon raqam
+              // 2) Telefon raqam
               _fieldLabel('listings.contact_phone'.tr()),
               TextField(
                 controller: _phone,

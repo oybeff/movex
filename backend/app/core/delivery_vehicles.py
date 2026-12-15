@@ -32,6 +32,7 @@ class DeliveryVehicle:
         self.price_per_km = price_per_km
         self.has_body_choice = False
         self.body_types: List[str] = []
+        self.icon_url: Optional[str] = None
 
 
 #: Zaxira ro'yxat: delivery_vehicles jadvali bo'sh yoki hali yo'q bo'lsa.
@@ -110,6 +111,7 @@ def load(db) -> List[DeliveryVehicle]:
         )
         v.has_body_choice = len(r.body_list) > 1
         v.body_types = r.body_list
+        v.icon_url = getattr(r, "icon_url", None) or None
         out.append(v)
     return out
 

@@ -125,7 +125,8 @@ def vehicle_list(db: Session = Depends(get_db)):
         DeliveryVehicleRead(code=v.code, capacity_kg=v.capacity_kg,
                             name=v.name, volume_m3=v.volume_m3,
                             has_body_choice=v.has_body_choice,
-                            body_types=v.body_types)
+                            body_types=v.body_types,
+                            icon_url=getattr(v, "icon_url", None))
         for v in delivery_vehicles.load(db)
     ]
 

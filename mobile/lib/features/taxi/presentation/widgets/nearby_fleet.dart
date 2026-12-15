@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
 
 import '../../../../core/constants/equipment_types.dart';
@@ -23,6 +23,12 @@ class NearbyFleet extends ChangeNotifier {
   NearbyFleet(this._api);
 
   final TaxiService _api;
+
+  /// Можно ли сейчас рисовать: главная видна (её не закрыл другой экран)
+  /// и приложение на экране. Иначе кадры не считаются вовсе — раньше
+  /// машины перерисовывали карту 10 раз в секунду и ПОД другими
+  /// экранами, и всё приложение тормозило (Шерзодбек 15.12.2026).
+  bool Function()? canPaint;
 
   static const _frame = Duration(milliseconds: 100);
   static const _refetch = Duration(seconds: 10);
@@ -159,6 +165,8 @@ class NearbyFleet extends ChangeNotifier {
 
   void _step() {
     if (!_active) return;
+    if (canPaint != null && !canPaint!()) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     final now = DateTime.now();
     final out = <MapObject>[];
     _cars.forEach((id, car) {

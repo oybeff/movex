@@ -173,12 +173,16 @@ class DeliveryVehicleModel {
   /// Кузова этой модели: tent, open, van, isothermal, fridge, tank, manipulator.
   final List<String> bodyTypes;
 
+  /// Фото модели из админки (catalog.php), `/static/catalog/…`.
+  final String? iconUrl;
+
   const DeliveryVehicleModel({
     required this.code,
     required this.capacityKg,
     this.name,
     this.hasBodyChoice = false,
     this.bodyTypes = const [],
+    this.iconUrl,
   });
 
   double get capacityTonnes => capacityKg / 1000;
@@ -190,6 +194,7 @@ class DeliveryVehicleModel {
         name: json['name'] as String?,
         hasBodyChoice: json['has_body_choice'] == true,
         bodyTypes: [for (final b in (json['body_types'] as List? ?? const [])) b as String],
+        iconUrl: json['icon_url'] as String?,
       );
 }
 

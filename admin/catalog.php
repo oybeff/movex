@@ -422,11 +422,12 @@ function money($v) {
                 Material buyurtmasida tizim yuk og'irligiga qarab bir reysga sig'adigan eng kichik mashinani tanlaydi.
                 Yetkazish = (podacha + km × narx) × reys. Km narxi bo'sh — sotuvchi tovarga yozgan km narxi olinadi.
                 <br>«Yuk tashish» (mijozning yuki A→B): <b>Km</b> rejimi — podacha + km × narx;
-                <b>Soatbay</b> — soat × soat narxi (eng kam soatdan kam emas). Kuzov turlari bittadan ko'p bo'lsa, mijoz kuzovni tanlaydi (Y3). Kuzov o'lchami — «sig'maydi» tekshiruvi uchun (Y7).
+                <b>Soatbay</b> — soat × soat narxi (eng kam soatdan kam emas).
+                <b>Ikkala narx yozilsa — mijoz o'zi tanlaydi</b> (km yoki soat); «Asosiy» — ilovada birinchi ko'rinadigani. Kuzov turlari bittadan ko'p bo'lsa, mijoz kuzovni tanlaydi (Y3). Kuzov o'lchami — «sig'maydi» tekshiruvi uchun (Y7).
             </p>
             <table>
                 <thead>
-                    <tr><th>Rasm</th><th>Kod</th><th>Nomi</th><th>Sig'im, kg</th><th>Kuzov, m³</th><th>Podacha, so'm</th><th>1 km, so'm</th><th>Rejim</th><th>1 soat / kamida</th><th>Marka / sinf / kuzov (U×E×B, m) / kuzov turlari</th><th>Tartib</th><th>Holati</th><th></th></tr>
+                    <tr><th>Rasm</th><th>Kod</th><th>Nomi</th><th>Sig'im, kg</th><th>Kuzov, m³</th><th>Podacha, so'm</th><th>1 km, so'm</th><th>Asosiy</th><th>1 soat / kamida</th><th>Marka / sinf / kuzov (U×E×B, m) / kuzov turlari</th><th>Tartib</th><th>Holati</th><th></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($vehicles as $v): $fid = 've_' . $v['code']; ?>
@@ -503,7 +504,7 @@ function money($v) {
                 <label>Kuzov, m³<br><input name="volume_m3" style="width:70px"></label>
                 <label>Podacha<br><input name="base_fee" value="0" style="width:100px"></label>
                 <label>1 km<br><input name="price_per_km" placeholder="sotuvchi" style="width:90px"></label>
-                <label>Rejim<br><select name="price_mode"><option value="km">Km</option><option value="hour">Soatbay</option></select></label>
+                <label>Asosiy<br><select name="price_mode"><option value="km">Km</option><option value="hour">Soatbay</option></select></label>
                 <label>1 soat<br><input name="price_per_hour" style="width:90px"></label>
                 <label>Kamida soat<br><input name="min_hours" value="1" style="width:60px"></label>
                 <label>Marka<br><input name="brand" style="width:100px"></label>

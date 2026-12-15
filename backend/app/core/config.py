@@ -107,6 +107,10 @@ class Settings(BaseSettings):
     #: Bo'sh bo'lsa ichki manzil YO'Q (404): imzosiz manzil orqali
     #: istalgan odam chet kartaga pul jo'natishni buyurgan bo'lardi.
     ADMIN_INTERNAL_SECRET: str = ""
+    # Admin paneldagi AI yordamchi (admin_ai_service). Bo'sh — o'chiq.
+    # Admin AI yordamchi — Google Gemini (aistudio.google.com, bepul tarif bor)
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
     #: Panel backend'ga qanday manzildan boradi. Bir mashinada turadi,
     #: shuning uchun localhost yetarli.

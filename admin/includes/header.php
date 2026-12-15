@@ -47,6 +47,7 @@ $navSections = [
         ['tariffs', 'tariffs.php', 'tag', 'Tariflar va narxlar', null, '', 'settings'],
         ['zones', 'zones.php', 'map', 'Xizmat hududlari', null, '', 'settings'],
         ['catalog', 'catalog.php', 'layers', 'Katalog', null, '', 'settings'],
+        ['ai', 'ai.php', 'sparkles', 'AI yordamchi', null, '', 'settings'],
         ['push', 'push.php', 'bell-ring', 'Push xabarlar', null, '', 'push'],
         ['admins', 'admins.php', 'shield-check', 'Adminlar va rollar', null, '', 'admins'],
         ['audit', 'audit.php', 'history', 'Audit jurnali', null, '', 'audit'],

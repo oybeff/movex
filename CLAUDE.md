@@ -194,6 +194,15 @@ tashish» в «Barcha kategoriyalar» (там грузовики сверху, S
 Сторожит `tests/verify_freight.py`. Предложение цены водителями (через
 объявление) — отложено решением 24.11.2026.
 
+**Км И час одновременно** (Шерзодбек 15.12.2026): у машины могут стоять
+обе цены (`price_per_km` и `price_per_hour`) — клиент выбирает на Y6
+(«Km bo'yicha / Soatbay» + часы). `price_mode` в `catalog.php` теперь
+«Asosiy» — какой режим показать первым. `freight_service.modes_for` /
+`price_for(..., mode)`, квота принимает `mode`, заказ — `price_mode`
+(пишется в `freight_orders.price_mode`). Фото Damas, Labo, Porter лежат в
+приложении (`assets/equipment_markers/<код>.png`, `TruckPhoto._bundled`) —
+`icon_url` из админки главнее.
+
 **Грузчик** (Шерзодбек 24.11.2026): один, вкл/выкл, режим `hour` (цена
 часа `freight_loader_fee`, 50 000 × часы 1–24) или `day`
 (`freight_loader_day_fee`, 120 000). Цены — `catalog.php`, сумма, режим и
@@ -523,6 +532,15 @@ R снимается с заморозки и вычитается из сумм
   формах, тосты 5 с (ошибка висит до закрытия), `data-confirm` — своё окно.
 Сторожит `tests/verify_admin_p5.py` (40 проверок).
 
+**AI yordamchi (`ai.php`, с 15.12.2026)** — `admin_ai_service.py`,
+`/admin-ai/internal/chat|apply`. Модель — **Google Gemini** через REST
+(`GEMINI_API_KEY`, `GEMINI_MODEL`=gemini-2.5-flash в backend/.env; бесплатный
+тариф AI Studio — решение владельца вместо платного Claude API). ИИ только
+ЧИТАЕТ каталог и ПРЕДЛАГАЕТ (тип техники, тариф, цена грузовика); в базу
+пишет `apply` после «Tasdiqlash» админа, с повторной проверкой и записью в
+`admin_actions`. Денег, пользователей и заказов в инструментах нет. Без
+ключа — 503. Сторожит `tests/verify_admin_ai.py`.
+
 `requests.php` и `listings.php` в основном показывают: выбрать исполнителя —
 дело клиента, админ не решает за него. Единственное действие в объявлениях —
 закрыть (для спама). В меню два счётчика: открытые заявки **без единого
@@ -655,6 +673,15 @@ Apple M1. Результат — `build/ios/iphoneos/Runner.app`, 86 МБ, arm64
    добавились поля, `SuggestListener.onResponse` принимает `SuggestResponse`
    вместо списка. Сигнатуры брались не наугад — читались из самого `.aar`
    через `javap`.
+
+   **15.12.2026 в dart-части плагина две правки против лагов** (машины на
+   карте двигаются 10 раз/с): `BitmapDescriptor` из байтов сравнивается
+   по ССЫЛКЕ на Uint8List, а не побайтно, и `PlacemarkMapObject._updateJson`
+   не шлёт иконку, если она не менялась (нативный `setIcon(null)` — no-op
+   на Android и iOS). Раньше PNG каждой машины 10 раз в секунду летел в
+   канал и заново декодировался — тормозило всё приложение. Плюс
+   `NearbyFleet` не рисует кадры, пока главную закрыл другой экран
+   (`TickerMode`) или приложение свёрнуто.
 
    **Из-за карт `minSdk` поднят с 24 до 26**: 4.19.0 ниже Android 8.0 не
    работает. Телефоны на Android 7.x приложение в магазине не увидят. Правленая копия лежит в `mobile/third_party/yandex_mapkit`

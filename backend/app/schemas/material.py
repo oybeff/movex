@@ -236,6 +236,7 @@ class DeliveryVehicleRead(BaseModel):
     volume_m3: Optional[Decimal] = None
     has_body_choice: bool = False
     body_types: List[str] = Field(default_factory=list)
+    icon_url: Optional[str] = None
 
 
 class MaterialModerate(BaseModel):

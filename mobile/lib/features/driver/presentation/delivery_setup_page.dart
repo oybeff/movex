@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../taxi/presentation/widgets/taxi_ui.dart' show TruckPhoto;
 import '../../../core/constants/material_types.dart';
 import '../../../core/models/material_model.dart';
 import '../../../core/services/material_service.dart';
@@ -162,6 +163,8 @@ class _DeliverySetupPageState extends State<DeliverySetupPage> {
                       children: [
                         for (final v in _vehicles)
                           ChoiceChip(
+                            avatar: TruckPhoto(iconUrl: v.iconUrl, code: v.code, width: 28, height: 22,
+                                background: Colors.white),
                             label: Text(v.name ?? DeliveryVehicles.label(v.code)),
                             selected: _vehicle == v.code,
                             onSelected: (_) => setState(() => _vehicle = v.code),

@@ -397,7 +397,7 @@ function deliveryVehicleName($code) {
  * bo'lishi kerak: "javob kelmadi" degan xabar admin nima qilishini
  * bilmay qolishiga olib keladi.
  */
-function internalApiPost(string $path, array $payload = []): array {
+function internalApiPost(string $path, array $payload = [], int $timeout = API_TIMEOUT): array {
     if (ADMIN_INTERNAL_SECRET === '') {
         return [
             'ok' => false,
@@ -412,7 +412,7 @@ function internalApiPost(string $path, array $payload = []): array {
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => API_TIMEOUT,
+        CURLOPT_TIMEOUT => $timeout,
         CURLOPT_HTTPHEADER => [
             'Content-Type: application/json',
             'X-Admin-Secret: ' . ADMIN_INTERNAL_SECRET,

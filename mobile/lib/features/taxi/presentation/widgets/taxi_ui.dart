@@ -61,21 +61,7 @@ class EquipmentPhoto extends StatelessWidget {
   /// остальное почти не меняется.
   final Color background;
 
-  /// Все фото — из Figma «Mijoz ilovasi» (раздел «Katalog», 24.11.2026):
-  /// front_loader, roller и concrete_mixer пришли оттуда, жёлтое CC0-фото
-  /// погрузчика заменено.
-  static const _photos = {
-    'excavator',
-    'front_loader',
-    'bulldozer',
-    'truck_crane',
-    'manipulator',
-    'concrete_pump',
-    'dump_truck',
-    'aerial_platform',
-    'roller',
-    'concrete_mixer',
-  };
+  // Ro'yxat bitta — EquipmentTypes.photoAsset (ikkinchi nusxa yangi fotolarni ko'rmay qoldi).
 
   Widget _local() {
     if (!EquipmentTypes.isBuiltIn(type)) {
@@ -108,7 +94,8 @@ class EquipmentPhoto extends StatelessWidget {
   }
 
   Widget _builtIn() {
-    if (!_photos.contains(type)) {
+    final photo = EquipmentTypes.photoAsset(type);
+    if (photo == null) {
       // Agar texnikaning fotosurati bo'lmasa, toza vektorli SVG ikonkasi
       // ko'rsatiladi (eskirgan va noaniq kesilgan marker o'rniga).
       return SizedBox(
@@ -125,7 +112,7 @@ class EquipmentPhoto extends StatelessWidget {
       );
     }
     return Image.asset(
-      'assets/equipment_photos/$type.png',
+      photo,
       width: width,
       height: height,
       fit: BoxFit.contain,
@@ -141,18 +128,26 @@ class TruckPhoto extends StatelessWidget {
   const TruckPhoto({
     super.key,
     this.iconUrl,
+    this.code,
     this.width = 70,
     this.height = 52,
     this.background = AppPalette.brandSubtle,
   });
 
   final String? iconUrl;
+
+  /// Код модели (labo, porter…): если фото в админке нет — своё из сборки.
+  final String? code;
+
+  static const _bundled = {'labo', 'porter', 'damas'};
   final double width;
   final double height;
   final Color background;
 
   Widget _asset() => Image.asset(
-        'assets/equipment_photos/freight_truck.png',
+        _bundled.contains(code)
+            ? 'assets/equipment_markers/$code.png'
+            : 'assets/equipment_photos/freight_truck.png',
         width: width,
         height: height,
         fit: BoxFit.contain,

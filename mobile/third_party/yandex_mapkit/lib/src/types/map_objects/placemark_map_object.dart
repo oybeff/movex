@@ -181,9 +181,16 @@ class PlacemarkMapObject extends Equatable implements MapObject {
   Map<String, dynamic> _updateJson(MapObject previous) {
     assert(mapId == previous.mapId);
 
-    return toJson()..addAll({
+    final json = toJson()..addAll({
       'type': _kType
     });
+    // MoveX (15.12.2026): иконка не менялась — не шлём её вовсе. Иначе
+    // при каждом сдвиге машины PNG летел через канал и заново
+    // декодировался на телефоне (setIcon с null — no-op в Android и iOS).
+    if (previous is PlacemarkMapObject && previous.icon == icon) {
+      json['icon'] = null;
+    }
+    return json;
   }
 
   @override

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -56,10 +57,19 @@ class TaxiHomePage extends StatefulWidget {
 /// notFound — E4: за время поиска никто не взял.
 enum _Step { route, type, tariff, searching, notFound, active, confirm, done }
 
-class _TaxiHomePageState extends State<TaxiHomePage> {
+class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver {
   final _api = TaxiService();
   /// Техника вокруг на главной и при поиске (ТЗ 11–12.12.2026).
-  late final NearbyFleet _fleet = NearbyFleet(_api);
+  late final NearbyFleet _fleet = NearbyFleet(_api)..canPaint = () => mounted && (_tickerMode?.value.enabled ?? true);
+  // false — главную закрыл другой экран (Overlay глушит TickerMode):
+  // тогда машины вокруг не перерисовываются.
+  ValueListenable<TickerModeData>? _tickerMode;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tickerMode = TickerMode.getValuesNotifier(context);
+  }
   YandexMapController? _map;
 
   _Step _step = _Step.route;
@@ -133,11 +143,31 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
     super.initState();
     // Вошёл — отдать серверу токен push (раз на токен и аккаунт).
     PushService.instance.syncToken();
+    WidgetsBinding.instance.addObserver(this);
     _init();
+  }
+
+  /// Вернулся в приложение (например, из настроек, где включил GPS) —
+  /// перепроверить плашку «Joylashuv o'chirilgan».
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && TaxiGeo.denied) _recheckLocation();
+  }
+
+  Future<void> _recheckLocation() async {
+    if (!await TaxiGeo.refresh() || !mounted) return;
+    setState(() {});
+    if (_step != _Step.route) return;
+    final here = await TaxiGeo.current();
+    if (!mounted || _step != _Step.route) return;
+    setState(() => _from = here);
+    _moveMap(here);
+    _resolveFromAddress();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     _clock?.cancel();
     _fleet.dispose();
@@ -256,9 +286,19 @@ class _TaxiHomePageState extends State<TaxiHomePage> {
 
   /// E1: «Ruxsat berish». Отказ навсегда — только через настройки телефона.
   Future<void> _askLocation() async {
+    // Плашка могла устареть — сначала сверяемся с фактом
+    if (await TaxiGeo.refresh()) {
+      await _recheckLocation();
+      return;
+    }
     final r = await PermissionService.requestLocationPermission();
     if (!r.isGranted) {
-      await PermissionService.openSettings();
+      // GPS выключен — открыть настройки геолокации, а не приложения
+      if (r.errorType == LocationPermissionError.serviceDisabled) {
+        await PermissionService.openLocationSettings();
+      } else {
+        await PermissionService.openSettings();
+      }
       return;
     }
     final here = await TaxiGeo.current();

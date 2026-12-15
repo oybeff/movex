@@ -270,7 +270,8 @@ class _CatalogAllPageState extends State<CatalogAllPage> {
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               alignment: Alignment.center,
-              child: const HIcon(Icons.local_shipping_outlined, color: AppPalette.iconBrand),
+              clipBehavior: Clip.antiAlias,
+              child: TruckPhoto(iconUrl: t.iconUrl, code: t.code, width: 44, height: 36),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(

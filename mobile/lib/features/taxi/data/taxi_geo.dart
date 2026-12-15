@@ -41,11 +41,32 @@ class TaxiGeo {
   /// E1: последний запрос геолокации отказан — показать «Joylashuv o'chirilgan».
   static bool denied = false;
 
+  /// Перепроверить «Joylashuv o'chirilgan» БЕЗ запроса разрешения: GPS
+  /// включён и доступ дан — плашку убрать. Раньше флаг ставился один раз
+  /// и не сбрасывался: человек включил геолокацию (или запрос просто
+  /// совпал с другим) — а плашка висела дальше (Шерзодбек 15.12.2026).
+  static Future<bool> refresh() async {
+    if (kIsWeb) return true;
+    try {
+      final svc = await Geolocator.isLocationServiceEnabled();
+      final p = await Geolocator.checkPermission();
+      final ok = svc && (p == LocationPermission.always || p == LocationPermission.whileInUse);
+      denied = !ok;
+      return ok;
+    } catch (_) {
+      return !denied;
+    }
+  }
+
   static Future<TaxiPlace> current() async {
     try {
       final perm = await PermissionService.requestLocationPermission();
-      denied = !perm.isGranted;
-      if (!perm.isGranted) return tashkent;
+      // Отказ мог прийти из-за параллельного запроса — сверяемся с фактом
+      if (!perm.isGranted && !await refresh()) {
+        denied = true;
+        return tashkent;
+      }
+      denied = false;
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,

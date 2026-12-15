@@ -40,6 +40,9 @@ class FreightDraft {
   DateTime? when; // null — «Hozir»
   String? note;
   bool cash = false;
+  /// 'km' | 'hour' — если у машины обе цены; null — режим по умолчанию.
+  String? priceMode;
+  int? hours;
 }
 
 const kBodyTypes = ['tent', 'open', 'van', 'isothermal', 'fridge', 'tank', 'manipulator'];
@@ -214,7 +217,7 @@ class _TruckCard extends StatelessWidget {
                 width: 64,
                 height: 56,
                 decoration: BoxDecoration(color: AppPalette.page, borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: TruckPhoto(iconUrl: v.iconUrl, width: 60, height: 48, background: AppPalette.page),
+                child: TruckPhoto(iconUrl: v.iconUrl, code: v.code, width: 60, height: 48, background: AppPalette.page),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -516,7 +519,7 @@ class _FreightBodyPageState extends State<FreightBodyPage> {
           height: 110,
           decoration: BoxDecoration(color: AppPalette.brandSubtle, borderRadius: BorderRadius.circular(AppRadius.lg)),
           // Rasm modelning o'zi (catalog.php → Rasm), yo'q bo'lsa — umumiy yuk mashinasi
-          child: Center(child: TruckPhoto(iconUrl: v.iconUrl, width: 160, height: 96)),
+          child: Center(child: TruckPhoto(iconUrl: v.iconUrl, code: v.code, width: 160, height: 96)),
         ),
         const SizedBox(height: 12),
         for (final b in kBodyTypes)
@@ -970,6 +973,8 @@ class _FreightConfirmPageState extends State<FreightConfirmPage> {
         loader: d.loader,
         loaderMode: d.loaderMode,
         loaderHours: d.loaderHours,
+        mode: d.priceMode,
+        hours: d.hours,
       );
       if (mounted) setState(() => _q = q);
     } catch (_) {
@@ -1003,6 +1008,7 @@ class _FreightConfirmPageState extends State<FreightConfirmPage> {
         'to_latitude': d.to!.lat,
         'to_longitude': d.to!.lon,
         if (v.hourly) 'hours': v.hours ?? v.minHours,
+        'price_mode': v.hourly ? 'hour' : 'km',
         'payment_method': d.cash ? 'cash' : 'balance',
       });
       if (!mounted) return;
@@ -1018,6 +1024,41 @@ class _FreightConfirmPageState extends State<FreightConfirmPage> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  /// Km yoki soatbay — ikkala narx bo'lsa mijoz tanlaydi (15.12.2026).
+  void _setMode(String m, {int? hours}) {
+    setState(() {
+      d.priceMode = m;
+      d.hours = hours ?? d.hours;
+    });
+    _load();
+  }
+
+  Widget _modePicker(FreightVehicle v) {
+    final h = v.hours ?? d.hours ?? v.minHours;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: double.infinity, child: Wrap(children: [
+          _chip('freight.mode_km'.tr(), !v.hourly, () => _setMode('km')),
+          _chip('freight.mode_hour'.tr(), v.hourly, () => _setMode('hour')),
+        ])),
+        if (v.hourly)
+          Row(children: [
+            Expanded(child: Text('freight.hours'.tr(), style: const TextStyle(fontWeight: FontWeight.w600))),
+            IconButton(
+              onPressed: h > v.minHours ? () => _setMode('hour', hours: h - 1) : null,
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+            Text('$h', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            IconButton(
+              onPressed: h < 48 ? () => _setMode('hour', hours: h + 1) : null,
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ]),
+      ]),
+    );
   }
 
   Widget _row(String k, String v, {bool bold = false}) => Padding(
@@ -1056,7 +1097,10 @@ class _FreightConfirmPageState extends State<FreightConfirmPage> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppPalette.brandSubtle, borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: Row(children: [
-              const HIcon(Icons.local_shipping_outlined, color: AppPalette.iconBrand, size: 40),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: TruckPhoto(iconUrl: v.iconUrl, code: v.code, width: 64, height: 48, background: Colors.white),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1088,6 +1132,7 @@ class _FreightConfirmPageState extends State<FreightConfirmPage> {
             decoration: BoxDecoration(color: AppPalette.page, borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: Column(children: [
               _row('freight.price'.tr(), '', bold: true),
+              if (v.modes.length > 1) _modePicker(v),
               if (v.hourly)
                 _row('freight.hours_n'.tr(args: ['${v.hours ?? v.minHours}']),
                     _sum((v.price ?? 0) - (d.loader ? q!.loaderFee : 0)))

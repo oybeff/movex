@@ -67,16 +67,33 @@ def _vehicles(db: Session) -> List[DeliveryVehicleRow]:
     )
 
 
-def price_for(v: DeliveryVehicleRow, km: Decimal, hours: Optional[int]) -> tuple:
-    """(цена или None, часы). None — админ не поставил цену этой машине."""
-    if v.price_mode == "hour":
-        if v.price_per_hour is None:
-            return None, None
+def modes_for(v: DeliveryVehicleRow) -> List[str]:
+    """Режимы с ценой. С 15.12.2026 (Шерзодбек: «kilometrga, soatiga
+    tariflarni») у машины могут стоять ОБЕ цены — клиент выбирает сам;
+    `price_mode` в админке — какой показать первым."""
+    out = []
+    if v.price_per_km is not None:
+        out.append("km")
+    if v.price_per_hour is not None:
+        out.append("hour")
+    if v.price_mode in out:
+        out.remove(v.price_mode)
+        out.insert(0, v.price_mode)
+    return out
+
+
+def price_for(v: DeliveryVehicleRow, km: Decimal, hours: Optional[int],
+              mode: Optional[str] = None) -> tuple:
+    """(цена или None, часы, режим). None — админ не поставил цену этой машине.
+    [mode] — выбор клиента; нет такой цены — берётся первая доступная."""
+    modes = modes_for(v)
+    if not modes:
+        return None, None, None
+    m = mode if mode in modes else modes[0]
+    if m == "hour":
         h = max(int(hours or v.min_hours or 1), int(v.min_hours or 1))
-        return _up(Decimal(h) * _dec(v.price_per_hour)), h
-    if v.price_per_km is None:
-        return None, None
-    return _up(_dec(v.base_fee) + km * _dec(v.price_per_km)), None
+        return _up(Decimal(h) * _dec(v.price_per_hour)), h, "hour"
+    return _up(_dec(v.base_fee) + km * _dec(v.price_per_km)), None, "km"
 
 
 def _km(a_lat, a_lon, b_lat, b_lon) -> Decimal:
@@ -158,7 +175,7 @@ def quote(db: Session, from_lat: float, from_lon: float, to_lat: float, to_lon: 
           tonnes: Optional[Decimal], hours: Optional[int], body: Optional[str] = None,
           weight_kg: Optional[Decimal] = None, length=None, width=None, height=None,
           needs_loader: bool = False, loader_mode: Optional[str] = None,
-          loader_hours: Optional[int] = None) -> dict:
+          loader_hours: Optional[int] = None, mode: Optional[str] = None) -> dict:
     """Все машины с ценой на этот маршрут, свободные водители и «влезет ли»."""
     km = _km(from_lat, from_lon, to_lat, to_lon)
     if weight_kg is None and tonnes is not None:
@@ -168,8 +185,11 @@ def quote(db: Session, from_lat: float, from_lon: float, to_lat: float, to_lon: 
     radius = delivery_service.radius_km(db)
     items = []
     for v in _vehicles(db):
-        price, h = price_for(v, km, hours)
-        min_price, _ = price_for(v, Decimal("0"), None)
+        price, h, m = price_for(v, km, hours, mode)
+        min_price, _, _ = price_for(v, Decimal("0"), None, m)
+        price_km, _, _ = price_for(v, km, None, "km") if v.price_per_km is not None else (None, None, None)
+        price_hour, h_hour, _ = (price_for(v, km, hours, "hour") if v.price_per_hour is not None
+                                 else (None, None, None))
         free, nearest = _free_drivers(db, v, body if body in v.body_list else None, from_lat, from_lon, radius)
         problem = fit_problem(v, weight_kg, length, width, height)
         items.append({
@@ -187,8 +207,13 @@ def quote(db: Session, from_lat: float, from_lon: float, to_lat: float, to_lon: 
             "body_height_m": v.body_height_m,
             "body_types": v.body_list,
             "has_body_choice": len(v.body_list) > 1,
-            "price_mode": v.price_mode,
+            "price_mode": m or v.price_mode,
+            "modes": modes_for(v),
             "price_per_km": v.price_per_km,
+            "price_per_hour": v.price_per_hour,
+            "price_km": (price_km + loader) if price_km is not None else None,
+            "price_hour": (price_hour + loader) if price_hour is not None else None,
+            "hours_hour": h_hour,
             "base_fee": v.base_fee,
             "hours": h,
             "min_hours": v.min_hours,
@@ -230,7 +255,7 @@ def create(db: Session, client: User, data) -> FreightOrder:
     if problem:
         raise HTTPException(400, problem + " — kattaroq mashina tanlang")
     km = _km(data.from_latitude, data.from_longitude, data.to_latitude, data.to_longitude)
-    price, hours = price_for(v, km, data.hours)
+    price, hours, mode = price_for(v, km, data.hours, getattr(data, "price_mode", None))
     if price is None or price <= 0:
         raise HTTPException(400, "Bu mashina uchun narx hali qo'yilmagan")
     loader, loader_mode, loader_hours = loader_total(
@@ -263,7 +288,7 @@ def create(db: Session, client: User, data) -> FreightOrder:
         loader_hours=loader_hours, scheduled_at=scheduled,
         from_address=data.from_address, from_latitude=data.from_latitude, from_longitude=data.from_longitude,
         to_address=data.to_address, to_latitude=data.to_latitude, to_longitude=data.to_longitude,
-        distance_km=km, price_mode=v.price_mode, hours=hours, price=price,
+        distance_km=km, price_mode=mode, hours=hours, price=price,
         payment_method=payment, frozen_amount=frozen, status="searching",
     )
     db.add(order)
