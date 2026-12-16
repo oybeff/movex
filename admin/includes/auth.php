@@ -236,7 +236,7 @@ function normalizeAdminLogin(string $login): string {
 
 function findAdmin(string $login): ?array {
     $st = getDbConnection()->prepare(
-        "SELECT id, full_name, phone, password_hash, role, admin_role, admin_disabled_at
+        "SELECT id, full_name, phone, email, password_hash, role, admin_role, admin_disabled_at
          FROM users WHERE phone = ? AND role = 'admin'");
     $st->execute([$login]);
     $u = $st->fetch();
@@ -298,11 +298,16 @@ function sendAdminOtp(array $user, string $purpose): array {
     $db->prepare("INSERT INTO admin_otp (user_id, purpose, code_hash, expires_at)
                   VALUES (?, ?, ?, NOW() + make_interval(mins => ?))")
        ->execute([$user['id'], $purpose, password_hash($code, PASSWORD_DEFAULT), OTP_TTL_MINUTES]);
-    $r = internalApiPost('/admin-p5/internal/sms-code', ['phone' => $user['phone'], 'code' => $code]);
+    // Hisobda email bo'lsa — kod emailga (Resend, bepul), bo'lmasa yoki xat
+    // ketmasa — SMS (15.12.2026)
+    $payload = ['phone' => $user['phone'], 'code' => $code];
+    if (!empty($user['email'])) $payload['email'] = $user['email'];
+    $r = internalApiPost('/admin-p5/internal/sms-code', $payload);
     if (!$r['ok']) {
-        return ['ok' => false, 'error' => 'SMS yuborilmadi: ' . $r['error']];
+        return ['ok' => false, 'error' => 'Kod yuborilmadi: ' . $r['error']];
     }
-    return ['ok' => true, 'error' => '', 'test_code' => $r['data']['test_code'] ?? null];
+    return ['ok' => true, 'error' => '', 'test_code' => $r['data']['test_code'] ?? null,
+            'channel' => $r['data']['channel'] ?? 'sms', 'destination' => $r['data']['destination'] ?? null];
 }
 
 /** Kodni tekshiradi. Qaytaradi: ['ok' => bool, 'left' => int] */

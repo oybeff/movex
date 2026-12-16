@@ -30,7 +30,7 @@ class NearbyFleet extends ChangeNotifier {
   /// экранами, и всё приложение тормозило (Шерзодбек 15.12.2026).
   bool Function()? canPaint;
 
-  static const _frame = Duration(milliseconds: 100);
+  static const _frame = Duration(milliseconds: 200);
   static const _refetch = Duration(seconds: 10);
   static const _demoCount = 7;
   static const _demoSpeed = 7.0; // м/с ≈ 25 км/ч
@@ -93,8 +93,9 @@ class NearbyFleet extends ChangeNotifier {
     try {
       data = await _api.nearby(c.latitude, c.longitude, type: _type);
     } catch (_) {
-      // Сервер не ответил — оставляем то, что ездит; если пусто — демо
-      data = const NearbyFleetData(live: false, demo: true, items: []);
+      // Сервер не ответил — пусто. Демо без сервера больше не включается:
+      // с 16.12.2026 оно по умолчанию выключено (Шерзодбек: «qotyapti»).
+      data = const NearbyFleetData(live: false, demo: false, items: []);
     }
     if (gen != _gen || !_active) return;
     if (data.live) {
@@ -165,6 +166,7 @@ class NearbyFleet extends ChangeNotifier {
 
   void _step() {
     if (!_active) return;
+    if (_cars.isEmpty && _objects.isEmpty) return;
     if (canPaint != null && !canPaint!()) return;
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     final now = DateTime.now();

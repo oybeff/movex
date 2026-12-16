@@ -12,9 +12,16 @@ class AuthRepository {
   /// [language] — ilova tili ('uz'/'ru'). RO'YXATDAN O'TISHDA kerak:
   /// foydalanuvchi hali serverda yo'q, va SMS tilini faqat ilova biladi.
   /// Berilmasa — server o'zbekchani tanlaydi.
+  ///
+  /// [channel] (15.12.2026, Шерзодбек: «ham sms ham gmail orqali»):
+  /// `auto` — kod emailga (hisobda bo'lsa yoki yangi raqamga [email] bilan),
+  /// aks holda SMS; `sms` — majburan SMS (zaxira tugmasi).
+  /// Javobda `need_email` — yangi raqam, email so'rash kerak.
   Future<Map<String, dynamic>> sendOTP({
     required String phone,
     String? language,
+    String channel = 'auto',
+    String? email,
   }) async {
     final cleanPhone = getCleanPhoneNumber(phone);
 
@@ -23,6 +30,8 @@ class AuthRepository {
       data: {
         "phone": cleanPhone,
         if (language != null) "language": language,
+        "channel": channel,
+        if (email != null && email.trim().isNotEmpty) "email": email.trim(),
       },
     );
 
@@ -30,6 +39,9 @@ class AuthRepository {
       "success": response.data["success"] ?? true,
       "message": response.data["message"] ?? "OTP yuborildi",
       "expires_in": response.data["expires_in"] ?? 300,
+      "need_email": response.data["need_email"] == true,
+      "channel": response.data["channel"] ?? "sms",
+      "destination": response.data["destination"],
     };
   }
 

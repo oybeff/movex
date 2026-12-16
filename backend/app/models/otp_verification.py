@@ -9,6 +9,9 @@ class OTPVerification(Base):
     id = Column(Integer, primary_key=True, index=True)
     phone = Column(String(20), nullable=False, index=True)
     otp_code = Column(String(4), nullable=False)
+    # sms | email — kod qayerga ketdi; email — ro'yxatdan o'tishda kiritilgan manzil
+    channel = Column(String(5), nullable=False, default="sms", server_default="sms")
+    email = Column(String(100), nullable=True)
     attempts = Column(Integer, default=0, nullable=False)
     is_verified = Column(Boolean, default=False, nullable=False)
     is_blocked = Column(Boolean, default=False, nullable=False)

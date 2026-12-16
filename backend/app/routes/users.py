@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -79,6 +80,14 @@ def update_current_user(
         taken = db.query(User).filter(User.phone == new_phone, User.id != current_user.id).first()
         if taken:
             raise HTTPException(status_code=400, detail="Bu telefon raqam band")
+
+    # Email — куда приходит код входа (16.12.2026): один вид (строчные),
+    # чужой занять нельзя, пустая строка = убрать.
+    if "email" in data:
+        em = (data["email"] or "").strip().lower() or None
+        data["email"] = em
+        if em and db.query(User.id).filter(func.lower(User.email) == em, User.id != current_user.id).first():
+            raise HTTPException(status_code=400, detail="Bu email boshqa hisobda band")
 
     for field, value in data.items():
         if field == "password":

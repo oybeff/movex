@@ -132,7 +132,7 @@ def main():
     check("push sirsiz - rad", r.status_code in (401, 403, 404), r.status_code)
     if settings.OTP_TEST_MODE and settings.APP_ENV != "production":
         r = post("/admin-p5/internal/sms-code", {"phone": "998900000777", "code": "123456"})
-        check("sinov rejimi: kod javobda, SMS ketmadi", r.json() == {"sent": False, "test_code": "123456"}, r.text)
+        check("sinov rejimi: kod javobda, SMS ketmadi", {k: v for k, v in r.json().items() if k != "channel"} == {"sent": False, "test_code": "123456"}, r.text)
     r = post("/admin-p5/internal/sms-code", {"phone": "99890", "code": "12"})
     check("noto'g'ri raqam/kod - 422", r.status_code == 422, r.status_code)
 

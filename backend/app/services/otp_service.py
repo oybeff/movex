@@ -3,6 +3,8 @@ OTP Service
 OTP kod generatsiya qilish, tekshirish va boshqarish
 """
 import random
+import re
+from typing import Optional
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from app.models.otp_verification import OTPVerification
@@ -28,6 +30,18 @@ def _test_phones() -> set:
     return {p.strip() for p in raw.split(",") if p.strip()}
 
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.IGNORECASE)
+
+
+def _dest(channel: str, email: Optional[str], phone: str) -> dict:
+    """Куда ушёл код — ilova ekranda ko'rsatadi («az•••@gmail.com ga yuborildi»)."""
+    if channel == "email" and email:
+        from app.services.email_service import mask_email
+
+        return {"channel": "email", "destination": mask_email(email)}
+    return {"channel": "sms", "destination": f"+{phone[:5]} ••• {phone[-2:]}" if len(phone) >= 7 else phone}
+
+
 def _normalize_lang(value) -> str:
     """Ilovadan kelgan tilni tekshiradi: faqat 'uz'/'ru', qolgani None."""
     if not value:
@@ -50,7 +64,43 @@ class OTPService:
         """
         return str(random.randint(1000, 9999))
     
-    async def send_otp(self, phone: str, request_language: str = None) -> dict:
+    def _pick_channel(self, clean_phone: str, channel: Optional[str], email: Optional[str]) -> dict:
+        """Куда слать код (Шерзодбек 15.12.2026: по умолчанию почта, SMS — запас).
+
+        channel None — СТАРОЕ приложение, оно поле не шлёт: только SMS, как было.
+        channel 'sms' — человек сам попросил SMS.
+        channel 'auto' — новое приложение:
+          * номер уже есть в базе — на СОХРАНЁННУЮ почту аккаунта, иначе SMS.
+            Почту из запроса для существующего номера НЕ берём никогда:
+            иначе любой ввёл бы чужой номер и свою почту — и вошёл в чужой
+            аккаунт с его деньгами;
+          * номера нет (регистрация) — нужна почта: без неё need_email.
+        Почта не настроена (нет RESEND_API_KEY и не тест) — SMS.
+        """
+        from app.models.user import User
+        from app.services import email_service
+
+        if channel not in ("auto", "email"):
+            return {"channel": "sms"}
+        mail_ok = email_service.is_configured() or settings.OTP_TEST_MODE
+        user = self.db.query(User.id, User.email).filter(User.phone == clean_phone).first()
+        if user is not None:
+            if user.email and mail_ok:
+                return {"channel": "email", "email": user.email}
+            return {"channel": "sms"}
+        email = (email or "").strip().lower()
+        if not email:
+            return {"need_email": True}
+        if not _EMAIL_RE.match(email) or len(email) > 100:
+            return {"error": "Email noto'g'ri yozilgan"}
+        if self.db.query(User.id).filter(User.email == email).first() is not None:
+            return {"error": "Bu email boshqa hisobga biriktirilgan"}
+        if not mail_ok:
+            return {"channel": "sms", "email": email}
+        return {"channel": "email", "email": email}
+
+    async def send_otp(self, phone: str, request_language: str = None,
+                       channel: Optional[str] = None, email: Optional[str] = None) -> dict:
         """
         Send OTP code to phone number.
 
@@ -84,6 +134,15 @@ class OTPService:
                     "blocked_until": existing_otp.blocked_until.isoformat()
                 }
             
+            picked = self._pick_channel(clean_phone, channel, email)
+            if picked.get("need_email"):
+                return {"success": False, "need_email": True,
+                        "message": "Kodni yuborish uchun email manzilingizni kiriting"}
+            if picked.get("error"):
+                return {"success": False, "message": picked["error"]}
+            send_channel = picked["channel"]
+            send_email = picked.get("email")
+
             now = datetime.now(timezone.utc)
             window_start = now - timedelta(hours=1)
 
@@ -143,6 +202,8 @@ class OTPService:
             otp_record = OTPVerification(
                 phone=clean_phone,
                 otp_code=otp_code,
+                channel=send_channel,
+                email=send_email,
                 # Soat davomidagi xato urinishlar hisobi davom etadi
                 attempts=previous_attempts,
                 is_verified=False,
@@ -202,7 +263,8 @@ class OTPService:
                     "success": True,
                     "message": t("test_mode.code", lang, code=otp_code),
                     "expires_in": settings.OTP_EXPIRY_MINUTES * 60,
-                    "otp_code": otp_code  # Only in test mode
+                    "otp_code": otp_code,  # Only in test mode
+                    **_dest(send_channel, send_email, clean_phone),
                 }
 
             # Avval TELEGRAM. U asosiy kanal: bepul, bir zumda va
@@ -228,6 +290,25 @@ class OTPService:
             # oqimi bitta va oldindan aytib bo'ladigan bo'lishi kerak:
             # raqamni tasdiqlash — SMS, keyin PIN kod. Telegram orqali
             # kirish butunlay olib tashlandi.
+            if send_channel == "email":
+                from app.services import email_service
+
+                subject, html_body, text_body = email_service.otp_email(
+                    otp_code, language, settings.OTP_EXPIRY_MINUTES)
+                if email_service.send(send_email, subject, html_body, text_body):
+                    logger.info("OTP emailga yuborildi: %s", clean_phone)
+                    return {
+                        "success": True,
+                        "message": "Tasdiqlash kodi emailga yuborildi",
+                        "expires_in": settings.OTP_EXPIRY_MINUTES * 60,
+                        **_dest("email", send_email, clean_phone),
+                    }
+                # Xat ketmadi — SMS bilan zaxira (kod o'sha, yozuv o'sha)
+                logger.warning("OTP email ketmadi, SMS ga o'tamiz: %s", clean_phone)
+                otp_record.channel = "sms"
+                self.db.commit()
+                send_channel = "sms"
+
             sms_result = await self.eskiz_service.send_otp(clean_phone, otp_code, language)
 
             if not sms_result["success"]:
@@ -241,7 +322,8 @@ class OTPService:
             return {
                 "success": True,
                 "message": "Tasdiqlash kodi yuborildi",
-                "expires_in": settings.OTP_EXPIRY_MINUTES * 60  # in seconds
+                "expires_in": settings.OTP_EXPIRY_MINUTES * 60,  # in seconds
+                **_dest("sms", None, clean_phone),
             }
             
         except Exception as e:

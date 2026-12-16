@@ -164,6 +164,7 @@ def upload(db: Session, user: User, kind: str, file: UploadFile) -> dict:
     if doc is not None and doc.status == "approved":
         raise HTTPException(409, "Hujjat allaqachon tasdiqlangan")
 
+    before = status_of(documents(db, user.id))
     os.makedirs(PRIVATE_ROOT, exist_ok=True)
     name = f"{uuid.uuid4().hex}{ext}"
     with open(_path(name), "wb") as out:
@@ -182,6 +183,14 @@ def upload(db: Session, user: User, kind: str, file: UploadFile) -> dict:
     db.commit()
     if old_file:
         _remove(old_file)
+    # Всё загружено и ждёт проверки — адмнам в Telegram-бот (16.12.2026)
+    if before != "pending" and status_of(documents(db, user.id)) == "pending":
+        try:
+            from app.services import telegram_admin_bot
+            telegram_admin_bot.notify_new_documents(db, user)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception("telegram admin notify")
     return summary(db, user)
 
 

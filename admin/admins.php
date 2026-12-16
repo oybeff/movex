@@ -51,12 +51,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $name = trim((string) ($_POST['full_name'] ?? ''));
         $phone = normalizeAdminLogin((string) ($_POST['phone'] ?? ''));
         $role = (string) ($_POST['admin_role'] ?? '');
+        $invEmail = strtolower(trim((string) ($_POST['email'] ?? '')));
         if ($name === '' || mb_strlen($name) > 120) {
             toast('error', 'Ism-familiya majburiy');
         } elseif (!preg_match('/^998\d{9}$/', $phone)) {
             toast('error', 'Telefon raqam noto\'g\'ri: +998 XX XXX XX XX');
         } elseif (!isset(ADMIN_ROLES[$role])) {
             toast('error', 'Rolni tanlang');
+        } elseif ($invEmail !== '' && (!filter_var($invEmail, FILTER_VALIDATE_EMAIL) || strlen($invEmail) > 100)) {
+            toast('error', 'Email noto\'g\'ri yozilgan');
         } else {
             $ex = $db->prepare('SELECT role FROM users WHERE phone = ?');
             $ex->execute([$phone]);
@@ -68,15 +71,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->prepare("UPDATE admin_invites SET revoked_at = NOW() WHERE phone = ? AND accepted_at IS NULL AND revoked_at IS NULL")
                    ->execute([$phone]);
                 $tok = bin2hex(random_bytes(24));
-                $db->prepare("INSERT INTO admin_invites (token_hash, phone, full_name, admin_role, invited_by, expires_at)
-                              VALUES (?, ?, ?, ?, ?, NOW() + INTERVAL '48 hours') RETURNING id")
-                   ->execute([hash('sha256', $tok), $phone, $name, $role, $me]);
+                $db->prepare("INSERT INTO admin_invites (token_hash, phone, full_name, admin_role, invited_by, expires_at, email)
+                              VALUES (?, ?, ?, ?, ?, NOW() + INTERVAL '48 hours', ?) RETURNING id")
+                   ->execute([hash('sha256', $tok), $phone, $name, $role, $me, $invEmail !== '' ? $invEmail : null]);
                 $iid = (int) $db->lastInsertId();
                 auditLog('admin_invited', 'admin', $iid, ['phone' => $phone, 'name' => $name, 'role' => $role]);
                 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' ? 'https' : 'http';
                 $dir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                 $_SESSION['invite_link'] = $scheme . '://' . $_SERVER['HTTP_HOST'] . $dir . '/invite.php?t=' . $tok;
-                toast('success', 'Taklif yaratildi — havolani nusxalab yuboring');
+                // Email berilgan bo'lsa — taklif xati Resend orqali (15.12.2026)
+                $mailed = false;
+                if ($invEmail !== '') {
+                    $r = internalApiPost('/admin-p5/internal/invite-email', [
+                        'email' => $invEmail, 'url' => $_SESSION['invite_link'], 'full_name' => $name,
+                        'role_label' => ADMIN_ROLES[$role], 'inviter' => (string) ($_SESSION['admin_name'] ?? ''),
+                    ]);
+                    $mailed = !empty($r['ok']);
+                }
+                toast('success', $mailed ? 'Taklif yaratildi va ' . $invEmail . ' manziliga yuborildi'
+                    : 'Taklif yaratildi — havolani nusxalab yuboring' . ($invEmail !== '' ? ' (xat yuborilmadi)' : ''));
             }
         }
     } elseif ($a === 'revoke_invite') {
@@ -114,6 +127,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $db->prepare('UPDATE users SET admin_disabled_at = NULL WHERE id = ?')->execute([$uid]);
         auditLog('admin_enabled', 'admin', $uid, ['name' => $target['full_name']]);
         toast('success', $target['full_name'] . ' — qayta faol');
+    } elseif ($a === 'set_email') {
+        // Admin emaili — parolni tiklash va kirish kodi shu manzilga keladi (SMS o'rniga)
+        $em = strtolower(trim((string) ($_POST['email'] ?? '')));
+        if (!$target) {
+            toast('error', 'Admin topilmadi');
+        } elseif ($em !== '' && (!filter_var($em, FILTER_VALIDATE_EMAIL) || strlen($em) > 100)) {
+            toast('error', 'Email noto\'g\'ri yozilgan');
+        } else {
+            $dup = $db->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ?');
+            $dup->execute([$em, $uid]);
+            if ($em !== '' && $dup->fetchColumn()) {
+                toast('error', 'Bu email boshqa hisobga biriktirilgan');
+            } else {
+                $db->prepare('UPDATE users SET email = ? WHERE id = ?')->execute([$em !== '' ? $em : null, $uid]);
+                auditLog('admin_email_set', 'admin', $uid, ['name' => $target['full_name'], 'email' => $em]);
+                toast('success', $em !== '' ? 'Email saqlandi — kodlar endi emailga keladi' : 'Email o\'chirildi — kodlar SMS bilan');
+            }
+        }
     } elseif ($a === 'forget_devices') {
         $db->prepare('DELETE FROM admin_trusted_devices WHERE user_id = ?')->execute([$uid]);
         auditLog('admin_devices_reset', 'admin', $uid, ['name' => $target['full_name']]);
@@ -124,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $admins = $db->query("
-    SELECT u.id, u.full_name, u.phone, COALESCE(u.admin_role, 'super_admin') AS admin_role, u.admin_disabled_at,
+    SELECT u.id, u.full_name, u.phone, u.email, COALESCE(u.admin_role, 'super_admin') AS admin_role, u.admin_disabled_at,
            u.last_login_at,
            (SELECT ip FROM admin_login_attempts a WHERE a.user_id = u.id AND a.success AND a.stage = 'sms' ORDER BY a.id DESC LIMIT 1) AS last_ip,
            (SELECT user_agent FROM admin_login_attempts a WHERE a.user_id = u.id AND a.success AND a.stage = 'sms' ORDER BY a.id DESC LIMIT 1) AS last_ua,
@@ -177,7 +208,13 @@ include 'includes/header.php';
                 <tr class="<?= $a['admin_disabled_at'] ? 'row-muted' : '' ?>">
                     <td><div class="person" style="margin:0"><div class="user-avatar"><?= htmlspecialchars(initials($a['full_name'])) ?></div>
                         <div><b><?= htmlspecialchars($a['full_name']) ?><?= $self ? ' <span class="text-muted">(siz)</span>' : '' ?></b>
-                            <small class="num"><?= htmlspecialchars(fmtPhone($a['phone'])) ?></small></div></div></td>
+                            <small class="num"><?= htmlspecialchars(fmtPhone($a['phone'])) ?></small>
+                            <form method="post" class="inline-form" style="margin-top:4px">
+                                <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="set_email">
+                                <input type="hidden" name="user_id" value="<?= (int) $a['id'] ?>">
+                                <input type="email" name="email" value="<?= htmlspecialchars((string) $a['email']) ?>" placeholder="email (kodlar uchun)" maxlength="100" style="width:180px;font-size:12px;padding:3px 6px">
+                                <button class="btn btn-ghost btn-sm" title="Saqlash"><i data-lucide="check"></i></button>
+                            </form></div></div></td>
                     <td>
                         <?php if ($self || $a['admin_disabled_at']): ?>
                             <span class="badge badge-<?= $roleBadge[$a['admin_role']] ?>"><?= ADMIN_ROLES[$a['admin_role']] ?></span>
@@ -242,10 +279,12 @@ include 'includes/header.php';
     <form class="modal-content" method="post" style="max-width:520px">
         <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="action" value="invite">
         <div class="modal-header"><div><div class="modal-title" id="invTitle">Admin taklif qilish</div>
-            <div class="text-muted" style="font-size:12.5px">Taklif havolasi 48 soat va bir marta amal qiladi. Kirishda SMS kod shu raqamga keladi.</div></div>
+            <div class="text-muted" style="font-size:12.5px">Taklif havolasi 48 soat va bir marta amal qiladi. Kirish kodi emailga (bo'lsa) yoki SMS bilan keladi.</div></div>
             <button class="modal-close" type="button" data-close aria-label="Yopish">×</button></div>
         <div class="modal-body">
             <div class="form-group"><label for="invName">Ism-familiya</label><input id="invName" name="full_name" maxlength="120" required placeholder="Sardor Qodirov"></div>
+            <div class="form-group"><label for="invEmail">Email <span class="text-muted">(ixtiyoriy)</span></label><input id="invEmail" name="email" type="email" maxlength="100" placeholder="sardor@gmail.com">
+                <div class="form-hint">Yozilsa — taklif havolasi shu manzilga xat bilan ketadi, kirish kodlari ham emailga keladi.</div></div>
             <div class="form-group"><label for="invPhone">Telefon</label><input id="invPhone" name="phone" inputmode="tel" required placeholder="+998 90 123 45 67">
                 <div class="form-hint">Ilovada ro'yxatdan o'tmagan raqam bo'lishi kerak.</div></div>
             <div class="form-section" style="margin-top:6px">Rol</div>

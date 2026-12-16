@@ -261,7 +261,7 @@ include 'includes/header.php';
                 <span class="badge badge-<?= $stTone ?>"><?= htmlspecialchars($stText) ?></span>
                 <span class="badge badge-secondary no-dot"><?= $isOwner ? 'Haydovchi / ega' : ($isAdminAcc ? 'Admin' : 'Mijoz') ?></span>
             </h2>
-            <div class="sub num"><?= $deleted ? 'telefon o\'chirilgan' : htmlspecialchars(fmtPhone($u['phone'])) ?> · ID <?= $id ?> · ro'yxatdan <?= date('d.m.Y', strtotime($u['created_at'])) ?></div>
+            <div class="sub num"><?= $deleted ? 'telefon o\'chirilgan' : htmlspecialchars(fmtPhone($u['phone'])) ?><?php if (!$deleted && array_key_exists('phone_verified', $u) && !$u['phone_verified']): ?> <span class="badge badge-warning" title="Ro'yxatdan o'tish kodi emailga ketgan — raqam SMS bilan tasdiqlanmagan">raqam tasdiqlanmagan</span><?php endif; ?><?php if (!empty($u['email'])): ?> · <?= htmlspecialchars($u['email']) ?><?php endif; ?> · ID <?= $id ?> · ro'yxatdan <?= date('d.m.Y', strtotime($u['created_at'])) ?></div>
         </div>
         <?php if (!$isAdminAcc && !$deleted): ?>
             <div class="page-actions">

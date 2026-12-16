@@ -99,10 +99,25 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     random_password = secrets.token_urlsafe(16)
     hashed_pwd = hash_password(random_password)
 
+    # Kod qaysi kanal bilan tasdiqlangan: email bo'lsa — manzil hisobga
+    # yoziladi, raqam esa SMS bilan tasdiqlanmagan deb belgilanadi.
+    from app.models.otp_verification import OTPVerification
+
+    last_ok = (
+        db.query(OTPVerification)
+        .filter(OTPVerification.phone == clean_phone, OTPVerification.is_verified.is_(True))
+        .order_by(OTPVerification.created_at.desc())
+        .first()
+    )
+    reg_email = last_ok.email if last_ok is not None else None
+    if reg_email and db.query(User.id).filter(User.email == reg_email).first() is not None:
+        reg_email = None  # orada boshqa hisob olib qo'ygan
+
     new_user = User(
         full_name=user_in.full_name,
-        email=None,  # Email not used
+        email=reg_email,
         phone=clean_phone,
+        phone_verified=not (last_ok is not None and last_ok.channel == "email"),
         password_hash=hashed_pwd,
         role=user_in.role
     )
@@ -148,15 +163,21 @@ async def send_otp(request: OTPSendRequest, db: Session = Depends(get_db)):
     Send OTP code to phone number
     """
     otp_service = OTPService(db)
-    result = await otp_service.send_otp(request.phone, request.language)
+    result = await otp_service.send_otp(request.phone, request.language,
+                                        channel=request.channel, email=request.email)
 
+    if result.get("need_email"):
+        # Yangi raqam, email yo'q — ilova email maydonini ko'rsatadi (xato emas)
+        return OTPSendResponse(success=False, message=result["message"], expires_in=0, need_email=True)
     if not result["success"]:
         raise HTTPException(status_code=400, detail=result["message"])
 
     return OTPSendResponse(
         success=True,
         message=result["message"],
-        expires_in=result.get("expires_in", 300)
+        expires_in=result.get("expires_in", 300),
+        channel=result.get("channel"),
+        destination=result.get("destination"),
     )
 
 # ========================

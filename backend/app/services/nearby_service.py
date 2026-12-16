@@ -7,6 +7,8 @@
 сервер отвечает `live=false`, и приложение рисует демо-машины само —
 решение владельца 13.12.2026: «пока демо, когда живых будет нормально —
 автоматом живые». `map_fleet_demo=false` выключает демо совсем.
+С 16.12.2026 демо по умолчанию ВЫКЛЮЧЕНО (Шерзодбек 15.12: «qotyapti…
+bular kerakmas») — включается галочкой в commission.php.
 
 Наружу не уходит ничего, по чему можно узнать водителя: id — хэш с
 суточной солью, координаты округлены до ~10 м, занятые не показываются.
@@ -42,7 +44,7 @@ def settings(db: Session) -> tuple[int, bool]:
         min_live = int(_setting(db, MIN_LIVE_KEY, DEFAULT_MIN_LIVE))
     except (TypeError, ValueError):
         min_live = DEFAULT_MIN_LIVE
-    demo = _setting(db, DEMO_KEY, True)
+    demo = _setting(db, DEMO_KEY, False)
     if isinstance(demo, str):
         demo = demo.strip().lower() not in ("0", "false", "no", "off", "")
     return max(min_live, 1), bool(demo)

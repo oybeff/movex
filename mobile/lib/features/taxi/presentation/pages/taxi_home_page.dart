@@ -132,6 +132,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
   Offset? _pulseAt; // шаг 7: где на экране точка «откуда»
   bool _justFound = false; // шаг 8 только что открылся — «нашли!»
   Timer? _foundTimer;
+  String? _lastFitKey;
 
   /// Часы по умолчанию. В макете было «Hozir · 4 soat», но Шерзодбек
   /// 22.11.2026 попросил заказ от 1 часа: сервер сам поднимает до минимума
@@ -650,8 +651,19 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
         }
       } else if (_step == _Step.active && _order != null) {
         final o = await _api.getOrder(_order!['id'] as int);
+        // Пока техника не на месте — живая точка водителя (Шерзодбек
+        // 15.12.2026: «real time da haydovchi kelayotgani ko'rinsa»).
+        TaxiExecutor? ex;
+        if (o['arrived_at'] == null && o['started_at'] == null) {
+          try {
+            ex = await _api.executor(o['id'] as int);
+          } catch (_) {}
+        }
         if (!mounted) return;
-        setState(() => _order = o);
+        setState(() {
+          _order = o;
+          if (ex != null) _exec = ex;
+        });
         _syncClock();
         if (o['status'] == 'completed') {
           _poll?.cancel();
@@ -995,7 +1007,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
     final o = _order;
     return [
       _step.name, _from.lat, _from.lon, _from.address,
-      _exec?.lat, _exec?.destLat, _exec?.etaMinutes, o?['departed_at'] != null, o?['arrived_at'] != null, o?['started_at'] != null,
+      _exec?.lat, _exec?.lon, _exec?.destLat, _exec?.etaMinutes, o?['departed_at'] != null, o?['arrived_at'] != null, o?['started_at'] != null,
     ].join('|');
   }
 
@@ -1090,6 +1102,11 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
     }
     if (!mounted || step != _step) return;
     setState(() => _mapObjects = objs);
+    // Живая машина сдвигается раз в 10 с — камеру не дёргаем каждый раз
+    // (человек мог сам подвинуть карту), только при смене шага.
+    final fitKey = [step.name, _order?['id'], _order?['departed_at'] != null, started].join('|');
+    if (fitKey == _lastFitKey && (_exec?.live ?? false)) return;
+    _lastFitKey = fitKey;
     await _fit(fit);
     if (step == _Step.searching) _updatePulse();
   }
@@ -1233,22 +1250,6 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
                 ),
               ),
             ),
-          if (_step == _Step.route && !MapOrPlaceholder.isWeb)
-            Positioned(
-              right: AppSpacing.gutter,
-              bottom: MediaQuery.of(context).padding.bottom + 300,
-              child: MapIconButton(
-                icon: 'locate',
-                label: 'taxi.my_location'.tr(),
-                onTap: () async {
-                  final here = await TaxiGeo.current();
-                  if (!mounted) return;
-                  setState(() => _from = here);
-                  _moveMap(here);
-                  _resolveFromAddress();
-                },
-              ),
-            ),
           if (_step == _Step.confirm)
             const Positioned.fill(child: ColoredBox(color: Color(0x730B1220))),
           // Кадр 10 — отдельный белый экран с крестиком, не шторка над картой
@@ -1341,7 +1342,23 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
           if (_step != _Step.done)
           Align(
             alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
+            // «Mening joylashuvim» стоит прямо НАД шторкой: раньше кнопка
+            // была на фиксированных 300 dp и пряталась под шторкой
+            // (Шерзодбек 16.12.2026: «mijoz paneliga qo'shing»).
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (_step == _Step.route && !MapOrPlaceholder.isWeb && !_offline)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.gutter, bottom: AppSpacing.sm),
+                    child: MapIconButton(
+                      icon: 'locate',
+                      label: 'taxi.my_location'.tr(),
+                      onTap: _locateMe,
+                    ),
+                  ),
+                ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.78),
                 child: GestureDetector(
                   behavior: HitTestBehavior.translucent,
@@ -1377,10 +1394,21 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
                   ),
                 ),
               ),
+              ],
+            ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _locateMe() async {
+    final here = await TaxiGeo.current();
+    if (!mounted) return;
+    setState(() => _from = here);
+    _moveMap(here);
+    _fleet.show(here.point);
+    _resolveFromAddress();
   }
 
   /// Булавка «Texnika shu yerdan olinadi» в центре карты (шаг 1).

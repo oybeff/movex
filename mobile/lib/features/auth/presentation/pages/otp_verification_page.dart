@@ -16,12 +16,17 @@ class OTPVerificationPage extends StatefulWidget {
   final String phoneNumber;
   final bool isRegistration; // true if coming from registration, false if from login
   final String? role; // role for registration flow
+  /// Kod qayerga ketdi: 'email' yoki 'sms' (server javobi) va niqoblangan manzil.
+  final String channel;
+  final String? destination;
 
   const OTPVerificationPage({
     Key? key,
     required this.phoneNumber,
     this.isRegistration = false,
     this.role,
+    this.channel = 'sms',
+    this.destination,
   }) : super(key: key);
 
   @override
@@ -29,6 +34,8 @@ class OTPVerificationPage extends StatefulWidget {
 }
 
 class _OTPVerificationPageState extends State<OTPVerificationPage> {
+  late String _channel = widget.channel;
+  late String? _destination = widget.destination;
   final List<TextEditingController> _controllers = List.generate(
     4,
     (index) => TextEditingController(),
@@ -176,12 +183,17 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
     setState(() => _loading = true);
 
     try {
-      await _authRepository.sendOTP(
+      final r = await _authRepository.sendOTP(
         phone: widget.phoneNumber,
         language: context.locale.languageCode,
+        channel: _channel == 'email' ? 'auto' : 'sms',
       );
-      
+
       if (!mounted) return;
+      setState(() {
+        _channel = r['channel'] as String? ?? _channel;
+        _destination = r['destination'] as String? ?? _destination;
+      });
       for (final c in _controllers) {
         c.clear();
       }
@@ -314,12 +326,17 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('auth.otp_title'.tr(), style: authTitleStyle),
+                      Text(
+                        _channel == 'email' ? 'auth.otp_title_email'.tr() : 'auth.otp_title'.tr(),
+                        style: authTitleStyle,
+                      ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        'auth.otp_subtitle'.tr(args: [
-                          formatPhoneNumberGrouped(widget.phoneNumber),
-                        ]),
+                        _channel == 'email'
+                            ? 'auth.otp_subtitle_email'.tr(args: [_destination ?? ''])
+                            : 'auth.otp_subtitle'.tr(args: [
+                                formatPhoneNumberGrouped(widget.phoneNumber),
+                              ]),
                         style: authSubtitleStyle,
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -390,18 +407,61 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
   /// Maket B1/B5: sanagich tugaguncha «Kodni qayta yuborish: 0:59»
   /// kulrang matn, tugagach — o'sha so'zlar ko'k havola.
   Widget _buildResend() {
+    final Widget resend;
     if (_canResend) {
-      return GestureDetector(
+      resend = GestureDetector(
         onTap: _resendOTP,
         child: Text('auth.resend_code'.tr(), style: _linkStyle),
       );
+    } else {
+      final m = _resendTimer ~/ 60;
+      final ss = (_resendTimer % 60).toString().padLeft(2, '0');
+      resend = Text(
+        '${'auth.resend_code'.tr()}: $m:$ss',
+        style: _hintStyle,
+      );
     }
-    final m = _resendTimer ~/ 60;
-    final ss = (_resendTimer % 60).toString().padLeft(2, '0');
-    return Text(
-      '${'auth.resend_code'.tr()}: $m:$ss',
-      style: _hintStyle,
-    );
+    if (_channel != 'email') return resend;
+    // Kod emailga ketgan — zaxira: SMS (taymerni kutmaydi, kanal boshqa)
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      resend,
+      const SizedBox(height: AppSpacing.md),
+      GestureDetector(
+        onTap: _loading ? null : _sendViaSms,
+        child: Text('auth.send_by_sms'.tr(), style: _linkStyle),
+      ),
+    ]);
+  }
+
+  /// «Kodni SMS orqali olish» — email kelmasa (spam, eski manzil).
+  Future<void> _sendViaSms() async {
+    setState(() => _loading = true);
+    try {
+      final r = await _authRepository.sendOTP(
+        phone: widget.phoneNumber,
+        language: context.locale.languageCode,
+        channel: 'sms',
+      );
+      if (!mounted) return;
+      setState(() {
+        _channel = r['channel'] as String? ?? 'sms';
+        _destination = r['destination'] as String?;
+        _hasError = false;
+      });
+      for (final c in _controllers) {
+        c.clear();
+      }
+      _focusNodes[0].requestFocus();
+      _startResendTimer();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _hasError = true;
+        _errorMessage = getErrorMessage(e);
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Widget _buildOTPFields() {

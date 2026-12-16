@@ -15,6 +15,7 @@ import '../../../core/widgets/delete_account_button.dart';
 import '../../listings/presentation/pages/listings_page.dart';
 import '../../owner_home/presentation/pages/my_equipment_page.dart';
 import '../../requests/presentation/pages/search_area_page.dart';
+import '../../taxi/presentation/pages/personal_page.dart';
 import 'driver_cards_page.dart';
 import 'driver_earnings_tab.dart';
 import 'driver_history_tab.dart';
@@ -167,6 +168,8 @@ class _DriverProfileTabState extends State<DriverProfileTab> {
             PromoBanner(isDriver: true, onTap: () => _push(const PromoPage())),
             const SizedBox(height: 12),
             _group([
+              // Ism va email: email bo'lsa kirish kodi pochtaga keladi (16.12.2026)
+              _item(Icons.person_outline_rounded, 'taxi.personal_title'.tr(), () => _push(const PersonalPage())),
               _item(Icons.construction_rounded, 'driver.my_equipment'.tr(), () => _push(const MyEquipmentPage())),
               _item(Icons.badge_outlined, 'driver.documents'.tr(), () => _push(const DriverVerificationPage())),
               _item(Icons.radar_rounded, 'driver.work_area'.tr(), () => _push(const SearchAreaPage(isOwner: true))),

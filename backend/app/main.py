@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.routes import admin_p5 as admin_p5_routes  # noqa: E402
 from app.routes import promo as promo_routes  # noqa: E402
 from app.routes import admin_ai as admin_ai_routes  # noqa: E402
+from app.routes import telegram_admin as telegram_admin_routes  # noqa: E402
 from app.routes import (
     auth,
     users,
@@ -148,6 +149,7 @@ app.include_router(dispute_routes.support_router, prefix="/support", tags=["Supp
 app.include_router(admin_p5_routes.router, prefix="/admin-p5", tags=["Admin P5"])
 app.include_router(promo_routes.router, prefix="/promo", tags=["Promo"])
 app.include_router(admin_ai_routes.router, prefix="/admin-ai", tags=["Admin AI"])
+app.include_router(telegram_admin_routes.router, prefix="/telegram", tags=["Telegram"])
 # movexgo.uz/r/KOD — ссылка-приглашение (sovrinli o'yin)
 app.include_router(promo_routes.public_router)
 

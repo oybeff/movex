@@ -10,6 +10,8 @@ class User(Base):
     full_name = Column(String(100), nullable=False)
     email = Column(String(100), unique=True, index=True, nullable=True)  # Optional
     phone = Column(String(20), unique=True, index=True, nullable=False)  # Required
+    # false — ro'yxatdan o'tish kodi EMAILGA ketgan, raqam SMS bilan tasdiqlanmagan (15.12.2026)
+    phone_verified = Column(Boolean, nullable=False, default=True, server_default="true")
     password_hash = Column(Text, nullable=False)
     role = Column(String(20), nullable=False)
 

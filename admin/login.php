@@ -83,7 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = $s['error'];
                 } else {
                     $_SESSION['login_pending'] = ['user_id' => (int) $u['id'], 'login' => $login, 'purpose' => 'login',
-                                                  'remember' => !empty($_POST['remember']), 'test_code' => $s['test_code'] ?? null];
+                                                  'remember' => !empty($_POST['remember']), 'test_code' => $s['test_code'] ?? null,
+                                                  'dest' => ($s['channel'] ?? 'sms') === 'email' ? ($s['destination'] ?? null) : null];
                     header('Location: login.php');
                     exit;
                 }
@@ -133,6 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $s = $u ? sendAdminOtp($u, $pending['purpose']) : ['ok' => true];
             if ($s['ok']) {
                 $_SESSION['login_pending']['test_code'] = $s['test_code'] ?? null;
+                $_SESSION['login_pending']['dest'] = ($s['channel'] ?? 'sms') === 'email' ? ($s['destination'] ?? null) : null;
                 $info = 'Yangi kod yuborildi';
             } else {
                 $error = $s['error'];
@@ -149,7 +151,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         // Javob har doim bir xil — raqam ro'yxatda bormi, bilinmaydi.
         $_SESSION['login_pending'] = ['user_id' => (int) ($u['id'] ?? 0), 'login' => $login, 'purpose' => 'reset',
-                                      'remember' => false, 'test_code' => $test];
+                                      'remember' => false, 'test_code' => $test,
+                                      'dest' => ($s['channel'] ?? 'sms') === 'email' ? ($s['destination'] ?? null) : null];
         header('Location: login.php?sent=1');
         exit;
     } elseif ($step === 'reset' && $pending && $pending['purpose'] === 'reset') {
@@ -230,8 +233,9 @@ $maskedPhone = $pending ? maskAdminPhone($pending['login']) : '';
             </div>
             <a class="btn btn-secondary btn-block btn-lg" href="login.php?forgot=1">Parolni tiklash</a>
         <?php elseif ($view === 'code'): ?>
-            <h2>SMS kodni kiriting</h2>
-            <p class="auth-sub"><?= htmlspecialchars($maskedPhone) ?> raqamiga 6 xonali kod yubordik</p>
+            <?php $codeDest = $pending['dest'] ?? null; ?>
+            <h2><?= $codeDest ? 'Emaildagi kodni kiriting' : 'SMS kodni kiriting' ?></h2>
+            <p class="auth-sub"><?= $codeDest ? htmlspecialchars($codeDest) . ' manziliga' : htmlspecialchars($maskedPhone) . ' raqamiga' ?> 6 xonali kod yubordik</p>
             <?php if ($error): ?><div class="auth-error-line"><?= htmlspecialchars($error) ?></div><?php endif; ?>
             <?php if ($info): ?><div class="auth-banner ok"><i data-lucide="check-circle"></i><div><b><?= htmlspecialchars($info) ?></b></div></div><?php endif; ?>
             <?php if ($testCode): ?><div class="auth-banner warn"><i data-lucide="flask-conical"></i><div><b>Sinov rejimi</b><span>SMS yuborilmadi. Kod: <b class="num"><?= htmlspecialchars($testCode) ?></b></span></div></div><?php endif; ?>

@@ -25,6 +25,16 @@ router = APIRouter(dependencies=[Depends(require_internal_admin)])
 class _SmsCodeIn(BaseModel):
     phone: str = Field(pattern=r"^998\d{9}$")
     code: str = Field(pattern=r"^\d{4,6}$")
+    # Admin hisobida email bo'lsa — kod emailga (bepul), bo'lmasa SMS (15.12.2026)
+    email: Optional[str] = Field(default=None, max_length=100)
+
+
+class _InviteMailIn(BaseModel):
+    email: str = Field(max_length=100)
+    url: str = Field(max_length=500)
+    full_name: str = Field(max_length=120)
+    role_label: str = Field(max_length=60)
+    inviter: str = Field(default="", max_length=120)
 
 
 @router.post("/internal/sms-code")
@@ -36,16 +46,37 @@ def sms_code(data: _SmsCodeIn, db: Session = Depends(get_db)):
     javobda qaytadi — u faqat PHP serverga keladi, brauzerga emas.
     """
     if settings.OTP_TEST_MODE and (settings.APP_ENV or "development") != "production":
-        return {"sent": False, "test_code": data.code}
+        return {"sent": False, "test_code": data.code, "channel": "email" if data.email else "sms"}
+    from app.services import email_service
+
+    if data.email and email_service.is_configured():
+        subject, html_body, text_body = email_service.admin_code_email(data.code, 5)
+        if email_service.send(data.email, subject, html_body, text_body):
+            return {"sent": True, "channel": "email", "destination": email_service.mask_email(data.email)}
+        logger.warning("Admin kod emaili ketmadi — SMS ga o'tamiz")
     from app.services.eskiz_service import EskizService
 
     try:
         res = asyncio.run(EskizService(db).send_otp(data.phone, data.code, "uz"))
         ok = bool(res) and res.get("success", True) is not False
-        return {"sent": ok, "detail": None if ok else str(res)[:200]}
+        return {"sent": ok, "channel": "sms", "detail": None if ok else str(res)[:200]}
     except Exception as e:  # noqa: BLE001
         logger.warning("Admin SMS failed: %s", e)
         raise HTTPException(502, "SMS yuborilmadi")
+
+
+@router.post("/internal/invite-email")
+def invite_email(data: _InviteMailIn):
+    """Admin taklifi xati (admins.php). Kalit yo'q — 503, panel havolani ko'rsatadi."""
+    from app.services import email_service
+
+    if not email_service.is_configured():
+        raise HTTPException(503, "Email sozlanmagan (RESEND_API_KEY)")
+    subject, html_body, text_body = email_service.admin_invite_email(
+        data.url, data.full_name, data.role_label, data.inviter)
+    if not email_service.send(data.email.strip(), subject, html_body, text_body):
+        raise HTTPException(502, "Xat yuborilmadi")
+    return {"sent": True}
 
 
 class _PushIn(BaseModel):

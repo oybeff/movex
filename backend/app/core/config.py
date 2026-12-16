@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: str = ""
     TELEGRAM_GROUP_ID: str = ""
     TELEGRAM_GROUP_TOPIC_ID: str = ""
+    #: Админ-бот (тот же токен): «tg_id:user_id,…» — кому бот отвечает и от
+    #: чьего имени пишет admin_actions. Пусто — бот только шлёт в группу.
+    TELEGRAM_ADMINS: str = ""
+    #: Отдельный бот для админов (@movexgo_bot, 16.12.2026). Пусто — тот же
+    #: TELEGRAM_BOT_TOKEN, что шлёт уведомления в группу.
+    TELEGRAM_ADMIN_BOT_TOKEN: str = ""
 
     ESKIZ_API_URL: str = "https://notify.eskiz.uz/api"
 
@@ -111,6 +117,10 @@ class Settings(BaseSettings):
     # Admin AI yordamchi — Google Gemini (aistudio.google.com, bepul tarif bor)
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
+    # Email — Resend (resend.com). Ключ только здесь, в .env. Домен отправителя
+    # подтверждён в Resend (DNS movexgo.uz на A-Host).
+    RESEND_API_KEY: str = ""
+    EMAIL_FROM: str = "MoveX GO <noreply@movexgo.uz>"
 
     #: Panel backend'ga qanday manzildan boradi. Bir mashinada turadi,
     #: shuning uchun localhost yetarli.

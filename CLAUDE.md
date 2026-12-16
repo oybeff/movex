@@ -199,9 +199,11 @@ tashish» в «Barcha kategoriyalar» (там грузовики сверху, S
 («Km bo'yicha / Soatbay» + часы). `price_mode` в `catalog.php` теперь
 «Asosiy» — какой режим показать первым. `freight_service.modes_for` /
 `price_for(..., mode)`, квота принимает `mode`, заказ — `price_mode`
-(пишется в `freight_orders.price_mode`). Фото Damas, Labo, Porter лежат в
-приложении (`assets/equipment_markers/<код>.png`, `TruckPhoto._bundled`) —
-`icon_url` из админки главнее.
+(пишется в `freight_orders.price_mode`). Фото Damas, Labo, Porter, Kia
+Bongo, Gazel, Hyundai Mighty, KamAZ (самосвал), Fura, HOWO лежат в
+приложении (`assets/equipment_markers/<код>.png`, `TruckPhoto._bundled`,
+сгенерированы 16.12.2026) — `icon_url` из админки главнее. Isuzu NPR/NQR —
+общая картинка `freight_truck`.
 
 **Грузчик** (Шерзодбек 24.11.2026): один, вкл/выкл, режим `hour` (цена
 часа `freight_loader_fee`, 50 000 × часы 1–24) или `day`
@@ -260,6 +262,16 @@ tashish» в «Barcha kategoriyalar» (там грузовики сверху, S
 приложение само катает демо-машины по дорогам; порог и выключатель демо —
 `commission.php` → «Xaritada texnika» (`map_fleet_min_live`, по умолчанию
 5; `map_fleet_demo`). Демо — это машины, которых нет: решение владельца.
+**С 16.12.2026 демо по умолчанию ВЫКЛЮЧЕНО** (Шерзодбек: «qotyapti… bular
+kerakmas»), живые машины остались.
+
+**Живое слежение за водителем (с 16.12.2026).** После принятия и до «Yetib
+keldim»/начала работы `GET /orders/{id}/executor` отдаёт точку из
+`driver_locations` (не старше 4 мин, `live=true`, `heading`), иначе — как
+раньше статичную точку техники. Клиент (`taxi_home_page`, шаг active)
+спрашивает executor каждые 5 с, машина и пунктир перерисовываются, камера
+не дёргается. ETA считается от живой точки. Сторожит
+`tests/verify_telegram_admin_bot.py` (блок 6).
 
 ### Регионы цен (с 24.11.2026)
 
@@ -531,6 +543,21 @@ R снимается с заморозки и вычитается из сумм
   логе), баннер «нет интернета» блокирует кнопки, `data-dirty-guard` на
   формах, тосты 5 с (ошибка висит до закрытия), `data-confirm` — своё окно.
 Сторожит `tests/verify_admin_p5.py` (40 проверок).
+
+**Админ-бот в Telegram (с 16.12.2026, Шерзодбек: «hujjatlarni bot orqali
+tasdiqlash — ofis va operator olguncha»).** `telegram_admin_bot.py`, вебхук
+`POST /telegram/admin-webhook` (секрет из `ADMIN_INTERNAL_SECRET` в
+заголовке `X-Telegram-Bot-Api-Secret-Token`). Свой бот @movexgo_bot (`TELEGRAM_ADMIN_BOT_TOKEN`, пусто — `TELEGRAM_BOT_TOKEN`),
+отвечает только тем, кто в `TELEGRAM_ADMINS="tg_id:user_id,…"` (user_id —
+админ, от чьего имени пишется `admin_actions`, action `doc_review_bot`);
+пусто — адреса нет (404). «📊 Statistika» и «📄 Hujjatlar»: фото
+альбомом, «Hammasini tasdiqlash» / «Rad etish» (документ или все → причина
+из списка drivers.php) — через `driver_service.review`, т.е. уведомление,
+подарок и билет акции как из панели. Срок прав/техпаспорта бот не
+спрашивает — его ставят в панели. Новые документы (все загружены → pending)
+бот присылает адмнам сам. После выката: `python
+scripts/telegram_admin_webhook.py https://movexgo.uz`. Поллинга нет (два
+воркера). Сторожит `tests/verify_telegram_admin_bot.py`.
 
 **AI yordamchi (`ai.php`, с 15.12.2026)** — `admin_ai_service.py`,
 `/admin-ai/internal/chat|apply`. Модель — **Google Gemini** через REST

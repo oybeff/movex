@@ -251,7 +251,7 @@ $listingFee = settingValue($db, 'listing_fee_amount', '0');
 // Standart 50 000 — request_service.CASH_DEPOSIT_DEFAULT bilan bir xil.
 $cashDepositAmount = settingValue($db, 'cash_deposit_amount', '50000');
 $mapFleetMinLive = settingValue($db, 'map_fleet_min_live', '5');
-$mapFleetDemo = !in_array(strtolower(settingValue($db, 'map_fleet_demo', 'true')), ['0', 'false', 'no', 'off', ''], true);
+$mapFleetDemo = !in_array(strtolower(settingValue($db, 'map_fleet_demo', 'false')), ['0', 'false', 'no', 'off', ''], true);
 // Hozir onlayn, GPS yangi (nearby_service: GPS ≤ 4 daq, signal ≤ 2 daq)
 $mapFleetLiveNow = (int)$db->query("SELECT COUNT(*) FROM driver_locations WHERE online
     AND latitude IS NOT NULL AND location_at > NOW() - INTERVAL '240 seconds'

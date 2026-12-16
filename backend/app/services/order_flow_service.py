@@ -29,6 +29,8 @@ from app.services import pricing_service
 #: Средняя скорость техники в городе для «Taxminan N daqiqada yetib keladi».
 #: Это оценка, а не обещание: живого местоположения у техники нет.
 AVG_SPEED_KMH = Decimal("25")
+#: Живая точка водителя старше — считаем, что GPS пропал (как в live_map.php).
+LIVE_MAX_AGE_S = 240
 
 #: За один раз можно продлить не больше чем на столько часов.
 MAX_EXTEND_HOURS = 12
@@ -413,7 +415,8 @@ def executor(db: Session, order: Order) -> dict:
 
     Рейтинг — среднее отзывов на ВСЮ технику владельца, заказы — его
     завершённые заказы. Время подачи — расстояние от точки машины до
-    адреса при средней скорости; живого местоположения нет.
+    адреса при средней скорости; с 16.12.2026 — от живой точки водителя,
+    если она свежая.
     """
     eq = _equipment(db, order)
     owner = db.query(User).filter(User.id == eq.owner_id).first()
@@ -437,10 +440,27 @@ def executor(db: Session, order: Order) -> dict:
     dest_lat, dest_lon = order.delivery_latitude, order.delivery_longitude
     if req is not None and req.origin_latitude and req.origin_longitude:
         dest_lat, dest_lon = req.origin_latitude, req.origin_longitude
+    # Живая точка водителя (Driver шлёт heartbeat раз в 10 с), пока
+    # заказ не начат: Шерзодбек 15.12.2026 — «haydovchi qabul qilgandan
+    # real time da haydovchi kelayotgani ko'rinsa bo'ldi». Точка старше
+    # LIVE_MAX_AGE_S — водитель потерял GPS, показываем статичную.
+    live = None
+    if order.status == "confirmed" and order.started_at is None and order.finished_at is None:
+        from app.models.admin_p5 import DriverLocation
+
+        dl = db.query(DriverLocation).filter(DriverLocation.user_id == eq.owner_id).first()
+        if (
+            dl is not None and dl.latitude is not None and dl.longitude is not None
+            and dl.location_at is not None
+            and dl.location_at > datetime.now(timezone.utc) - timedelta(seconds=LIVE_MAX_AGE_S)
+        ):
+            live = dl
+    src_lat = live.latitude if live is not None else eq.latitude
+    src_lon = live.longitude if live is not None else eq.longitude
     eta: Optional[int] = None
     try:
         km = pricing_service.distance_km(
-            float(eq.latitude), float(eq.longitude),
+            float(src_lat), float(src_lon),
             float(dest_lat), float(dest_lon),
         )
         eta = max(5, int((Decimal(km) / AVG_SPEED_KMH * 60).to_integral_value()))
@@ -462,8 +482,12 @@ def executor(db: Session, order: Order) -> dict:
         eta_minutes=eta,
         # Точка, выбранная владельцем при добавлении техники (живого
         # слежения нет): клиент рисует по ней машину и линию до адреса.
-        equipment_latitude=_float_or_none(eq.latitude),
-        equipment_longitude=_float_or_none(eq.longitude),
+        # Живая точка водителя, если свежая; иначе точка, выбранная
+        # владельцем при добавлении техники.
+        equipment_latitude=_float_or_none(src_lat),
+        equipment_longitude=_float_or_none(src_lon),
+        live=live is not None,
+        heading=_float_or_none(live.heading) if live is not None else None,
         destination_latitude=_float_or_none(dest_lat),
         destination_longitude=_float_or_none(dest_lon),
     )

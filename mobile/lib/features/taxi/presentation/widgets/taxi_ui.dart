@@ -139,7 +139,7 @@ class TruckPhoto extends StatelessWidget {
   /// Код модели (labo, porter…): если фото в админке нет — своё из сборки.
   final String? code;
 
-  static const _bundled = {'labo', 'porter', 'damas'};
+  static const _bundled = {'labo', 'porter', 'damas', 'bongo', 'gazel', 'mighty', 'kamaz', 'fura', 'howo'};
   final double width;
   final double height;
   final Color background;

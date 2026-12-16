@@ -46,7 +46,7 @@ class TaxiService {
     final d = r.data as Map<String, dynamic>;
     return NearbyFleetData(
       live: d['live'] == true,
-      demo: d['demo'] != false,
+      demo: d['demo'] == true,
       items: [
         for (final e in (d['items'] as List? ?? const []))
           NearbyCar(
@@ -283,6 +283,7 @@ class TaxiExecutor {
     this.lon,
     this.destLat,
     this.destLon,
+    this.live = false,
   });
 
   factory TaxiExecutor.fromJson(Map<String, dynamic> j) => TaxiExecutor(
@@ -299,6 +300,7 @@ class TaxiExecutor {
         lon: j['equipment_longitude'] == null ? null : _num(j['equipment_longitude']),
         destLat: j['destination_latitude'] == null ? null : _num(j['destination_latitude']),
         destLon: j['destination_longitude'] == null ? null : _num(j['destination_longitude']),
+        live: j['live'] == true,
       );
 
   final String? name;
@@ -311,14 +313,17 @@ class TaxiExecutor {
   final String? plate;
   final int? etaMinutes;
 
-  /// Точка техники, которую владелец выбрал при добавлении (живого
-  /// слежения нет) — по ней рисуется машина на карте шагов 8–9.
+  /// Живая GPS-точка водителя ([live]) или, если её нет, точка техники,
+  /// выбранная при добавлении — по ней рисуется машина на карте шагов 8–9.
   final double? lat;
   final double? lon;
 
   /// Куда едет техника — точка «Qayerdan» заказа (макет, кадр 8).
   final double? destLat;
   final double? destLon;
+
+  /// [lat]/[lon] — живая точка водителя (с 16.12.2026), а не статичная.
+  final bool live;
 }
 
 class TaxiAttachment {

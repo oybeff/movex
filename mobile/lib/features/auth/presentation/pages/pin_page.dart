@@ -164,14 +164,19 @@ class _PinPageState extends State<PinPage> {
       // Eski PINni O'CHIRAMIZ: OTP o'tgach ekran yangisini so'raydi, va
       // odam eski unutilgan kod bilan qulflanib qolmaydi.
       await PinService.clearPin();
-      await AuthRepository().sendOTP(phone: phone, language: language);
+      // Hisobda email bo'lsa — kod emailga (bepul), bo'lmasa SMS
+      final r = await AuthRepository().sendOTP(phone: phone, language: language);
       if (!mounted) return;
 
       // OTP ekrani login rejimida: kod tasdiqlangach yangi PIN taklif
       // qilinadi va bosh ekranga o'tkazadi.
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => OTPVerificationPage(phoneNumber: phone),
+          builder: (_) => OTPVerificationPage(
+            phoneNumber: phone,
+            channel: r['channel'] as String? ?? 'sms',
+            destination: r['destination'] as String?,
+          ),
         ),
       );
     } catch (e) {

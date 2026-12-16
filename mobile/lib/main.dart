@@ -142,6 +142,8 @@ void main() async {
             phoneNumber: extra['phoneNumber'] as String,
             isRegistration: extra['isRegistration'] as bool? ?? false,
             role: extra['role'] as String?,
+            channel: extra['channel'] as String? ?? 'sms',
+            destination: extra['destination'] as String?,
           );
         },
       ),

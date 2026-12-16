@@ -71,6 +71,11 @@ if ($inv && $_SERVER['REQUEST_METHOD'] === 'POST') {
                                      VALUES (?, ?, ?, 'admin', ?, 'uz', 50, false, false, NOW(), NOW()) RETURNING id");
                 $ins->execute([$inv['full_name'], $inv['phone'], password_hash($p1, PASSWORD_BCRYPT), $inv['admin_role']]);
                 $uid = (int) $ins->fetchColumn();
+                // Taklifdagi email hisobga (band bo'lmasa) — kodlar shu manzilga keladi
+                if (!empty($inv['email'])) {
+                    $db->prepare('UPDATE users SET email = ? WHERE id = ? AND NOT EXISTS (SELECT 1 FROM users WHERE email = ?)')
+                       ->execute([$inv['email'], $uid, $inv['email']]);
+                }
                 $db->prepare('UPDATE admin_invites SET accepted_at = NOW() WHERE id = ?')->execute([$inv['id']]);
                 $db->commit();
                 auditLog('admin_invite_accepted', 'admin', $uid, ['name' => $inv['full_name'], 'role' => $inv['admin_role']], $uid);
