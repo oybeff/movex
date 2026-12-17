@@ -32,8 +32,27 @@ class EquipmentCatalogType(Base):
     icon_url = Column(String(255), nullable=True)
     is_enabled = Column(Boolean, nullable=False, default=True)
     sort_order = Column(Integer, nullable=False, default=0)
+    #: Naqd buyurtma garovi shu tur uchun (17.12.2026). NULL — umumiy
+    #: `cash_deposit_amount`, 0 — garovsiz.
+    cash_deposit = Column(Numeric(12, 2), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class EquipmentService(Base):
+    """Qo'shimcha xizmat (assenizator: 3 m shlanka standart, har ortiq metr 15 000)."""
+    __tablename__ = "equipment_services"
+
+    id = Column(Integer, primary_key=True)
+    equipment_type = Column(String(40), ForeignKey("equipment_catalog.code", ondelete="CASCADE"), nullable=False, index=True)
+    name_uz = Column(String(100), nullable=False)
+    name_ru = Column(String(100), nullable=False)
+    unit = Column(String(10), nullable=False, default="fixed")
+    price = Column(Numeric(12, 2), nullable=False)
+    included_qty = Column(Integer, nullable=False, default=0)
+    is_enabled = Column(Boolean, nullable=False, default=True)
+    sort_order = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class DeliveryVehicleRow(Base):

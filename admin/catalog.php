@@ -104,6 +104,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $subUz = trim((string)($_POST['subtitle_uz'] ?? ''));
         $subRu = trim((string)($_POST['subtitle_ru'] ?? ''));
         $sort = cleanInt((string)($_POST['sort_order'] ?? '0'));
+        // Naqd buyurtma garovi (17.12.2026): bo'sh — umumiy, 0 — garovsiz
+        $depRaw = str_replace([' ', ','], '', trim((string)($_POST['cash_deposit'] ?? '')));
+        $deposit = $depRaw === '' ? null : cleanInt($depRaw);
 
         if (!preg_match('/^[a-z][a-z0-9_]{1,38}$/', $code)) {
             $error = "Kod — lotin kichik harflar, raqam va _ (masalan, vacuum_truck)";
@@ -115,6 +118,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Izoh 150 belgigacha';
         } elseif ($sort === false) {
             $error = 'Tartib — butun son';
+        } elseif ($deposit === false || ($deposit !== null && ((int)$deposit < 0 || (int)$deposit > 50000000))) {
+            $error = "Garov — 0 dan 50 000 000 gacha butun son (bo'sh — umumiy)";
         } elseif ($form === 'type_add') {
             $exists = $db->prepare('SELECT 1 FROM equipment_catalog WHERE code = ?');
             $exists->execute([$code]);
@@ -131,9 +136,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db->prepare('
                 UPDATE equipment_catalog
                    SET name_uz = ?, name_ru = ?, group_code = ?, subtitle_uz = ?, subtitle_ru = ?,
-                       sort_order = ?, updated_at = NOW()
+                       sort_order = ?, cash_deposit = ?, updated_at = NOW()
                  WHERE code = ?
-            ')->execute([$nameUz, $nameRu, $group, $subUz ?: null, $subRu ?: null, (int)$sort, $code]);
+            ')->execute([$nameUz, $nameRu, $group, $subUz ?: null, $subRu ?: null, (int)$sort,
+                         $deposit === null ? null : (int)$deposit, $code]);
             $message = "«$nameUz» saqlandi.";
         }
 
@@ -158,6 +164,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = 'Ikonka yuklanmadi: ' . $res['error'];
             }
         }
+
+    } elseif ($form === 'service_save') {
+        // Qo'shimcha xizmat (assenizator: 3 m shlanka standart, har ortiq metr 15 000)
+        $sid = (int)($_POST['id'] ?? 0);
+        $et = (string)($_POST['equipment_type'] ?? '');
+        $sNameUz = trim((string)($_POST['name_uz'] ?? ''));
+        $sNameRu = trim((string)($_POST['name_ru'] ?? ''));
+        $unit = (string)($_POST['unit'] ?? 'fixed');
+        $price = cleanInt(str_replace([' ', ','], '', (string)($_POST['price'] ?? '')));
+        $inc = cleanInt((string)($_POST['included_qty'] ?? '0'));
+        $etOk = $db->prepare('SELECT 1 FROM equipment_catalog WHERE code = ?');
+        $etOk->execute([$et]);
+        if (!$etOk->fetchColumn()) {
+            $error = 'Texnika turini tanlang';
+        } elseif ($sNameUz === '' || $sNameRu === '' || mb_strlen($sNameUz) > 100 || mb_strlen($sNameRu) > 100) {
+            $error = 'Xizmat nomi ikkala tilda (100 belgigacha)';
+        } elseif (!in_array($unit, ['fixed', 'meter', 'hour', 'piece', 'km'], true)) {
+            $error = "Noma'lum birlik";
+        } elseif ($price === false || (int)$price <= 0) {
+            $error = 'Narx — musbat butun son';
+        } elseif ($inc === false || (int)$inc < 0 || (int)$inc > 1000) {
+            $error = "Narxga kirgan miqdor 0–1000";
+        } elseif ($sid > 0) {
+            $db->prepare('UPDATE equipment_services SET equipment_type = ?, name_uz = ?, name_ru = ?, unit = ?, price = ?,
+                          included_qty = ? WHERE id = ?')
+               ->execute([$et, $sNameUz, $sNameRu, $unit, (int)$price, (int)$inc, $sid]);
+            $message = "Xizmat saqlandi.";
+        } else {
+            $db->prepare('INSERT INTO equipment_services (equipment_type, name_uz, name_ru, unit, price, included_qty)
+                          VALUES (?, ?, ?, ?, ?, ?)')
+               ->execute([$et, $sNameUz, $sNameRu, $unit, (int)$price, (int)$inc]);
+            $message = "Xizmat qo'shildi.";
+        }
+        if (!$error) auditLog('catalog_service_save', 'catalog', $sid ?: null, ['equipment_type' => $et, 'name' => $sNameUz, 'price' => (int)$price]);
+
+    } elseif ($form === 'service_toggle') {
+        $db->prepare('UPDATE equipment_services SET is_enabled = NOT is_enabled WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
+        $message = 'Saqlandi.';
+
+    } elseif ($form === 'service_delete') {
+        $db->prepare('DELETE FROM equipment_services WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
+        auditLog('catalog_service_delete', 'catalog', (int)($_POST['id'] ?? 0), []);
+        $message = "Xizmat o'chirildi.";
 
     } elseif ($form === 'vehicle_icon') {
         $code = (string)($_POST['code'] ?? '');
@@ -274,6 +323,13 @@ $types = $db->query('
      ORDER BY c.sort_order, c.code
 ')->fetchAll();
 $vehicles = $db->query('SELECT * FROM delivery_vehicles ORDER BY capacity_kg, sort_order')->fetchAll();
+$services = $db->query('SELECT s.*, c.name_uz AS type_name FROM equipment_services s
+                          JOIN equipment_catalog c ON c.code = s.equipment_type
+                         ORDER BY c.sort_order, s.sort_order, s.id')->fetchAll();
+$depStmt = $db->query("SELECT value FROM app_settings WHERE key = 'cash_deposit_amount'");
+$depRaw0 = $depStmt ? $depStmt->fetchColumn() : false;
+$defaultDeposit = $depRaw0 === false ? 0 : (int)json_decode((string)$depRaw0, true);
+$unitNames = ['fixed' => 'bir martalik', 'meter' => 'metr', 'hour' => 'soat', 'piece' => 'dona', 'km' => 'km'];
 
 include 'includes/header.php';
 
@@ -330,6 +386,89 @@ function money($v) {
     </div>
 
     <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">Qo'shimcha xizmatlar</h3></div>
+        <div class="card-body">
+            <p style="margin-top:0;color:#6b7280">
+                Masalan, assenizator: «Shlanka», birlik — metr, narxga kirgan — 3, narx — 15 000 (har ortiq metr).
+                Haydovchi buyurtma oxirida ishlatganini kiritadi, summa buyurtmaga qo'shiladi.
+                Naqd garov har bir tur uchun pastdagi «Texnika turlari» jadvalida (bo'sh — umumiy <?= money($defaultDeposit) ?> so'm).
+            </p>
+            <?php if ($services): ?>
+            <table>
+                <thead><tr><th>Texnika</th><th>Nomi uz / ru</th><th>Birlik</th><th>Narxga kirgan</th><th>Narx, so'm</th><th>Holati</th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($services as $sv): $sfid = 'sv_' . (int)$sv['id']; ?>
+                    <tr style="<?= $sv['is_enabled'] ? '' : 'opacity:.55' ?>">
+                        <td>
+                            <select form="<?= $sfid ?>" name="equipment_type">
+                                <?php foreach ($types as $t): ?>
+                                    <option value="<?= htmlspecialchars($t['code']) ?>" <?= $t['code'] === $sv['equipment_type'] ? 'selected' : '' ?>><?= htmlspecialchars($t['name_uz']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </td>
+                        <td>
+                            <input form="<?= $sfid ?>" name="name_uz" value="<?= htmlspecialchars($sv['name_uz']) ?>" style="width:150px"><br>
+                            <input form="<?= $sfid ?>" name="name_ru" value="<?= htmlspecialchars($sv['name_ru']) ?>" style="width:150px;margin-top:4px">
+                        </td>
+                        <td>
+                            <select form="<?= $sfid ?>" name="unit">
+                                <?php foreach ($unitNames as $u => $ul): ?>
+                                    <option value="<?= $u ?>" <?= $sv['unit'] === $u ? 'selected' : '' ?>><?= $ul ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </td>
+                        <td><input form="<?= $sfid ?>" name="included_qty" value="<?= (int)$sv['included_qty'] ?>" style="width:60px"></td>
+                        <td><input form="<?= $sfid ?>" name="price" value="<?= (int)$sv['price'] ?>" style="width:100px"></td>
+                        <td><?= $sv['is_enabled'] ? 'Faol' : "O'chirilgan" ?></td>
+                        <td style="display:flex;gap:6px">
+                            <form id="<?= $sfid ?>" method="POST" action="">
+                                <input type="hidden" name="csrf_token" value="<?= generateCsrfToken() ?>">
+                                <input type="hidden" name="form" value="service_save">
+                                <input type="hidden" name="id" value="<?= (int)$sv['id'] ?>">
+                                <button type="submit" class="btn btn-primary btn-sm">Saqlash</button>
+                            </form>
+                            <form method="POST" action="">
+                                <input type="hidden" name="csrf_token" value="<?= generateCsrfToken() ?>">
+                                <input type="hidden" name="form" value="service_toggle">
+                                <input type="hidden" name="id" value="<?= (int)$sv['id'] ?>">
+                                <button type="submit" class="btn btn-sm"><?= $sv['is_enabled'] ? "O'chirish" : 'Yoqish' ?></button>
+                            </form>
+                            <form method="POST" action="" data-confirm="Xizmatni butunlay o'chirasizmi?">
+                                <input type="hidden" name="csrf_token" value="<?= generateCsrfToken() ?>">
+                                <input type="hidden" name="form" value="service_delete">
+                                <input type="hidden" name="id" value="<?= (int)$sv['id'] ?>">
+                                <button type="submit" class="btn btn-danger btn-sm">×</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php endif; ?>
+            <h4 style="margin:16px 0 8px">Yangi xizmat</h4>
+            <form method="POST" action="" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+                <input type="hidden" name="csrf_token" value="<?= generateCsrfToken() ?>">
+                <input type="hidden" name="form" value="service_save">
+                <label>Texnika<br>
+                    <select name="equipment_type">
+                        <?php foreach ($types as $t): ?>
+                            <option value="<?= htmlspecialchars($t['code']) ?>"><?= htmlspecialchars($t['name_uz']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>Nomi (uz)<br><input name="name_uz" placeholder="Qo'shimcha shlanka"></label>
+                <label>Nomi (ru)<br><input name="name_ru" placeholder="Доп. шланг"></label>
+                <label>Birlik<br>
+                    <select name="unit"><?php foreach ($unitNames as $u => $ul): ?><option value="<?= $u ?>"><?= $ul ?></option><?php endforeach; ?></select>
+                </label>
+                <label>Narxga kirgan<br><input name="included_qty" value="0" style="width:70px"></label>
+                <label>Narx, so'm<br><input name="price" placeholder="15000" style="width:100px"></label>
+                <button type="submit" class="btn btn-primary">Qo'shish</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-3">
         <div class="card-header"><h3 class="card-title">Texnika turlari</h3></div>
         <div class="card-body">
             <p style="margin-top:0;color:#6b7280">
@@ -338,7 +477,7 @@ function money($v) {
             </p>
             <table>
                 <thead>
-                    <tr><th>Ikonka</th><th>Kod</th><th>Nomi uz / ru</th><th>Guruh</th><th>Izoh uz / ru</th><th>Tartib</th><th>Holati</th><th></th></tr>
+                    <tr><th>Ikonka</th><th>Kod</th><th>Nomi uz / ru</th><th>Guruh</th><th>Izoh uz / ru</th><th>Naqd garov</th><th>Tartib</th><th>Holati</th><th></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($types as $t): $fid = 'ty_' . $t['code']; ?>
@@ -372,6 +511,8 @@ function money($v) {
                             <input form="<?= $fid ?>" name="subtitle_uz" value="<?= htmlspecialchars((string)$t['subtitle_uz']) ?>" placeholder="16–300 t" style="width:150px"><br>
                             <input form="<?= $fid ?>" name="subtitle_ru" value="<?= htmlspecialchars((string)$t['subtitle_ru']) ?>" placeholder="16–300 т" style="width:150px;margin-top:4px">
                         </td>
+                        <td><input form="<?= $fid ?>" name="cash_deposit" value="<?= $t['cash_deposit'] === null ? '' : (int)$t['cash_deposit'] ?>"
+                                   placeholder="umumiy: <?= money($defaultDeposit) ?>" style="width:110px" title="Bo'sh — umumiy garov, 0 — garovsiz"></td>
                         <td><input form="<?= $fid ?>" name="sort_order" value="<?= (int)$t['sort_order'] ?>" style="width:60px"></td>
                         <td><?= $t['is_enabled'] ? 'Faol' : "O'chirilgan" ?></td>
                         <td style="display:flex;gap:6px">

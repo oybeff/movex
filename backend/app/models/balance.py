@@ -79,7 +79,7 @@ class BalanceTransaction(Base):
         ),
         CheckConstraint("status IN ('pending','completed','failed','canceled')", name="check_transaction_status"),
         CheckConstraint(
-            "payment_method IN ('rahmat','click','payme','uzum','card','cash','admin') "
+            "payment_method IN ('rahmat','click','payme','uzum','card','cash','admin','promo') "
             "OR payment_method IS NULL",
             name="check_transaction_payment_method",
         ),

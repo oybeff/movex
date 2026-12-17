@@ -117,6 +117,9 @@ class Settings(BaseSettings):
     # Admin AI yordamchi — Google Gemini (aistudio.google.com, bepul tarif bor)
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
+    # Admin AI (17.12.2026 dan Gemini o'rniga) — Claude Haiku 5.5
+    ANTHROPIC_API_KEY: str = ""
+    ANTHROPIC_MODEL: str = "claude-haiku-5-5"
     # Email — Resend (resend.com). Ключ только здесь, в .env. Домен отправителя
     # подтверждён в Resend (DNS movexgo.uz на A-Host).
     RESEND_API_KEY: str = ""

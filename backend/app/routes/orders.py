@@ -90,6 +90,12 @@ def get_orders(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), c
     orders = order_service.get_orders(db, skip, limit, current_user)
     return [order_flow_service.auto_confirm(db, o) for o in orders]
 
+@router.get("/services")
+def equipment_services(equipment_type: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    """Qo'shimcha xizmatlar ro'yxati (assenizator: shlanka metri va h.k.)."""
+    return order_flow_service.services_for(db, equipment_type)
+
+
 @router.get("/{order_id}", response_model=order_schema.OrderRead)
 def get_order(order_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     db_order = order_service.get_order(db, order_id)
@@ -130,6 +136,22 @@ def order_arrive(order_id: int, db: Session = Depends(get_db), current_user=Depe
 def order_start(order_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     """Владелец: «Boshlash» — у клиента пошёл таймер."""
     return order_flow_service.start(db, order_id, current_user)
+
+
+class _ExtraItem(BaseModel):
+    service_id: int
+    qty: int = Field(ge=0, le=1000)
+
+
+class _ExtrasIn(BaseModel):
+    items: list[_ExtraItem] = Field(default_factory=list, max_length=20)
+
+
+@router.post("/{order_id}/extras", response_model=order_schema.OrderRead)
+def order_extras(order_id: int, payload: _ExtrasIn, db: Session = Depends(get_db),
+                 current_user=Depends(get_current_user)):
+    """Haydovchi: ishlatilgan qo'shimcha xizmatlar — mijoz haydovchiga qo'lda to'laydi."""
+    return order_flow_service.set_extras(db, order_id, current_user, [i.model_dump() for i in payload.items])
 
 
 @router.post("/{order_id}/no-show", response_model=order_schema.OrderRead)

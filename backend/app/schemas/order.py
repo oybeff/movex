@@ -76,6 +76,8 @@ class OrderRead(BaseModel):
     payment_method: str = "balance"
     tariff: Optional[str] = None
     hours: Optional[int] = None
+    extra_services: Optional[list] = None
+    extra_amount: Optional[float] = 0
     departed_at: Optional[datetime] = None
     arrived_at: Optional[datetime] = None
     compensation: Optional[float] = 0

@@ -61,9 +61,32 @@ class TaxiService {
 
   /// Залог за наличный заказ — замораживается на балансе, пока заказ не
   /// закончится (0 — без залога). Сумму задаёт админ, поэтому спрашиваем.
-  Future<double> cashDeposit() async {
-    final r = await _dio.get('/requests/cash-deposit');
+  /// [equipmentType] — у каждого типа свой залог (админ, 17.12.2026:
+  /// спецтехника — с залогом, Labo и грузовики — без).
+  Future<double> cashDeposit([String? equipmentType]) async {
+    final r = await _dio.get('/requests/cash-deposit',
+        queryParameters: {if (equipmentType != null) 'equipment_type': equipmentType});
     return (r.data['amount'] as num?)?.toDouble() ?? 0;
+  }
+
+  /// Promokod: бонус на Go wallet. Возвращает сумму бонуса.
+  Future<double> redeemPromo(String code) async {
+    final r = await _dio.post('/promo-codes/redeem', data: {'code': code});
+    return (r.data['bonus_amount'] as num?)?.toDouble() ?? 0;
+  }
+
+  /// Qo'shimcha xizmatlar типа техники (assenizator: shlanka metri…).
+  Future<List<Map<String, dynamic>>> services(String equipmentType) async {
+    final r = await _dio.get('/orders/services', queryParameters: {'equipment_type': equipmentType});
+    return (r.data as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Водитель: использованные доп. услуги — клиент платит ему в руки.
+  Future<Map<String, dynamic>> setExtras(int orderId, Map<int, int> qty) async {
+    final r = await _dio.post('/orders/$orderId/extras', data: {
+      'items': [for (final e in qty.entries) {'service_id': e.key, 'qty': e.value}],
+    });
+    return r.data as Map<String, dynamic>;
   }
 
   Future<List<TaxiAttachment>> attachments(String type) async {

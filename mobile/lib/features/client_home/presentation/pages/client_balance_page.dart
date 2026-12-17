@@ -12,6 +12,7 @@ import '../../../../core/models/user_model.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../../../core/utils/number_formatter.dart';
 import '../../../../core/widgets/h_icon.dart';
+import '../../../taxi/presentation/widgets/taxi_sheets.dart' show showPromoCodeDialog;
 
 class ClientBalancePage extends StatefulWidget {
   const ClientBalancePage({super.key});
@@ -616,6 +617,22 @@ class _ClientBalancePageState extends State<ClientBalancePage> with SingleTicker
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Promokod: bonus Go wallet ga (Шерзодбек 17.12.2026)
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                if (await showPromoCodeDialog(context)) _loadBalance();
+              },
+              icon: const HIcon(Icons.confirmation_number_outlined),
+              label: Text('promo_code.enter'.tr()),
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
             ),
           ),
         ],

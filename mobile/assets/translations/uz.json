@@ -1445,7 +1445,8 @@
     "all_categories_n": "Barcha {} kategoriya",
     "popular": "Ko‘p so‘raladi",
     "sheet_show": "Panelni ochish",
-    "package_fixed": "Paket — soatlar qat'iy"
+    "package_fixed": "Paket — soatlar qat'iy",
+    "topup_balance": "Balansni to'ldirish"
   },
   "owner_flow": {
     "done": "Bajarildi",
@@ -2088,5 +2089,23 @@
     "code_field": "Taklif kodi (ixtiyoriy)",
     "code_field_hint": "Sizni kimdir taklif qilgan bo'lsa, uning kodini kiriting",
     "code_not_found": "Bunday taklif kodi topilmadi"
+  },
+  "promo_code": {
+    "title": "Promokod",
+    "hint": "Promokodni kiriting — bonus Go wallet balansingizga tushadi va buyurtmaga ishlatiladi.",
+    "enter": "Promokod kiritish",
+    "apply": "Qo'llash",
+    "done": "+{} so'm bonus Go wallet ga tushdi"
+  },
+  "extras": {
+    "title": "Qo'shimcha xizmatlar",
+    "hint": "Ishlatganingizni belgilang — mijoz bu summani sizga naqd to'laydi.",
+    "included": "{} narxga kirgan",
+    "to_driver": "Qo'shimcha xizmatlar (haydovchiga naqd)",
+    "unit_fixed": "xizmat",
+    "unit_meter": "metr",
+    "unit_hour": "soat",
+    "unit_piece": "dona",
+    "unit_km": "km"
   }
 }

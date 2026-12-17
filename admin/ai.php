@@ -3,9 +3,10 @@
  * AI yordamchi (Sherzodbek, 13.12.2026: «AI ham qo'shib qo'ying admin
  * panelga» — kategoriya qo'shish, narx qo'yish va h.k.).
  *
- * Admin oddiy tilda yozadi («Labo uchun km narxi 3000 qo'y»). Backend
- * (admin_ai_service.py) Gemini orqali katalogni o'qiydi va o'zgarishni
- * TAKLIF qiladi. Bazaga faqat admin «Tasdiqlash» bosganda yoziladi —
+ * Admin oddiy tilda yozadi («Labo uchun km narxi 3000 qo'y», «ALI50
+ * promokod yarat», «haydovchilarga push yubor»). Backend
+ * (admin_ai_service.py) Claude Haiku 5.5 orqali (17.12.2026 dan) katalog,
+ * promokod va statistikani o'qiydi va o'zgarishni TAKLIF qiladi. Bazaga faqat admin «Tasdiqlash» bosganda yoziladi —
  * har bir amal admin_actions (Audit jurnali)ga tushadi.
  *
  * Suhbat sessiyada saqlanadi (faqat matn), takliflar ham — tasdiqlashda
@@ -82,7 +83,7 @@ include 'includes/header.php';
 <div class="content">
     <div class="page-head">
         <div><h2>AI yordamchi</h2>
-            <div class="sub">Katalog, tariflar va yuk mashinalari narxlari — oddiy tilda, tasdiqlash bilan</div></div>
+            <div class="sub">Katalog, narxlar, garov, qo'shimcha xizmatlar, promokod va blogerlar, push va SMS — oddiy tilda, tasdiqlash bilan</div></div>
         <div class="page-actions"><a class="btn btn-secondary" href="audit.php"><i data-lucide="history"></i> Audit jurnali</a></div>
     </div>
     <?php if ($message): ?><div class="alert alert-success"><?= htmlspecialchars($message) ?></div><?php endif; ?>
@@ -99,10 +100,13 @@ include 'includes/header.php';
         </div>
         <div class="card-body">
             <p class="text-muted" style="margin-top:0">
-                Oddiy tilda yozing: «Yangi kategoriya qo'sh: vakuum mashina, guruh — boshqa»,
-                «Ekskavator ekonom narxini 250 000 qil», «Labo uchun km narxi 3 000, chaqirish 20 000».
-                AI faqat katalog, tariflar va yuk mashinalari narxlarini o'zgartirishni taklif qiladi —
-                <b>bazaga siz «Tasdiqlash»ni bosgandan keyin yoziladi</b>. Pul va foydalanuvchilarga tegmaydi.
+                Oddiy tilda yozing, masalan: «Yangi kategoriya qo'sh: assenizator, guruh — boshqa»,
+                «Assenizatorga xizmat: shlanka 3 metr standart, har ortiq metr 15 000»,
+                «Barcha maxsus texnikaga naqd garov 100 000, Labo ga kerak emas»,
+                «Ali Vlog blogerini qo'sh va ALI50 promokod yarat, 50 000 bonus»,
+                «Haydovchilarga ertaga 9:00 da push yubor: …», «Statistikani ko'rsat».
+                AI faqat TAKLIF qiladi — <b>siz «Tasdiqlash»ni bosmaguningizcha hech narsa saqlanmaydi va yuborilmaydi</b>.
+                Foydalanuvchi balansi, buyurtmalar va to'lovlarga tegmaydi. SMS pullik va Eskizda tasdiqlangan shablonga mos bo'lishi kerak.
             </p>
 
             <div class="ai-chat" style="display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto;padding:4px 0" id="aiChat">
@@ -118,7 +122,7 @@ include 'includes/header.php';
                 <input type="hidden" name="csrf_token" value="<?= generateCsrfToken() ?>">
                 <input type="hidden" name="form" value="send">
                 <textarea name="text" rows="2" class="form-control" style="flex:1" maxlength="2000" required
-                          placeholder="Masalan: Porter uchun km narxini 4 000 so'm qil"></textarea>
+                          placeholder="Masalan: ALI50 promokod yarat, mijozlar uchun 50 000 bonus, limit 500"></textarea>
                 <button class="btn btn-primary" type="submit" id="aiSend">Yuborish</button>
             </form>
         </div>

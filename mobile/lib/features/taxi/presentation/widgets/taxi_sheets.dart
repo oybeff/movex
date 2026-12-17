@@ -9,6 +9,7 @@ import 'taxi_ui.dart';
 import '../../data/card_api.dart';
 import '../pages/card_bind_page.dart';
 import '../../../../core/widgets/h_icon.dart';
+import '../../../../core/utils/error_handler.dart';
 
 /// Шторки потока «как такси»: время (6), навесное (5), оплата, отмена (E6),
 /// и финальная панель (10).
@@ -532,13 +533,17 @@ class _AttachmentSheetState extends State<_AttachmentSheet> {
 /// «To'lov usuli» (макет K1, K6). Результат: 'cash', 'balance' или
 /// `card:<id>`. «Bank kartasini qo'shish» открывает форму Multicard и сразу
 /// выбирает новую карту (K6).
-Future<String?> showPaymentSheet(BuildContext context, {required String selected, bool cardsOnly = false}) =>
-    _sheet<String>(context, _PaymentSheet(selected: selected, cardsOnly: cardsOnly));
+Future<String?> showPaymentSheet(BuildContext context,
+        {required String selected, bool cardsOnly = false, String? equipmentType}) =>
+    _sheet<String>(context, _PaymentSheet(selected: selected, cardsOnly: cardsOnly, equipmentType: equipmentType));
 
 class _PaymentSheet extends StatefulWidget {
-  const _PaymentSheet({required this.selected, this.cardsOnly = false});
+  const _PaymentSheet({required this.selected, this.cardsOnly = false, this.equipmentType});
 
   final String selected;
+
+  /// Залог зависит от типа техники (админ задаёт по типу).
+  final String? equipmentType;
 
   /// E7 «Boshqa karta tanlash»: только карты.
   final bool cardsOnly;
@@ -565,7 +570,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
       if (mounted) setState(() => _cards = c);
     } catch (_) {}
     try {
-      final d = await TaxiService().cashDeposit();
+      final d = await TaxiService().cashDeposit(widget.equipmentType);
       if (mounted) setState(() => _deposit = d);
     } catch (_) {}
   }
@@ -659,6 +664,33 @@ class _PaymentSheetState extends State<_PaymentSheet> {
             'taxi.pay_balance'.tr(),
             'taxi.pay_balance_hint'.tr(),
           ),
+        if (!widget.cardsOnly)
+          InkWell(
+            onTap: () => showPromoCodeDialog(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                        color: AppPalette.brandSubtle, borderRadius: BorderRadius.circular(AppRadius.md)),
+                    alignment: Alignment.center,
+                    child: const HIcon(Icons.confirmation_number_outlined, color: AppPalette.textBrand),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      'promo_code.enter'.tr(),
+                      style: AppTypography.bodyMedium.copyWith(color: AppPalette.textBrand, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const TaxiIcon('chevron_right', size: 18),
+                ],
+              ),
+            ),
+          ),
         InkWell(
           onTap: _add,
           child: Padding(
@@ -710,7 +742,8 @@ class _PaymentSheetState extends State<_PaymentSheet> {
 
 /// T5 · Mablag' yetarli emas (холд при заказе не прошёл). true — выбрать
 /// другую карту, false — платить наличными.
-Future<bool?> showInsufficientFunds(BuildContext context, {required String cardLabel, required num amount}) =>
+Future<bool?> showInsufficientFunds(BuildContext context,
+        {required String cardLabel, required num amount, String? primaryLabel}) =>
     showModalBottomSheet<bool>(
       context: context,
       backgroundColor: AppPalette.surface,
@@ -747,7 +780,8 @@ Future<bool?> showInsufficientFunds(BuildContext context, {required String cardL
               const SizedBox(height: 12),
               Text('taxi.funds_body'.tr(args: [formatSum(amount)]), style: AppTypography.subtitle),
               const SizedBox(height: 16),
-              ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text('taxi.other_card'.tr())),
+              ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).pop(true), child: Text(primaryLabel ?? 'taxi.other_card'.tr())),
               const SizedBox(height: 12),
               SizedBox(
                 height: AppSpacing.buttonHeight,
@@ -1331,4 +1365,65 @@ class _DonePanelState extends State<DonePanel> {
       ],
     );
   }
+}
+
+
+/// Promokod (Шерзодбек 17.12.2026): бонус падает на Go wallet (bonus,
+/// вывести нельзя — только на заказ). true — бонус начислен.
+Future<bool> showPromoCodeDialog(BuildContext context) async {
+  final ctrl = TextEditingController();
+  String? error;
+  var busy = false;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setS) => AlertDialog(
+        title: Text('promo_code.title'.tr()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('promo_code.hint'.tr(), style: AppTypography.captionS),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(hintText: 'ALI50', errorText: error),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: busy ? null : () => Navigator.of(ctx).pop(false), child: Text('common.cancel'.tr())),
+          ElevatedButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    final code = ctrl.text.trim();
+                    if (code.isEmpty) return;
+                    setS(() {
+                      busy = true;
+                      error = null;
+                    });
+                    try {
+                      final bonus = await TaxiService().redeemPromo(code);
+                      if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text('promo_code.done'.tr(args: [formatSum(bonus)]))));
+                      }
+                    } catch (e) {
+                      setS(() {
+                        busy = false;
+                        error = getErrorMessage(e);
+                      });
+                    }
+                  },
+            child: Text('promo_code.apply'.tr()),
+          ),
+        ],
+      ),
+    ),
+  );
+  return ok == true;
 }

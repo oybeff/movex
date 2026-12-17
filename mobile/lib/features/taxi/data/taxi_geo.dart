@@ -67,15 +67,41 @@ class TaxiGeo {
         return tashkent;
       }
       denied = false;
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
-      return TaxiPlace(pos.latitude, pos.longitude);
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+        return TaxiPlace(pos.latitude, pos.longitude);
+      } catch (_) {
+        // Холодный GPS / в помещении за 10 с точку не даёт — раньше тут
+        // молча возвращался центр Ташкента («turgan joyni avtoman
+        // topmayapti», Шерзодбек 17.12.2026). Сначала последняя известная
+        // точка телефона, а свежую экран дождётся сам (waitFix).
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null) return TaxiPlace(last.latitude, last.longitude);
+        return tashkent;
+      }
     } catch (_) {
       return tashkent;
+    }
+  }
+
+  /// Точка — заглушка (центр Ташкента), а не реальное местоположение.
+  static bool isFallback(TaxiPlace p) => p.lat == tashkent.lat && p.lon == tashkent.lon;
+
+  /// Первая настоящая точка GPS (до [timeout]). null — не пришла.
+  static Future<TaxiPlace?> waitFix({Duration timeout = const Duration(seconds: 30)}) async {
+    if (kIsWeb || denied) return null;
+    try {
+      final pos = await Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
+      ).first.timeout(timeout);
+      return TaxiPlace(pos.latitude, pos.longitude);
+    } catch (_) {
+      return null;
     }
   }
 

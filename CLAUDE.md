@@ -559,14 +559,48 @@ tasdiqlash — ofis va operator olguncha»).** `telegram_admin_bot.py`, вебх
 scripts/telegram_admin_webhook.py https://movexgo.uz`. Поллинга нет (два
 воркера). Сторожит `tests/verify_telegram_admin_bot.py`.
 
-**AI yordamchi (`ai.php`, с 15.12.2026)** — `admin_ai_service.py`,
-`/admin-ai/internal/chat|apply`. Модель — **Google Gemini** через REST
-(`GEMINI_API_KEY`, `GEMINI_MODEL`=gemini-2.5-flash в backend/.env; бесплатный
-тариф AI Studio — решение владельца вместо платного Claude API). ИИ только
-ЧИТАЕТ каталог и ПРЕДЛАГАЕТ (тип техники, тариф, цена грузовика); в базу
-пишет `apply` после «Tasdiqlash» админа, с повторной проверкой и записью в
-`admin_actions`. Денег, пользователей и заказов в инструментах нет. Без
-ключа — 503. Сторожит `tests/verify_admin_ai.py`.
+**AI yordamchi (`ai.php`, с 15.12.2026; с 17.12.2026 — Claude)** — `admin_ai_service.py`,
+`/admin-ai/internal/chat|apply`. Модель — **Claude Haiku 5.5** через SDK `anthropic`
+(`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`=claude-haiku-5-5 в backend/.env; решение
+владельца 17.12.2026: дешёвая модель вместо Gemini; `GEMINI_*` больше не читаются).
+ИИ ЧИТАЕТ (каталог, тарифы, машины, залоги, доп. услуги, промокоды/блогеры,
+статистика) и только ПРЕДЛАГАЕТ: тип техники, тариф, цену грузовика, залог по
+типу (`deposit`, «default» — общий), доп. услугу (`service`), блогера,
+промокод, push (`push_campaign_service.create`), SMS (Eskiz, ≤1000 номеров,
+фоновым потоком, итог — `admin_actions` `ai_sms_result`; текст обязан совпасть
+с одобренным шаблоном Eskiz). Выполняет `apply` после «Tasdiqlash» админа, с
+повторной проверкой (`_validate`) и записью в `admin_actions`. Балансов,
+заказов и платежей в инструментах нет. Без ключа — 503. Сторожит
+`tests/verify_admin_ai.py`.
+
+**Promokod и blogerlar (Шерзодбек 17.12.2026)** — `promo_code_service.py`,
+`/promo-codes/check|redeem` (приложение: окно оплаты и экран баланса),
+`/promo-codes/internal/code|blogger`, админка `promocodes.php` (меню «Sovrinli
+o'yin»). Бонус идёт через `balance_service.credit_bonus` (`payment_method='promo'`)
+→ `bonus_balance`: вывести нельзя, тратится на заказ — «haqiqiy pul va bonus»
+разделены. Один человек — один промокод за жизнь (`promo_code_uses.user_id`
+UNIQUE), лимит и срок у кода, аудитория client/driver/all. Блогер получает
+6-значный `access_code`, шлёт его @movexgo_bot (тот же вебхук, что админ-бот:
+не-админ → `_blogger_message`) и видит только свои коды: сколько ввели, сколько
+сделали заказ, сумма заказов. Сторожит `tests/verify_promo_codes.py`.
+
+**Залог по типу техники** — `equipment_catalog.cash_deposit` (NULL — общий
+`cash_deposit_amount`, 0 — без залога), `catalog.php` колонка «Naqd garov»,
+`GET /requests/cash-deposit?equipment_type=`. «Labo ga shart emas, maxsus texnika
+hammasiga depozit shart»: грузы (freight) залога не берут вообще.
+
+**Qo'shimcha xizmatlar** — `equipment_services` (тип, название uz/ru, unit
+fixed|meter|hour|piece|km, цена, `included_qty` — сколько входит в цену:
+ассенизатор, 3 м шланга стандарт, каждый лишний метр 15 000). `catalog.php` и AI.
+Водитель отмечает в D5 («Ish yakunlandi»): `POST /orders/{id}/extras`
+(`order_flow_service.set_extras`, цена — сервер, `(qty − included) × price`),
+пишется в `orders.extra_services/extra_amount`. **Клиент платит это водителю
+в руки** — баланс и эскроу не трогаются (решение 17.12.2026, чтобы не
+вводить новые денежные ветки). `/orders/services` объявлен ДО `/orders/{order_id}`.
+
+**Номер документа** — `driver_documents.doc_number`, оператор вводит в
+`drivers.php` при одобрении (texpasport, prava, pasport). Распознавания с фото
+нет — решение владельца: «poka qo'lda, keyin MyGov».
 
 `requests.php` и `listings.php` в основном показывают: выбрать исполнителя —
 дело клиента, админ не решает за него. Единственное действие в объявлениях —

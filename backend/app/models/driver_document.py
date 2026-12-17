@@ -30,6 +30,8 @@ class DriverDocument(Base):
     #: Prava va texpasport muddati (admin tekshiruvda kiritadi). O'tgan —
     #: haydovchi buyurtma ololmaydi.
     expires_on = Column(Date, nullable=True)
+    #: Hujjat raqami (texpasport, prava) — operator rasmga qarab kiritadi
+    doc_number = Column(String(40), nullable=True)
     reviewed_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

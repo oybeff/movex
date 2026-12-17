@@ -347,7 +347,7 @@ def handle_update(db: Session, update: dict) -> None:
     if chat.get("type") != "private":
         return  # в группе бот только пишет уведомления
     if tg_id not in mapping:
-        _send(chat["id"], f"Bu bot faqat MoveX GO adminlari uchun.\nSizning Telegram ID: <code>{tg_id}</code>")
+        _blogger_message(db, chat["id"], (msg.get("text") or "").strip())
         return
     t = (msg.get("text") or "").strip()
     if t == BTN_STATS or t.startswith("/stat"):
@@ -356,6 +356,57 @@ def handle_update(db: Session, update: dict) -> None:
         show_queue(db, chat["id"])
     else:
         _send(chat["id"], "Assalomu alaykum! Kerakli bo'limni tanlang 👇", KEYBOARD)
+
+
+# ---------------------------------------------------------------- blogerlar
+
+BLOGGER_KB = {"keyboard": [[{"text": "📈 Statistikam"}]], "resize_keyboard": True}
+
+
+def _money(v) -> str:
+    return f"{int(v):,}".replace(",", " ")
+
+
+def blogger_stats_text(db: Session, blogger) -> str:
+    from app.services import promo_code_service
+
+    st = promo_code_service.blogger_stats(db, blogger)
+    lines = [f"<b>📈 {_esc(st['blogger'])} — promokodlar</b>\n"]
+    if not st["codes"]:
+        lines.append("Hali promokod biriktirilmagan.")
+    for c in st["codes"]:
+        off = "" if c["active"] else " (o'chiq)"
+        lines.append(
+            f"<b>{_esc(c['code'])}</b>{off} — bonus {_money(c['bonus'])} so'm\n"
+            f"   👤 Foydalandi: {c['users']}   🛒 Buyurtma qilgan: {c['ordered']}\n"
+            f"   🧾 Buyurtmalar: {c['orders']} ta, {_money(c['revenue'])} so'm")
+    t = st["total"]
+    if len(st["codes"]) > 1:
+        lines.append(f"\n<b>Jami:</b> {t['users']} odam, {t['ordered']} buyurtma qilgan, "
+                     f"{t['orders']} buyurtma ({_money(t['revenue'])} so'm)")
+    return "\n".join(lines)
+
+
+def _blogger_message(db: Session, chat_id: int, t: str) -> None:
+    """Admin bo'lmaganlar: bloger 6 xonali kod bilan ulanadi va o'z statistikasini ko'radi."""
+    from app.models.promo import Blogger
+    from app.services import promo_code_service
+
+    b = db.query(Blogger).filter(Blogger.tg_chat_id == chat_id, Blogger.is_active.is_(True)).first()
+    if b is None:
+        nb = promo_code_service.blogger_by_access_code(db, t)
+        if nb is None:
+            _send(chat_id, "Assalomu alaykum! Bu MoveX GO boti.\n"
+                           "Bloger bo'lsangiz, admin bergan <b>6 xonali kodni</b> yuboring — "
+                           "promokodlaringiz statistikasini shu yerda ko'rasiz.")
+            return
+        db.query(Blogger).filter(Blogger.tg_chat_id == chat_id).update({"tg_chat_id": None})
+        nb.tg_chat_id = chat_id
+        db.commit()
+        _send(chat_id, f"✅ Ulandingiz, {_esc(nb.name)}!", BLOGGER_KB)
+        _send(chat_id, blogger_stats_text(db, nb), BLOGGER_KB)
+        return
+    _send(chat_id, blogger_stats_text(db, b), BLOGGER_KB)
 
 
 def _on_callback(db: Session, admin_id: int, chat_id: int, message_id: int, data: str) -> None:

@@ -137,9 +137,17 @@ CASH_DEPOSIT_KEY = "cash_deposit_amount"
 CASH_DEPOSIT_DEFAULT = Decimal("0")
 
 
-def cash_deposit_amount(db: Session) -> Decimal:
+def cash_deposit_amount(db: Session, equipment_type: Optional[str] = None) -> Decimal:
+    """Garov: tur uchun admin qo'ygan summa (equipment_catalog.cash_deposit,
+    17.12.2026 — «maxsus texnika hammasiga depozit shart»), bo'lmasa umumiy."""
     from app.models.app_settings import AppSettings
 
+    if equipment_type:
+        from app.models.catalog import EquipmentCatalogType
+        per_type = db.query(EquipmentCatalogType.cash_deposit).filter(
+            EquipmentCatalogType.code == equipment_type).scalar()
+        if per_type is not None:
+            return Decimal(str(per_type)) if Decimal(str(per_type)) > 0 else Decimal("0")
     row = db.query(AppSettings).filter(AppSettings.key == CASH_DEPOSIT_KEY).first()
     try:
         value = Decimal(str(row.value)) if row is not None and row.value is not None else CASH_DEPOSIT_DEFAULT
@@ -302,7 +310,7 @@ def create_request(db: Session, client: User, data) -> EquipmentRequest:
     # Наличный заказ: сам заказ клиент оплачивает владельцу в руки, а на
     # балансе замораживается только залог (cash_deposit_amount). Комиссию
     # заморозят у владельца, когда тот возьмёт заказ.
-    deposit = cash_deposit_amount(db) if payment_method == "cash" else Decimal("0")
+    deposit = cash_deposit_amount(db, equipment_type) if payment_method == "cash" else Decimal("0")
     if mode == "quick" and (payment_method == "balance" or deposit > 0):
         # Narx darhol muzlatiladi: ega "olaman" deganda pul allaqachon
         # turgan bo'lishi kerak, aks holda u bekorga yo'lga chiqardi.

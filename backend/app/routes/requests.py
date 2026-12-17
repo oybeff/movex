@@ -195,6 +195,7 @@ def tariff_quotes(
 
 @router.get("/cash-deposit")
 def cash_deposit(
+    equipment_type: Optional[str] = Query(None, max_length=50),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
@@ -202,7 +203,7 @@ def cash_deposit(
     Залог за наличный заказ: столько заморозится на балансе клиента, пока
     заказ не закончится. Приложение показывает его до заказа; 0 — без залога.
     """
-    return {"amount": float(request_service.cash_deposit_amount(db))}
+    return {"amount": float(request_service.cash_deposit_amount(db, equipment_type))}
 
 
 @router.get("/attachments", response_model=List[AttachmentRead])

@@ -10,6 +10,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../core/widgets/map_or_placeholder.dart';
 import '../../taxi/presentation/pages/taxi_chat_page.dart';
+import '../../taxi/data/taxi_service.dart';
 import '../data/driver_api.dart';
 import 'driver_ui.dart';
 import '../../../core/widgets/h_icon.dart';
@@ -49,11 +50,21 @@ class _DriverOrderPageState extends State<DriverOrderPage> {
   bool _rated = false;
   Timer? _poll;
   Timer? _clock;
+  // Qo'shimcha xizmatlar (assenizator: shlanka metri…)
+  List<Map<String, dynamic>> _services = const [];
+  final Map<int, int> _extraQty = {};
+  bool _extrasLoaded = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    final type = widget.equipment?.type;
+    if (type != null) {
+      TaxiService().services(type).then((v) {
+        if (mounted) setState(() => _services = v);
+      }).catchError((_) {});
+    }
     _api.settings().then((v) {
       if (mounted) setState(() => _settings = v);
     });
@@ -599,9 +610,15 @@ class _DriverOrderPageState extends State<DriverOrderPage> {
                   DRow('driver.commission'.tr(), '−${money(o.commission)}'),
                   const Divider(),
                   DRow('driver.total'.tr(), money(o.total), bold: true),
+                  if (o.extraAmount > 0)
+                    DRow('extras.title'.tr(), '+${money(o.extraAmount)}', bold: true),
                 ],
               ),
             ),
+            if (_services.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _extrasCard(o),
+            ],
             const SizedBox(height: 12),
             if (o.cash)
               DCard(
@@ -615,7 +632,7 @@ class _DriverOrderPageState extends State<DriverOrderPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('driver.take_cash'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
-                          Text('driver.take_cash_hint'.tr(args: [money(o.total)]),
+                          Text('driver.take_cash_hint'.tr(args: [money(o.total + o.extraAmount)]),
                               style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
                         ],
                       ),
@@ -639,6 +656,72 @@ class _DriverOrderPageState extends State<DriverOrderPage> {
           ),
         ),
       );
+
+  /// Qo'shimcha xizmatlar: водитель отмечает, что использовал. Цена — сервер,
+  /// клиент платит эту сумму водителю в руки (на балансе не списывается).
+  Widget _extrasCard(DriverOrder o) {
+    if (!_extrasLoaded) {
+      for (final e in o.extras) {
+        _extraQty[(e['id'] as num).toInt()] = (e['qty'] as num).toInt();
+      }
+      _extrasLoaded = true;
+    }
+    String unitName(String u) => 'extras.unit_$u'.tr();
+    return DCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('extras.title'.tr(), style: AppTypography.h3),
+          Text('extras.hint'.tr(), style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
+          const SizedBox(height: 8),
+          for (final s in _services)
+            Builder(builder: (_) {
+              final id = (s['id'] as num).toInt();
+              final q = _extraQty[id] ?? 0;
+              final inc = (s['included_qty'] as num?)?.toInt() ?? 0;
+              final name = (context.locale.languageCode == 'ru' ? s['name_ru'] : s['name_uz']) as String;
+              final sub = '${money((s['price'] as num).toDouble())} / ${unitName(s['unit'] as String)}'
+                  '${inc > 0 ? ' · ${'extras.included'.tr(args: ['$inc'])}' : ''}';
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(sub, style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
+                    ]),
+                  ),
+                  IconButton(
+                    onPressed: q <= 0 || _busy ? null : () => _setExtra(o, id, q - 1),
+                    icon: const HIcon(Icons.remove_circle_outline),
+                  ),
+                  SizedBox(width: 28, child: Text('$q', textAlign: TextAlign.center, style: AppTypography.h3)),
+                  IconButton(
+                    onPressed: _busy ? null : () => _setExtra(o, id, q + 1),
+                    icon: const HIcon(Icons.add_circle_outline),
+                  ),
+                ]),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _setExtra(DriverOrder o, int id, int qty) async {
+    setState(() {
+      _extraQty[id] = qty;
+      _busy = true;
+    });
+    try {
+      final j = await TaxiService().setExtras(o.id, Map.of(_extraQty)..removeWhere((_, v) => v <= 0));
+      if (mounted) setState(() => _o = DriverOrder(j));
+    } catch (e) {
+      if (mounted) showErrorDialog(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   /// D6 · «Ish yakunlandi» + «Mijozni baholang». Прокручивается: на
   /// маленьком экране звёзды и плашки не влезают вместе с суммой.

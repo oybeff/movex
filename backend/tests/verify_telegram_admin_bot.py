@@ -4,7 +4,7 @@
 
 Telegram не вызывается: _api подменён и пишет запросы в список.
 - вебхук без TELEGRAM_ADMINS — 404; с неверным секретом — 403;
-- чужой Telegram ID: бот отвечает «faqat adminlar uchun» и НИЧЕГО не
+- чужой Telegram ID: бот просит 6-значный код блогера (17.12.2026) и НИЧЕГО не
   меняет, кнопка «tasdiqlash» от чужого — «Ruxsat yo'q»;
 - статистика собирается без ошибок;
 - «Hammasini tasdiqlash» одобряет все ждущие документы и пишет
@@ -86,7 +86,7 @@ try:
     calls.clear()
     bot.handle_update(db, {"message": {"chat": {"id": TG_STRANGER, "type": "private"},
                                        "from": {"id": TG_STRANGER}, "text": "/stat"}})
-    check("begonaga 'faqat adminlar' javobi", calls and "faqat" in calls[-1][1]["text"])
+    check("begonaga bloger kodi so'raladi (17.12.2026)", calls and "6 xonali kod" in calls[-1][1]["text"])
     calls.clear()
     bot.handle_update(db, {"callback_query": {"id": "x", "from": {"id": TG_STRANGER},
                                               "message": {"chat": {"id": TG_STRANGER}, "message_id": 1},

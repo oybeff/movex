@@ -36,6 +36,7 @@ import '../../data/card_api.dart';
 import 'taxi_chat_page.dart';
 import 'taxi_profile_page.dart';
 import '../../../materials/presentation/pages/materials_catalog_page.dart';
+import '../../../client_home/presentation/pages/client_balance_page.dart';
 
 /// Главная клиента — заказ техники «как такси» (второй макет, клиентский
 /// файл, «Buyurtma oqimi — qadam-baqadam»):
@@ -218,6 +219,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
     // E1: геолокации нет — центр Ташкента не выдаём за адрес человека,
     // «Qayerdan» остаётся «Manzilni kiriting» (макет), пока он не выберет.
     if (!TaxiGeo.denied) _resolveFromAddress();
+    if (TaxiGeo.isFallback(here) && !TaxiGeo.denied) _awaitFirstFix();
     _askNotificationsOnce();
     _pickDefaultCard();
     // Иконки и названия типов из админки — не ждём, плитки обновятся сами.
@@ -523,7 +525,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
   }
 
   Future<void> _openPayment({bool cardsOnly = false}) async {
-    final m = await showPaymentSheet(context, selected: _payment, cardsOnly: cardsOnly);
+    final m = await showPaymentSheet(context, selected: _payment, cardsOnly: cardsOnly, equipmentType: _type);
     if (m == null || !mounted) return;
     BankCard? card;
     if (m.startsWith('card:')) {
@@ -611,6 +613,21 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
             _payment = 'cash';
             _card = null;
           });
+        }
+        return;
+      }
+      // Go wallet: на балансе не хватает — предложить пополнить (или promokod),
+      // а не короткий тост («Go walletda to'lash ishlamayapti», 17.12.2026)
+      if (apiStatus(e) == 400 && _payMethod == 'balance' && mounted &&
+          getErrorMessage(e).toLowerCase().contains(RegExp(r'yetarli|недостаточно|не хватает|balans'))) {
+        setState(() => _busy = false);
+        final topUp = await showInsufficientFunds(context,
+            cardLabel: 'taxi.pay_balance'.tr(), amount: _quote?.total ?? 0, primaryLabel: 'taxi.topup_balance'.tr());
+        if (!mounted || topUp == null) return;
+        if (topUp) {
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ClientBalancePage()));
+        } else {
+          setState(() => _payment = 'cash');
         }
         return;
       }
@@ -1400,6 +1417,18 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
         ],
       ),
     );
+  }
+
+  /// GPS ещё не дал точку — ждём первую и ставим булавку, если человек
+  /// сам её не двигал (точка всё ещё заглушка).
+  Future<void> _awaitFirstFix() async {
+    final fix = await TaxiGeo.waitFix();
+    if (fix == null || !mounted || _step != _Step.route) return;
+    if (!TaxiGeo.isFallback(_from)) return;
+    setState(() => _from = fix);
+    _moveMap(fix);
+    _fleet.show(fix.point);
+    _resolveFromAddress();
   }
 
   Future<void> _locateMe() async {
@@ -2806,6 +2835,16 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
                 row('taxi.to_pay'.tr(),
                     "${formatSum((o['total_amount'] as num?) ?? 0)} ${'common.currency'.tr()}",
                     bold: true),
+                // Qo'shimcha xizmatlar — водитель отметил, платятся ему в руки
+                for (final e in ((o['extra_services'] as List?) ?? const []).cast<Map>())
+                  row(
+                    "${(context.locale.languageCode == 'ru' ? e['name_ru'] : e['name_uz'])} × ${e['qty']}",
+                    "${formatSum((e['amount'] as num?) ?? 0)} ${'common.currency'.tr()}",
+                  ),
+                if (((o['extra_amount'] as num?) ?? 0) > 0)
+                  row('extras.to_driver'.tr(),
+                      "${formatSum((o['extra_amount'] as num?) ?? 0)} ${'common.currency'.tr()}",
+                      bold: true),
               ],
             ),
           ),

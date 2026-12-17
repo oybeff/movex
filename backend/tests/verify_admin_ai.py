@@ -53,6 +53,9 @@ def q(sql, **kw):
 
 
 def cleanup():
+    q("DELETE FROM promo_codes WHERE code = 'AITEST77'")
+    q("DELETE FROM bloggers WHERE name = 'AI Test Bloger'")
+    q("DELETE FROM equipment_services WHERE equipment_type = :c", c=CODE)
     q("DELETE FROM tariffs WHERE equipment_type = :c", c=CODE)
     q("DELETE FROM equipment_catalog WHERE code = :c", c=CODE)
     q("DELETE FROM admin_actions WHERE action LIKE 'ai_%' AND payload::text LIKE :p", p=f"%{CODE}%")
@@ -71,7 +74,7 @@ check("apply kalitsiz 401/403/404", r.status_code in (401, 403, 404), r.status_c
 print("2. Chat")
 r = requests.post(f"{API}/admin-ai/internal/chat", headers=SECRET,
                   json={"admin_id": admin_id, "history": [{"role": "user", "text": "salom"}]})
-if settings.GEMINI_API_KEY:
+if settings.ANTHROPIC_API_KEY:
     check("kalit bor — chat javob berdi", r.status_code == 200 and "reply" in r.json(), r.text[:200])
 else:
     check("kalit yo'q — 503", r.status_code == 503, r.status_code)
@@ -123,6 +126,37 @@ r = requests.post(f"{API}/admin-ai/internal/apply", headers=SECRET, json={"admin
     {"kind": "tariff", "data": {"equipment_type": CODE, "tier": "fast", "price": None, "min_hours": None}}]})
 check("price null — tarif o'chdi", r.status_code == 200 and not q(
     "SELECT 1 FROM tariffs WHERE equipment_type = :c AND tier = 'fast'", c=CODE))
+
+print("6. Garov, xizmat, bloger, promokod (17.12.2026)")
+r = requests.post(f"{API}/admin-ai/internal/apply", headers=SECRET, json={"admin_id": admin_id, "proposals": [
+    {"kind": "deposit", "data": {"equipment_types": [CODE], "amount": 120000}},
+    {"kind": "service", "data": {"id": None, "equipment_type": CODE, "name_uz": "Shlanka", "name_ru": "Шланг",
+                                 "unit": "meter", "price": 15000, "included_qty": 3, "is_enabled": True}},
+    {"kind": "blogger", "data": {"name": "AI Test Bloger", "phone": None, "telegram": "@aitest"}},
+    {"kind": "promo_code", "data": {"code": "aitest77", "bonus_amount": 50000, "audience": "client",
+                                    "blogger_name": "AI Test Bloger", "max_uses": 10, "expires_at": None}},
+]})
+check("apply 200", r.status_code == 200, r.text[:300])
+check("bot kodi qaytdi", r.status_code == 200 and any("bot kodi" in x for x in r.json().get("applied", [])))
+check("tur garovi 120 000", int(q("SELECT cash_deposit FROM equipment_catalog WHERE code = :c", c=CODE)[0][0]) == 120000)
+sv = q("SELECT unit, price, included_qty FROM equipment_services WHERE equipment_type = :c", c=CODE)
+check("xizmat: metr, 15 000, 3 kirgan", sv and sv[0][0] == "meter" and int(sv[0][1]) == 15000 and sv[0][2] == 3)
+pc = q("SELECT p.bonus_amount, p.max_uses, b.name, length(b.access_code) FROM promo_codes p JOIN bloggers b ON b.id = p.blogger_id WHERE p.code = 'AITEST77'")
+check("promokod blogerga bog'landi", pc and int(pc[0][0]) == 50000 and pc[0][1] == 10 and pc[0][2] == "AI Test Bloger" and pc[0][3] == 6)
+r = requests.post(f"{API}/admin-ai/internal/apply", headers=SECRET, json={"admin_id": admin_id, "proposals": [
+    {"kind": "promo_code", "data": {"code": "AITEST77", "bonus_amount": 50000, "audience": "client",
+                                    "blogger_name": None, "max_uses": None, "expires_at": None}}]})
+check("takror kod — 400", r.status_code == 400, r.status_code)
+r = requests.post(f"{API}/admin-ai/internal/apply", headers=SECRET, json={"admin_id": admin_id, "proposals": [
+    {"kind": "deposit", "data": {"equipment_types": ["no_such_type"], "amount": 1}}]})
+check("yo'q tur garovi — 400", r.status_code == 400, r.status_code)
+r = requests.post(f"{API}/admin-ai/internal/apply", headers=SECRET, json={"admin_id": admin_id, "proposals": [
+    {"kind": "push", "data": {"title_uz": "", "body_uz": "x", "title_ru": None, "body_ru": None, "role": "all",
+                              "active_days": None, "send_at": "now"}}]})
+check("bo'sh push sarlavha — 400", r.status_code == 400, r.status_code)
+r = requests.post(f"{API}/admin-ai/internal/apply", headers=SECRET, json={"admin_id": admin_id, "proposals": [
+    {"kind": "sms", "data": {"text": "x", "role": "client", "active_days": None, "limit": 5000}}]})
+check("SMS limit 1000 dan ko'p — 400", r.status_code == 400, r.status_code)
 
 q("UPDATE delivery_vehicles SET price_per_km = :p, base_fee = :b WHERE code = :c", p=veh[1], b=veh[2], c=veh[0])
 q("DELETE FROM admin_actions WHERE action LIKE 'ai_%' AND admin_id = :a AND created_at > now() - interval '5 minutes'", a=admin_id)

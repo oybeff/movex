@@ -37,6 +37,7 @@ $navSections = [
     "Sovrinli o'yin" => [
         ['promo_client', 'promo.php?aud=client', 'gift', 'Mijozlar aksiyasi', null, '', 'promo'],
         ['promo_driver', 'promo.php?aud=driver', 'trophy', 'Haydovchilar aksiyasi', null, '', 'promo'],
+        ['promocodes', 'promocodes.php', 'ticket-percent', 'Promokod va blogerlar', null, '', 'promo'],
     ],
     'Moliya' => [
         ['balance', 'balance.php', 'credit-card', "To'lovlar", null, '', 'finance'],

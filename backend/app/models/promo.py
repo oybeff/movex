@@ -2,7 +2,7 @@
 
 Схема и почему так — миграция b8d2f4a6c071, логика — promo_service.py.
 """
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.sql import func
 
@@ -108,3 +108,45 @@ class PromoWinner(Base):
     winner_phone = Column(String(20), nullable=False)
     delivered_at = Column(DateTime(timezone=True), nullable=True)
     delivered_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class Blogger(Base):
+    """Bloger: promokodlari va Telegram-botdagi statistikasi (17.12.2026)."""
+    __tablename__ = "bloggers"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), nullable=False)
+    phone = Column(String(20), nullable=True)
+    telegram = Column(String(64), nullable=True)
+    access_code = Column(String(6), nullable=False, unique=True)
+    tg_chat_id = Column(BigInteger, nullable=True, unique=True)
+    note = Column(Text, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class PromoCode(Base):
+    __tablename__ = "promo_codes"
+
+    id = Column(Integer, primary_key=True)
+    code = Column(String(20), nullable=False, unique=True)
+    bonus_amount = Column(Numeric(12, 2), nullable=False)
+    audience = Column(String(10), nullable=False, default="client")
+    blogger_id = Column(Integer, ForeignKey("bloggers.id", ondelete="SET NULL"), nullable=True)
+    max_uses = Column(Integer, nullable=True)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    note = Column(Text, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class PromoCodeUse(Base):
+    __tablename__ = "promo_code_uses"
+
+    id = Column(Integer, primary_key=True)
+    code_id = Column(Integer, ForeignKey("promo_codes.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    amount = Column(Numeric(12, 2), nullable=False)
+    transaction_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

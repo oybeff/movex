@@ -57,6 +57,7 @@ const KIND_NAMES = [
 const REQUIRED_KINDS = ['id_front', 'id_back', 'license_front', 'license_back', 'tech_front', 'tech_back',
                         'car_front', 'car_back', 'car_left', 'car_right'];
 const EXPIRY_KINDS = ['license_front', 'tech_front', 'driver_license', 'tech_passport'];
+const NUMBER_KINDS = ['id_front', 'passport', 'license_front', 'driver_license', 'tech_front', 'tech_passport', 'insurance'];
 const REJECT_REASONS = [
     'blurry' => "Rasm xira — o'qib bo'lmaydi",
     'cropped' => "Hujjat to'liq ko'rinmaydi (cheti kesilgan)",
@@ -111,6 +112,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $userId) {
                 'expires_on' => $approve && $exp !== '' ? $exp : null,
                 'admin_id' => $adminId,
             ]);
+            // Hujjat raqami — operator rasmga qarab kiritadi (Sherzodbek 17.12.2026)
+            $docNum = mb_strtoupper(trim((string) ($_POST['doc_number'] ?? '')));
+            if ($res['ok'] && $approve && $docNum !== '' && mb_strlen($docNum) <= 40) {
+                $db->prepare('UPDATE driver_documents SET doc_number = ? WHERE id = ?')->execute([$docNum, $docId]);
+            }
             $_SESSION['doc_flash'] = $res['ok']
                 ? ['success', $approve ? 'Hujjat tasdiqlandi' : 'Hujjat rad etildi — haydovchiga sabab bilan xabar ketdi']
                 : ['error', 'Xato: ' . $res['error']];
@@ -227,7 +233,8 @@ if ($userId) {
                 <a class="<?= $cls ?> <?= $active ? 'active' : '' ?>" href="<?= $d ? 'drivers.php?user=' . $userId . '&doc=' . (int) $d['id'] : '#' ?>">
                     <span class="dot"></span><span><?= htmlspecialchars(KIND_NAMES[$k] ?? $k) ?>
                     <small><?= !$d ? 'yuklanmagan' : (['pending' => 'tekshiruvda', 'approved' => 'tasdiqlangan', 'rejected' => 'rad etilgan'][$d['status']] ?? $d['status'])
-                        . ($d && $d['expires_on'] ? ' · ' . date('d.m.Y', strtotime($d['expires_on'])) . ' gacha' : '') ?></small></span>
+                        . ($d && $d['expires_on'] ? ' · ' . date('d.m.Y', strtotime($d['expires_on'])) . ' gacha' : '')
+                        . ($d && !empty($d['doc_number']) ? ' · №' . htmlspecialchars($d['doc_number']) : '') ?></small></span>
                 </a>
             <?php endforeach; ?>
         </div>
@@ -276,6 +283,12 @@ if ($userId) {
                     <input type="hidden" name="doc_id" value="<?= (int) $current['id'] ?>">
                     <input type="hidden" name="next_doc" value="<?= $nextPending ?>">
                     <input type="hidden" name="action" value="approve">
+                    <?php if (in_array($current['kind'], NUMBER_KINDS, true)): ?>
+                        <div class="form-group"><label for="docnum">Hujjat raqami (rasmdan)</label>
+                            <input type="text" id="docnum" name="doc_number" maxlength="40" placeholder="AA 1234567"
+                                   value="<?= htmlspecialchars((string) ($current['doc_number'] ?? '')) ?>" style="text-transform:uppercase">
+                            <div class="form-hint">Texpasport, prava yoki pasport raqami — rasmga qarab kiriting.</div></div>
+                    <?php endif; ?>
                     <?php if (in_array($current['kind'], EXPIRY_KINDS, true)): ?>
                         <div class="form-group"><label for="exp">Amal qilish muddati (hujjatdagi sana)</label>
                             <input type="date" id="exp" name="expires_on" required min="<?= date('Y-m-d') ?>" value="<?= htmlspecialchars((string) $current['expires_on']) ?>">

@@ -689,3 +689,56 @@ def switch_to_cash(db: Session, order_id: int, user: User) -> Order:
     order.payment_method = "cash"
     db.commit()
     return order_service.update_order(db, order.id, OrderUpdate(status="completed"), user.id)
+
+
+# ------------------------------------------------ qo'shimcha xizmatlar (17.12.2026)
+
+def services_for(db: Session, equipment_type: str) -> list:
+    """Shu texnika turining yoqilgan qo'shimcha xizmatlari (ilova uchun)."""
+    from app.models.catalog import EquipmentService
+
+    rows = (db.query(EquipmentService)
+            .filter(EquipmentService.equipment_type == equipment_type, EquipmentService.is_enabled.is_(True))
+            .order_by(EquipmentService.sort_order, EquipmentService.id).all())
+    return [{"id": r.id, "name_uz": r.name_uz, "name_ru": r.name_ru, "unit": r.unit,
+             "price": float(r.price), "included_qty": r.included_qty} for r in rows]
+
+
+def set_extras(db: Session, order_id: int, user: User, items: list) -> Order:
+    """Haydovchi ishlatilgan qo'shimcha xizmatlarni kiritadi (qayta yuborsa — almashtiradi).
+    Narx serverda: (miqdor − narxga kirgan) × narx; fixed — miqdor × narx. Mijoz bu summani
+    haydovchiga QO'LDA to'laydi — balans va eskrouga tegmaydi."""
+    from decimal import Decimal
+
+    from app.models.catalog import EquipmentService
+    from app.models.equipment import Equipment
+
+    order = _lock_order(db, order_id)
+    _owner_only(db, order, user)
+    if order.status != "confirmed":
+        raise HTTPException(409, "Buyurtma faol emas")
+    eq = db.get(Equipment, order.equipment_id)
+    allowed = {s["id"]: s for s in services_for(db, eq.type if eq else "")}
+    out, total = [], Decimal("0")
+    seen = set()
+    for it in items or []:
+        sid, qty = int(it.get("service_id") or 0), int(it.get("qty") or 0)
+        if qty <= 0 or sid in seen:
+            continue
+        if sid not in allowed:
+            raise HTTPException(400, "Bu xizmat bu texnikaga tegishli emas")
+        if qty > 1000:
+            raise HTTPException(400, "Miqdor juda katta")
+        seen.add(sid)
+        s = allowed[sid]
+        paid = qty if s["unit"] == "fixed" else max(qty - int(s["included_qty"]), 0)
+        amount = Decimal(str(s["price"])) * paid
+        total += amount
+        out.append({"id": sid, "name_uz": s["name_uz"], "name_ru": s["name_ru"], "unit": s["unit"],
+                    "qty": qty, "paid_qty": paid, "price": s["price"], "amount": float(amount)})
+    order.extra_services = out or None
+    order.extra_amount = total
+    db.commit()
+    db.refresh(order)
+    # Alohida xabarnoma yo'q (yangi tur = CHECK migratsiyasi): mijoz ekrani buyurtmani 5 s da so'raydi
+    return order

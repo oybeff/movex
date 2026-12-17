@@ -194,6 +194,10 @@ class DriverOrder {
   /// E1/E7: сколько клиент заплатил владельцу за отмену. 0 — не было.
   double get compensation => _num(j['compensation']);
 
+  /// Qo'shimcha xizmatlar (17.12.2026): клиент платит их водителю в руки.
+  double get extraAmount => _num(j['extra_amount']);
+  List<Map<String, dynamic>> get extras => ((j['extra_services'] as List?) ?? const []).cast<Map<String, dynamic>>();
+
   /// Живой заказ — его водитель видит на главной.
   bool get active => status == 'confirmed';
 

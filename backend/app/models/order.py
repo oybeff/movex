@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Numeric, String, Date, DateTime, ForeignKey, Text, Time
+from sqlalchemy import JSON, Column, Integer, Numeric, String, Date, DateTime, ForeignKey, Text, Time
 from sqlalchemy.sql import func
 from sqlalchemy import CheckConstraint
 from app.db.base import Base
@@ -34,6 +34,9 @@ class Order(Base):
     owner_frozen = Column(Numeric(10,2), nullable=False, default=0, server_default='0')
     tariff = Column(String(10), nullable=True)
     hours = Column(Integer, nullable=True)
+    #: Qo'shimcha xizmatlar (17.12.2026) — haydovchi kiritadi, mijoz haydovchiga qo'lda to'laydi
+    extra_services = Column(JSON, nullable=True)
+    extra_amount = Column(Numeric(12, 2), nullable=False, default=0, server_default='0')
     # Ход тарифного заказа: владелец «Ketdik» → «Boshlash» → «Yakunlash»,
     # затем клиент подтверждает (status='completed').
     departed_at = Column(DateTime(timezone=True), nullable=True)
