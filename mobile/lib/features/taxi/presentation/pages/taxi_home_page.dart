@@ -622,7 +622,10 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
           getErrorMessage(e).toLowerCase().contains(RegExp(r'yetarli|недостаточно|не хватает|balans'))) {
         setState(() => _busy = false);
         final topUp = await showInsufficientFunds(context,
-            cardLabel: 'taxi.pay_balance'.tr(), amount: _quote?.total ?? 0, primaryLabel: 'taxi.topup_balance'.tr());
+            cardLabel: 'taxi.pay_balance'.tr(),
+            amount: _quote?.total ?? 0,
+            primaryLabel: 'taxi.topup_balance'.tr(),
+            body: 'taxi.wallet_low_body'.tr(args: [formatSum(_quote?.total ?? 0)]));
         if (!mounted || topUp == null) return;
         if (topUp) {
           await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ClientBalancePage()));

@@ -14,6 +14,7 @@ require_once 'config.php';
 requireAdmin();
 requirePagePerm('promo');
 requireCsrfToken();
+$db = getDbConnection();
 
 $pageTitle = 'Promokod va blogerlar';
 $currentPage = 'promocodes';

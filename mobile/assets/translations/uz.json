@@ -1446,7 +1446,8 @@
     "popular": "Ko‘p so‘raladi",
     "sheet_show": "Panelni ochish",
     "package_fixed": "Paket — soatlar qat'iy",
-    "topup_balance": "Balansni to'ldirish"
+    "topup_balance": "Balansni to'ldirish",
+    "wallet_low_body": "Buyurtma uchun Go wallet balansida {} so'm bo'lishi kerak. Balansni to'ldiring yoki promokod kiriting — yoki naqd to'lang."
   },
   "owner_flow": {
     "done": "Bajarildi",

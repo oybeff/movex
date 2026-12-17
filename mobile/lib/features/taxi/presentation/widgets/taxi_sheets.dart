@@ -743,7 +743,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
 /// T5 · Mablag' yetarli emas (холд при заказе не прошёл). true — выбрать
 /// другую карту, false — платить наличными.
 Future<bool?> showInsufficientFunds(BuildContext context,
-        {required String cardLabel, required num amount, String? primaryLabel}) =>
+        {required String cardLabel, required num amount, String? primaryLabel, String? body}) =>
     showModalBottomSheet<bool>(
       context: context,
       backgroundColor: AppPalette.surface,
@@ -778,7 +778,7 @@ Future<bool?> showInsufficientFunds(BuildContext context,
                 ],
               ),
               const SizedBox(height: 12),
-              Text('taxi.funds_body'.tr(args: [formatSum(amount)]), style: AppTypography.subtitle),
+              Text(body ?? 'taxi.funds_body'.tr(args: [formatSum(amount)]), style: AppTypography.subtitle),
               const SizedBox(height: 16),
               ElevatedButton(
                   onPressed: () => Navigator.of(ctx).pop(true), child: Text(primaryLabel ?? 'taxi.other_card'.tr())),

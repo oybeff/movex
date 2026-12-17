@@ -131,7 +131,10 @@ def validate_code(d: Dict[str, Any], db: Session, existing_id: Optional[int] = N
         except ValueError:
             raise ValueError("Muddat sanasi noto'g'ri (YYYY-MM-DD)")
         if exp.tzinfo is None:
-            exp = exp.replace(hour=23, minute=59, second=59, tzinfo=timezone.utc) if exp.hour == 0 else exp.replace(tzinfo=timezone.utc)
+            # Sana — Toshkent kuni oxirigacha (UTC da yozilsa, panelda ertangi sana ko'rinardi)
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo("Asia/Tashkent")
+            exp = exp.replace(hour=23, minute=59, second=59, tzinfo=tz) if exp.hour == 0 and exp.minute == 0 else exp.replace(tzinfo=tz)
     bid = d.get("blogger_id")
     bid = int(bid) if bid not in (None, "", 0, "0") else None
     if bid is not None and db.get(Blogger, bid) is None:

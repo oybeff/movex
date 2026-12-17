@@ -68,7 +68,9 @@ Qoidalar:
   buni adminga eslat; SMS pullik, shuning uchun auditoriyani aniq so'ra.
 - Taklif qilingan amallar admin «Tasdiqlash»ni bosmaguncha bajarilMAYDI. Javob oxirida nima taklif qilganingni
   bir-ikki qatorda ayt va tasdiqlashni so'ra.
-- Foydalanuvchi balansi, buyurtmalar, to'lovlar, bloklash — sening ishing emas; bunday so'rovga buni ochiq ayt."""
+- Foydalanuvchi balansi, buyurtmalar, to'lovlar, bloklash — sening ishing emas; bunday so'rovga buni ochiq ayt.
+- Javobni ODDIY MATNDA yoz: markdown (**, #, jadval) ishlatma — admin panel uni ko'rsatmaydi.
+- O'zgarmaydigan maydonga JSON null ber (\"null\" matnini emas). Texnik tafsilotlar (null, kodlar) haqida adminga gapirma."""
 
 
 def _nullable(t: str) -> Dict[str, Any]:
@@ -379,6 +381,8 @@ def _validate(db: Session, kind: str, a: Dict[str, Any], ctx: Optional[Dict[str,
         out: Dict[str, Any] = {"code": code}
         for f, lim in (("name_uz", 100), ("name_ru", 100), ("subtitle_uz", 150), ("subtitle_ru", 150)):
             v = a.get(f)
+            if isinstance(v, str) and v.strip().lower() in ("null", "none"):
+                v = None
             if v is not None:
                 v = str(v).strip()
                 if len(v) > lim:
@@ -810,7 +814,9 @@ def apply(db: Session, admin_id: int, proposals: List[Dict[str, Any]]) -> Dict[s
                 b = db.query(Blogger).filter(Blogger.name.ilike(d["blogger_name"])).first()
                 bid = b.id if b else None
             from datetime import datetime, timezone
-            exp = (datetime.fromisoformat(d["expires_at"]).replace(hour=23, minute=59, tzinfo=timezone.utc)
+            from zoneinfo import ZoneInfo
+            exp = (datetime.fromisoformat(d["expires_at"]).replace(hour=23, minute=59, second=59,
+                                                                    tzinfo=ZoneInfo("Asia/Tashkent"))
                    if d.get("expires_at") else None)
             db.add(PromoCode(code=d["code"], bonus_amount=Decimal(d["bonus_amount"]), audience=d["audience"],
                              max_uses=d.get("max_uses"), expires_at=exp, blogger_id=bid, created_by=admin_id or None))
