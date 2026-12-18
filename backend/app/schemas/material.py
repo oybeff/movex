@@ -125,6 +125,9 @@ class MaterialQuoteRead(BaseModel):
     #: Ulush bu summaga KIRMAYDI — uni sotuvchi to'laydi.
     total: Decimal
 
+    #: Текст, почему заказать нельзя (нет точки склада или цены доставки)
+    delivery_problem: Optional[str] = None
+
 
 class MaterialOrderCreate(BaseModel):
     product_id: int
@@ -178,6 +181,7 @@ class MaterialOrderRead(BaseModel):
     accepted_at: Optional[datetime] = None
     picked_up_at: Optional[datetime] = None
     arrived_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
     #: Qo'lda to'ldiriladi
     product_title: Optional[str] = None
@@ -195,6 +199,9 @@ class MaterialOrderRead(BaseModel):
     pickup_address: Optional[str] = None
     pickup_latitude: Optional[Decimal] = None
     pickup_longitude: Optional[Decimal] = None
+    #: Живая точка водителя, пока он едет (карта клиента)
+    driver_latitude: Optional[float] = None
+    driver_longitude: Optional[float] = None
 
     class Config:
         from_attributes = True

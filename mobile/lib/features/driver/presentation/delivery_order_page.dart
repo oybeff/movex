@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/widgets/h_icon.dart';
 import '../../support/presentation/support_pages.dart';
 import 'package:dio/dio.dart';
@@ -31,6 +33,24 @@ class _DeliveryOrderPageState extends State<DeliveryOrderPage> {
   final _api = DeliveryApi();
   late DeliveryOrder o = widget.order;
   bool _busy = false;
+
+  /// Клиент завершил или отменил — экран узнаёт сам, без «Yangilash».
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(const Duration(seconds: 5), (t) {
+      if (_busy) return;
+      o.active ? _reload() : t.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
 
   Future<void> _reload() async {
     try {

@@ -29,6 +29,7 @@ from decimal import ROUND_CEILING, Decimal
 from typing import List, Optional
 
 from fastapi import HTTPException
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.account_state import assert_not_frozen
@@ -159,7 +160,8 @@ def _free_drivers(db: Session, v: DeliveryVehicleRow, body: Optional[str],
     q = db.query(DeliveryDriverProfile).filter(
         DeliveryDriverProfile.vehicle_code == v.code, DeliveryDriverProfile.is_online.is_(True))
     if body:
-        q = q.filter(DeliveryDriverProfile.body_type == body)
+        # Как в _matches: водитель без указанного кузова заказ тоже получит
+        q = q.filter(or_(DeliveryDriverProfile.body_type == body, DeliveryDriverProfile.body_type.is_(None)))
     count, nearest = 0, None
     for p in q.all():
         if p.latitude is None or p.longitude is None:
@@ -246,7 +248,10 @@ def create(db: Session, client: User, data) -> FreightOrder:
     body = data.body_type
     bodies = v.body_list
     if len(bodies) > 1:
-        if body not in bodies:
+        # «Farqi yo'q» (18.12.2026): заказ уходит водителям с любым кузовом
+        if body == "any":
+            body = None
+        elif body not in bodies:
             raise HTTPException(400, "Kuzov turini tanlang")
     else:
         body = bodies[0] if bodies else None
@@ -303,7 +308,10 @@ def create(db: Session, client: User, data) -> FreightOrder:
 def _matches(order: FreightOrder, p: DeliveryDriverProfile, radius: Decimal) -> Optional[Decimal]:
     if order.vehicle_code != p.vehicle_code or order.client_id == p.user_id:
         return None
-    if order.body_type and p.body_type != order.body_type:
+    # Кузов в профиле не указан — заказ показываем: нужный кузов написан в
+    # карточке, водитель решит сам. Раньше такой водитель молча не получал
+    # НИЧЕГО (18.12.2026: Labo без кузова, 4 заказа подряд впустую).
+    if order.body_type and p.body_type and p.body_type != order.body_type:
         return None
     if p.latitude is None or p.longitude is None:
         return Decimal("0")
@@ -584,6 +592,8 @@ def read(db: Session, o: FreightOrder, viewer: User) -> dict:
         out["driver_plate"] = p.plate if p else None
         out["client_name"] = c.full_name if c else None
         out["client_phone"] = c.phone if c else None
+        if o.status in ("accepted", "loaded", "arrived"):
+            out["driver_latitude"], out["driver_longitude"] = delivery_service.live_point(db, o.driver_id)
     return out
 
 

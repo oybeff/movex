@@ -420,7 +420,15 @@ class TariffCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.fast = false,
+    this.photo,
+    this.priceText,
   });
+
+  /// Своё фото (грузовик, товар); null — фото типа техники.
+  final Widget Function(Color background)? photo;
+
+  /// Вместо суммы: «Narx yo'q».
+  final String? priceText;
 
   final String type;
   final String name;
@@ -465,12 +473,13 @@ class TariffCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
-                    child: EquipmentPhoto(
-                      type,
-                      width: 110,
-                      height: 54,
-                      background: selected ? AppPalette.surface : AppPalette.page,
-                    ),
+                    child: photo?.call(selected ? AppPalette.surface : AppPalette.page) ??
+                        EquipmentPhoto(
+                          type,
+                          width: 110,
+                          height: 54,
+                          background: selected ? AppPalette.surface : AppPalette.page,
+                        ),
                   ),
                   const SizedBox(height: 6),
                   Row(
@@ -500,7 +509,7 @@ class TariffCard extends StatelessWidget {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        formatSum(price),
+                        priceText ?? formatSum(price),
                         style: const TextStyle(
                           fontFamily: AppTypography.fontFamily,
                           fontSize: 15,
@@ -510,7 +519,7 @@ class TariffCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 3),
-                      Text(
+                      if (priceText == null) Text(
                         'common.currency'.tr(),
                         style: TextStyle(
                           fontFamily: AppTypography.fontFamily,
@@ -555,9 +564,13 @@ class OptionPill extends StatelessWidget {
     required this.icon,
     required this.text,
     required this.onTap,
+    this.leading,
   });
 
   final String icon;
+
+  /// Вместо [icon], если нужной svg нет.
+  final Widget? leading;
   final String text;
   final VoidCallback onTap;
 
@@ -575,7 +588,7 @@ class OptionPill extends StatelessWidget {
             padding: const EdgeInsets.only(left: 12, right: 8),
             child: Row(
               children: [
-                TaxiIcon(icon, size: 20),
+                leading ?? TaxiIcon(icon, size: 20),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(

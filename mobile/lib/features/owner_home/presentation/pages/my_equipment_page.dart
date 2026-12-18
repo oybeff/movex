@@ -9,7 +9,7 @@ import '../../../../core/constants/equipment_types.dart';
 import '../../../../core/utils/number_formatter.dart';
 import '../../../../core/widgets/equipment_type_icon.dart';
 import '../../../../core/widgets/bottom_nav_space.dart';
-import '../../../driver/presentation/driver_equipment_step.dart';
+import '../../../driver/presentation/add_machine_page.dart';
 import '../../../driver/presentation/driver_ui.dart';
 import '../../../driver/presentation/delivery_setup_page.dart';
 import '../../../driver/data/delivery_api.dart';
@@ -254,95 +254,10 @@ class _MyEquipmentPageState extends State<MyEquipmentPage> {
   }
 
   Future<void> _showAddEquipmentModal() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => DSheet(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('equipment.add'.tr(), style: AppTypography.h2),
-            const SizedBox(height: 4),
-            Text(
-              'Qanday usulda texnika qoʻshmoqchisiz?',
-              style: const TextStyle(fontSize: 14, color: AppPalette.textSecondary),
-            ),
-            const SizedBox(height: 16),
-            InkWell(
-              onTap: () => Navigator.of(ctx).pop('quick'),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: DChip.blueBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    const HIcon(Icons.flash_on_rounded, color: AppPalette.brand, size: 24),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text('Tezkor qoʻshish (1 daqiqa)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppPalette.brand)),
-                          SizedBox(height: 2),
-                          Text('Model, davlat raqami va narx — buyurtmalar qabul qilish uchun kifoya', style: TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
-                        ],
-                      ),
-                    ),
-                    const HIcon(Icons.chevron_right_rounded, color: AppPalette.brand),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            InkWell(
-              onTap: () => Navigator.of(ctx).pop('full'),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppPalette.page,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    const HIcon(Icons.description_outlined, color: AppPalette.textPrimary, size: 24),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text('Batafsil maʼlumotlar bilan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppPalette.textPrimary)),
-                          SizedBox(height: 2),
-                          Text('Rasmlar, oʻlchamlar, tavsif va xaritadagi aniq manzil', style: TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
-                        ],
-                      ),
-                    ),
-                    const HIcon(Icons.chevron_right_rounded, color: AppPalette.textSecondary),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            DSecondary('common.cancel'.tr(), onPressed: () => Navigator.of(ctx).pop()),
-          ],
-        ),
-      ),
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AddMachinePage()),
     );
-
-    if (choice == 'quick') {
-      if (!mounted) return;
-      final added = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (_) => const DriverEquipmentStep()),
-      );
-      if (added == true) _fetchEquipment();
-    } else if (choice == 'full') {
-      if (!mounted) return;
-      final added = await context.push<bool>('/add-equipment');
-      if (added == true) _fetchEquipment();
-    }
+    if (added == true) _fetchEquipment();
   }
 
   @override

@@ -172,6 +172,33 @@ try:
     set_money(d2_id, 0)
     set_money(seller_id, 0)
 
+    # Склад не указан — понятный отказ, а не доставка за 0 сум
+    r = requests.post(f"{API}/materials/products", headers=seller, json={
+        "material_type": "brick", "title": "Omborsiz g'isht", "price_per_unit": 1000, "min_quantity": 100})
+    pid0 = r.json()["id"]
+    requests.post(f"{API}/materials/products/{pid0}/moderate", headers=admin, json={"approve": True})
+    body0 = {"product_id": pid0, "quantity": 500, "delivery_latitude": 41.35, "delivery_longitude": 69.30}
+    r = requests.post(f"{API}/materials/quote", headers=buyer, json=body0)
+    check("без склада — расчёт объясняет причину", "ombor" in (r.json().get("delivery_problem") or ""), r.text[:200])
+    r = requests.post(f"{API}/materials/orders", headers=buyer, json=body0)
+    check("без склада — заказ не создаётся", r.status_code == 400, f"{r.status_code} {r.text[:120]}")
+    r = requests.put(f"{API}/materials/products/{pid0}", headers=seller,
+                     json={"address": "Sergeli", "latitude": 41.30, "longitude": 69.25})
+    check("склад добавлен — товар остаётся в продаже", r.status_code == 200 and r.json()["status"] == "approved", r.text[:150])
+    prices = sql("SELECT code, price_per_km FROM delivery_vehicles")
+    try:
+        sql("UPDATE delivery_vehicles SET price_per_km=NULL WHERE code<>'labo'")
+        sql("UPDATE delivery_vehicles SET price_per_km=2000 WHERE code='labo'")
+        q0 = requests.post(f"{API}/materials/quote", headers=buyer, json={**body0, "quantity": 400}).json()
+        check("цена только у Labo — везёт Labo, в несколько рейсов, не бесплатно",
+              q0["vehicle_code"] == "labo" and q0["trips"] >= 2 and D(q0["delivery_fee"]) > 0, str(q0)[:200])
+        sql("UPDATE delivery_vehicles SET price_per_km=NULL")
+        r = requests.post(f"{API}/materials/orders", headers=buyer, json=body0)
+        check("цен нет ни у кого — 400 с причиной", r.status_code == 400 and "narxi" in r.text, r.text[:150])
+    finally:
+        for c, p in prices:
+            sql("UPDATE delivery_vehicles SET price_per_km=:p WHERE code=:c", p=p, c=c)
+
     r = requests.post(f"{API}/materials/orders", headers=buyer, json={"product_id": pid, "quantity": 500})
     check("без точки доставки — 400", r.status_code == 400, f"{r.status_code}")
 
@@ -204,8 +231,16 @@ try:
     check("Labo (другая машина) не видит", not any(x["id"] == oid for x in inc3))
     inc4 = requests.get(f"{API}/drivers/delivery/incoming", headers=d4).json()
     check("водитель с минимумом 5 000 не видит заказ на 500", not any(x["id"] == oid for x in inc4))
-    check("продавец не видит свой заказ как водитель",
+    check("продавец без грузовика — входящих нет",
           requests.get(f"{API}/drivers/delivery/incoming", headers=seller).json() == [])
+    # 18.12.2026: продавец со своей машиной возит свой товар сам
+    requests.put(f"{API}/drivers/delivery/profile", headers=seller, json={
+        "vehicle_code": "gazel", "categories": [{"code": "fired_brick", "min_quantity": 1}]})
+    requests.post(f"{API}/drivers/delivery/heartbeat", headers=seller,
+                  json={"online": True, "latitude": 41.30, "longitude": 69.24})
+    inc_s = requests.get(f"{API}/drivers/delivery/incoming", headers=seller).json()
+    check("продавец с грузовиком видит свой заказ", any(x["id"] == oid for x in inc_s), str(inc_s)[:150])
+    requests.post(f"{API}/drivers/delivery/heartbeat", headers=seller, json={"online": False})
 
     def job_notes(uid):
         return sql("SELECT body FROM notifications WHERE user_id=:u AND type='delivery_job'", u=uid) or []

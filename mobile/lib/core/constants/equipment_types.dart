@@ -84,9 +84,14 @@ class EquipmentTypes {
   /// без круга — Шерзодбек 11.12.2026: «atrofdagi tumanini olib tashlash
   /// kerak, ekskavatorning o'zi qolsin». Нос машины смотрит вправо.
   static String? markerPhoto(String? code) {
-    final c = code == 'freight_truck' ? code! : normalize(code);
-    return _photoCodes.contains(c) || c == 'freight_truck' ? 'assets/equipment_markers/$c.png' : null;
+    final c = code == 'freight_truck' || truckPhotoCodes.contains(code) ? code! : normalize(code);
+    return _photoCodes.contains(c) || truckPhotoCodes.contains(c) || c == 'freight_truck' ? 'assets/equipment_markers/$c.png' : null;
   }
+
+  /// Грузовики «Yuk tashish», у которых есть своё вырезанное фото.
+  static const Set<String> truckPhotoCodes = {
+    'labo', 'porter', 'damas', 'bongo', 'gazel', 'mighty', 'kamaz', 'fura', 'howo',
+  };
 
   /// Типы с вырезанным фото — из них набираются демо-машины на главной.
   static List<String> get markerPhotoCodes =>

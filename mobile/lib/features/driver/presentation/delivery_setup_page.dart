@@ -19,7 +19,11 @@ import 'driver_ui.dart';
 /// цена за км необязательна — клиент всё равно не платит больше расчёта
 /// по ценам админки. Возвращает `true`, если сохранено.
 class DeliverySetupPage extends StatefulWidget {
-  const DeliverySetupPage({super.key});
+  const DeliverySetupPage({super.key, this.vehicleCode});
+
+  /// Машина уже выбрана в «Texnika qo'shish» — список машин не нужен,
+  /// открыта анкета именно этой.
+  final String? vehicleCode;
 
   @override
   State<DeliverySetupPage> createState() => _DeliverySetupPageState();
@@ -39,11 +43,18 @@ class _DeliverySetupPageState extends State<DeliverySetupPage> {
   List<String> get _bodies => _vehicles.where((v) => v.code == _vehicle).firstOrNull?.bodyTypes ?? const [];
 
   bool get _bodyChoice => _bodies.length > 1;
+
+  DeliveryVehicleModel? get _model => _vehicles.where((v) => v.code == _vehicle).firstOrNull;
+
+  String? get _name => _model == null ? null : (_model!.name ?? DeliveryVehicles.label(_model!.code));
   final Map<String, TextEditingController> _mins = {};
   final Set<String> _picked = {};
   bool _loading = true;
   bool _saving = false;
   String? _error;
+
+  /// Название прежней машины, если новая её заменит.
+  String? _replaces;
 
   @override
   void initState() {
@@ -78,9 +89,20 @@ class _DeliverySetupPageState extends State<DeliverySetupPage> {
         _mins[c.code] = TextEditingController(text: min == null ? '' : _fmt(min));
         if (min != null) _picked.add(c.code);
       }
-      _vehicle = p.vehicleCode;
-      _body = p.bodyType;
-      _plate.text = p.plate ?? '';
+      _vehicle = widget.vehicleCode ?? p.vehicleCode;
+      // Другая машина — другой номер и кузов
+      final same = _vehicle == p.vehicleCode;
+      _body = same ? p.bodyType : null;
+      _plate.text = same ? (p.plate ?? '') : '';
+      _replaces = p.registered && !same ? p.vehicleName : null;
+      // Новый водитель: отмечено всё. Без единой отметки заказы на
+      // материалы не приходят вообще, и человек об этом не знал.
+      if (!p.registered) {
+        for (final c in _cats) {
+          _picked.add(c.code);
+          _mins[c.code]!.text = '1';
+        }
+      }
       _perKm.text = p.pricePerKm == null ? '' : _fmt(p.pricePerKm!);
       _base.text = p.baseFee == null ? '' : _fmt(p.baseFee!);
     } catch (_) {
@@ -100,6 +122,15 @@ class _DeliverySetupPageState extends State<DeliverySetupPage> {
   Future<void> _save() async {
     if (_vehicle == null) {
       _toast('driver.delivery_pick_vehicle'.tr());
+      return;
+    }
+    if (_plate.text.trim().isEmpty) {
+      _toast('driver.delivery_need_plate'.tr());
+      return;
+    }
+    // Без кузова заказы «Yuk tashish» раньше молча не приходили (18.12.2026)
+    if (_bodyChoice && !_bodies.contains(_body)) {
+      _toast('driver.delivery_pick_body'.tr());
       return;
     }
     final cats = <String, double>{};
@@ -144,7 +175,10 @@ class _DeliverySetupPageState extends State<DeliverySetupPage> {
       appBar: AppBar(
         backgroundColor: AppPalette.surface,
         elevation: 0,
-        title: Text('driver.delivery_title'.tr(), style: AppTypography.h3),
+        title: Text(
+          widget.vehicleCode == null ? 'driver.delivery_title'.tr() : (_name ?? 'driver.delivery_title'.tr()),
+          style: AppTypography.h3,
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: AppPalette.brand))
@@ -156,8 +190,26 @@ class _DeliverySetupPageState extends State<DeliverySetupPage> {
                     Text('driver.delivery_intro'.tr(),
                         style: const TextStyle(fontSize: 13, color: AppPalette.textSecondary)),
                     const SizedBox(height: 16),
-                    _section('driver.delivery_vehicle'.tr()),
-                    Wrap(
+                    if (widget.vehicleCode != null && _model != null) ...[
+                      Center(
+                        child: TruckPhoto(iconUrl: _model!.iconUrl, code: _model!.code, width: 160, height: 100,
+                            background: AppPalette.page),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text('add_machine.capacity'.tr(args: ['${_model!.capacityKg}']),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      ),
+                      if (_replaces != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text('add_machine.replaces'.tr(args: [_replaces!]),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 13, color: AppPalette.textDanger)),
+                        ),
+                    ] else
+                      _section('driver.delivery_vehicle'.tr()),
+                    if (widget.vehicleCode == null) Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
@@ -196,6 +248,12 @@ class _DeliverySetupPageState extends State<DeliverySetupPage> {
                     Text('driver.delivery_what_hint'.tr(),
                         style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
                     const SizedBox(height: 8),
+                    if (_picked.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text('driver.delivery_no_cats'.tr(),
+                            style: const TextStyle(fontSize: 13, color: AppPalette.textDanger)),
+                      ),
                     for (final c in _cats) _catRow(c),
                     const SizedBox(height: 20),
                     _section('driver.delivery_price'.tr()),

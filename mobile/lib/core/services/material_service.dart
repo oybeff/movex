@@ -104,6 +104,14 @@ class MaterialService {
     return MaterialProductModel.fromJson(response.data as Map<String, dynamic>);
   }
 
+  /// Ombor nuqtasi — eski tovarda bo'lmasligi mumkin, usiz buyurtma yo'q.
+  Future<void> setWarehouse(int id, {String? address, required double lat, required double lon}) =>
+      _dio.put('/materials/products/$id', data: {
+        if (address != null) 'address': address,
+        'latitude': lat,
+        'longitude': lon,
+      });
+
   Future<void> deleteProduct(int id) async {
     await _dio.delete('/materials/products/$id');
   }

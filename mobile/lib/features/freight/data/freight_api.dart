@@ -89,6 +89,12 @@ class FreightOrder {
   int get id => j['id'] as int;
   String get status => (j['status'] ?? '') as String;
   String get vehicleName => (j['vehicle_name'] ?? j['vehicle_code'] ?? '') as String;
+  String? get vehicleCode => j['vehicle_code'] as String?;
+  String? get vehicleIcon => j['vehicle_icon_url'] as String?;
+
+  /// Живая точка водителя, пока он едет.
+  double? get driverLat => _dn(j['driver_latitude']);
+  double? get driverLon => _dn(j['driver_longitude']);
   String? get bodyType => j['body_type'] as String?;
   double? get tonnes => _dn(j['cargo_tonnes']);
   String? get note => j['cargo_note'] as String?;
@@ -113,6 +119,8 @@ class FreightOrder {
   String? get clientName => j['client_name'] as String?;
   String? get clientPhone => j['client_phone'] as String?;
   DateTime get createdAt => DateTime.tryParse('${j['created_at']}')?.toLocal() ?? DateTime.now();
+
+  DateTime? get finishedAt => j['finished_at'] == null ? null : DateTime.tryParse('${j['finished_at']}')?.toLocal();
 
   bool get active => const {'searching', 'accepted', 'loaded', 'arrived'}.contains(status);
 

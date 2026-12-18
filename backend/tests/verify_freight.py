@@ -112,6 +112,14 @@ try:
         requests.post(f"{API}/drivers/delivery/heartbeat", headers=h,
                       json={"online": True, "latitude": 41.29, "longitude": 69.23})
 
+    # Кузов не указан (случай Шерзодбека 18.12.2026: Labo без кузова, 4 заказа
+    # подряд «Haydovchi qidirilmoqda», а водителю не пришло ничего).
+    d4_id, d4 = register("owner", "Sinov kuzovsiz")
+    r = requests.put(f"{API}/drivers/delivery/profile", headers=d4, json={"vehicle_code": "gazel", "categories": []})
+    assert r.status_code == 200, r.text
+    requests.post(f"{API}/drivers/delivery/heartbeat", headers=d4,
+                  json={"online": True, "latitude": 41.29, "longitude": 69.23})
+
     head("1. ЦЕНА И ПОДСКАЗКА")
     q = requests.get(f"{API}/freight/quote", headers=client, params={
         "from_lat": 41.30, "from_lon": 69.24, "to_lat": 41.35, "to_lon": 69.30, "tonnes": 1.8}).json()
@@ -233,11 +241,26 @@ try:
     check("подходящему водителю — уведомление «Yangi yuk»", len(n1) == 1, str(n1))
     check("в заголовке сумма", n1 and any(ch.isdigit() for ch in n1[0][0]), str(n1))
     check("водителю с другим кузовом — нет", len(n3) == 0, str(n3))
+    check("водителю без указанного кузова — уведомление", n1 and job_notes(d4_id).count(n1[0]) == 1, str(job_notes(d4_id)))
     check("клиенту — нет", len(job_notes(client_id)) == 0)
 
     head("3. ВХОДЯЩИЕ И ГОНКА")
     inc3 = requests.get(f"{API}/drivers/freight/incoming", headers=d3).json()
     check("водитель с тентсиз не видит заказ «tentli»", not any(x["id"] == oid for x in inc3))
+    r = requests.post(f"{API}/freight/orders", headers=client,
+                      json={**A, "vehicle_code": "gazel", "body_type": "any", "payment_method": "cash"})
+    check("кузов «farqi yo'q» — заказ создан без кузова", r.status_code == 200 and r.json()["body_type"] is None, r.text[:150])
+    any_id = r.json()["id"]
+    check("его видят и тентованный, и бортовой", all(
+        any(x["id"] == any_id for x in requests.get(f"{API}/drivers/freight/incoming", headers=h).json()) for h in (d1, d3)))
+    requests.post(f"{API}/freight/orders/{any_id}/cancel", headers=client)
+    inc4 = requests.get(f"{API}/drivers/freight/incoming", headers=d4).json()
+    c4 = next((x for x in inc4 if x["id"] == oid), None)
+    check("водитель без кузова видит заказ, кузов — в карточке", c4 is not None and c4["body_type"] == "tent", str(c4)[:120])
+    qb = requests.get(f"{API}/freight/quote", headers=client, params={
+        "from_lat": 41.30, "from_lon": 69.24, "to_lat": 41.35, "to_lon": 69.30, "body": "tent"}).json()
+    free = next(v for v in qb["vehicles"] if v["code"] == "gazel")["free_drivers"]
+    check("клиент видит свободными ровно тех, кому уйдёт заказ", free >= 3, str(free))
     inc1 = requests.get(f"{API}/drivers/freight/incoming", headers=d1).json()
     card = next((x for x in inc1 if x["id"] == oid), None)
     check("водитель с тентли видит", card is not None)

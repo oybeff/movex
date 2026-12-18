@@ -1060,9 +1060,12 @@
     "field_stock": "Omborda qancha bor",
     "field_delivery": "Yetkazish, km uchun so'm",
     "field_delivery_hint": "Bo'sh bo'lsa — yetkazish hisoblanmaydi",
+    "pick_warehouse": "Omborni xaritada belgilang",
+    "warehouse_set": "Nuqta belgilandi",
     "field_address": "Ombor manzili",
     "field_required": "Maydonni to'ldiring",
-    "field_number": "Son kiriting"
+    "field_number": "Son kiriting",
+    "warehouse_missing": "Ombor joyini belgilang — buyurtma kelishi uchun kerak"
   },
   "pin": {
     "unlock_title": "Xush kelibsiz!",
@@ -1740,6 +1743,7 @@
     "delivery_base_fee": "Podacha",
     "delivery_per_km": "1 km",
     "delivery_save": "Saqlash",
+    "delivery_pick_body": "Kuzov turini tanlang: tentli yoki tentsiz",
     "delivery_pick_vehicle": "Mashinani tanlang",
     "delivery_pick_category": "Kamida bitta turni tanlang",
     "delivery_bad_min": "Eng kam miqdor noldan katta bo‘lsin",
@@ -1778,7 +1782,6 @@
     "delivery_st_cancelled": "Bekor qilingan",
     "delivery_map_point": "Xaritada belgilangan nuqta",
     "delivery_body": "Kuzov turi",
-    "delivery_pick_body": "Kuzov turini tanlang: tentli yoki tentsiz",
     "freight_new": "Yangi yuk tashish",
     "freight_route": "Yo‘l",
     "freight_active": "Faol yuk tashish",
@@ -1824,7 +1827,9 @@
     "doc_car_left_hint": "Mashina to'liq kadrda",
     "doc_car_right": "Mashina — o'ng tomondan",
     "doc_car_right_hint": "Mashina to'liq kadrda",
-    "truck_add": "Yuk mashinasini qo'shish — yuk tashish va material yetkazish uchun"
+    "truck_add": "Yuk mashinasini qo'shish — yuk tashish va material yetkazish uchun",
+    "delivery_need_plate": "Davlat raqamini yozing",
+    "delivery_no_cats": "Hech narsa belgilanmagan — material buyurtmalari kelmaydi"
   },
   "catalog": {
     "all_title": "Barcha kategoriyalar",
@@ -2002,7 +2007,9 @@
     "mode_hour": "Soatbay",
     "pay_by": "Qanday hisoblansin",
     "total": "Jami",
-    "confirm": "Buyurtmani tasdiqlash"
+    "confirm": "Buyurtmani tasdiqlash",
+    "body_any": "Farqi yo'q",
+    "body_any_hint": "Qaysi haydovchi yaqin bo'lsa, o'sha keladi"
   },
   "dispute": {
     "report": "Muammo bor",
@@ -2108,5 +2115,47 @@
     "unit_hour": "soat",
     "unit_piece": "dona",
     "unit_km": "km"
+  },
+  "order_map": {
+    "choose_truck": "Mashina va manzilni tanlang",
+    "where_to": "Qayerga?",
+    "soon": "Tez orada",
+    "no_price_hint": "{} uchun narx hali qo'yilmagan",
+    "point_on_map": "Xaritadagi nuqta",
+    "loader": "Yuklovchi",
+    "loader_none": "Kerak emas",
+    "loader_none_hint": "O'zingiz yuklaysiz",
+    "loader_day": "Kun davomida",
+    "body_any_pill": "Kuzov",
+    "cargo_hint": "Og'irligi va o'lchamini yozsangiz, sig'adigan mashinani ko'rsatamiz",
+    "time_past": "Bu vaqt o'tib ketgan",
+    "weight_trips": "{} kg · {} reys",
+    "goods_wallet_hint": "Mahsulot puli Go wallet'da muzlatiladi va yetkazilgandan keyin sotuvchiga o'tadi",
+    "search_hint": "Yaqin atrofdagi haydovchilarga so'rov yuborildi. Odatda 1–3 daqiqa vaqt oladi.",
+    "search_long": "Yaqin atrofda bo'sh mashina hali topilmadi. Qidiruv davom etyapti — topilishi bilan xabar beramiz.",
+    "coming_hint": "Haydovchi yuk olinadigan manzilga kelyapti",
+    "pickup_hint": "Haydovchi mahsulotni olish uchun omborga ketyapti",
+    "loaded_hint": "Yuk ortildi va sizga kelyapti",
+    "arrived_hint": "Yukni tekshirib, qabul qiling",
+    "done_hint": "Rahmat! Buyurtma yopildi.",
+    "cancelled_hint": "Muzlatilgan pul balansingizga qaytdi",
+    "seller_hint": "Sotuvchi tasdiqlagach, haydovchi qidiramiz"
+  },
+  "add_machine": {
+    "which": "Qaysi mashina?",
+    "which_hint": "Mashinangizni tanlang — keyin faqat unga oid savollar chiqadi",
+    "trucks": "Yuk mashinalari",
+    "special": "Maxsus texnika",
+    "choose": "Birini tanlang",
+    "range": "{} dan {} gacha bo'lishi kerak",
+    "capacity": "Yuk ko'tarishi: {} kg",
+    "replaces": "Hozirgi yuk mashinangiz ({}) o'rniga yoziladi",
+    "photos_failed": "Texnika qo'shildi, lekin rasmlarning bir qismi yuklanmadi"
+  },
+  "email_prompt": {
+    "title": "Kodni emailga olasizmi?",
+    "body": "Emailingizni yozing — kirish kodi SMS o'rniga shu manzilga keladi.",
+    "later": "Keyinroq",
+    "saved": "Saqlandi. Keyingi safar kod emailga keladi"
   }
 }

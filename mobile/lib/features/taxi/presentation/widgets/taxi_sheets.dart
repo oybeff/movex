@@ -528,6 +528,262 @@ class _AttachmentSheetState extends State<_AttachmentSheet> {
   }
 }
 
+// -------------------------------------- Общий выбор одного варианта
+
+class ChoiceItem {
+  const ChoiceItem(this.code, this.title, {this.subtitle, this.icon, this.enabled = true});
+
+  final String code;
+  final String title;
+  final String? subtitle;
+
+  /// Иконка слева; null — без неё.
+  final Widget? icon;
+  final bool enabled;
+}
+
+/// Шторка «Qo'shimcha jihoz» для любого списка: кузов, грузчик, оплата,
+/// вид груза. Шерзодбек 18.12.2026: «yuklovchini ham shunday qo'shish
+/// kerak» — все выборы в заказе выглядят одинаково.
+///
+/// [extra] рисуется под списком (часы грузчика, вес груза) и получает
+/// выбранный код и перерисовку.
+Future<String?> showChoiceSheet(
+  BuildContext context, {
+  required String title,
+  String? subtitle,
+  required List<ChoiceItem> items,
+  required String selected,
+  Widget Function(String code, StateSetter setState)? extra,
+}) {
+  var code = selected;
+  return _sheet<String>(
+    context,
+    StatefulBuilder(
+      builder: (context, setState) {
+        final picked = items.firstWhere((i) => i.code == code, orElse: () => items.first);
+        final more = extra?.call(code, setState);
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _sheetHeader(context, title, subtitle: subtitle),
+              const SizedBox(height: AppSpacing.sm),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final i in items)
+                      Opacity(
+                        opacity: i.enabled ? 1 : .45,
+                        child: InkWell(
+                          onTap: i.enabled ? () => setState(() => code = i.code) : null,
+                          child: Container(
+                            color: i.code == code ? AppPalette.brandSubtle : null,
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter, vertical: 10),
+                            child: Row(
+                              children: [
+                                if (i.icon != null) ...[
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: i.code == code ? AppPalette.surface : AppPalette.page,
+                                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: i.icon,
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                ],
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(i.title, style: AppTypography.bodyMedium),
+                                      if (i.subtitle != null) Text(i.subtitle!, style: AppTypography.captionS),
+                                    ],
+                                  ),
+                                ),
+                                HIcon(
+                                  i.code == code ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                                  color: i.code == code ? AppPalette.brand : AppPalette.borderStrong,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (more != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.md, AppSpacing.gutter, 0),
+                        child: more,
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.gutter),
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(code),
+                  child: Text('${'taxi.choose'.tr()} · ${picked.title}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// «− 3 soat +» — счётчик внутри шторок.
+class SheetStepper extends StatelessWidget {
+  const SheetStepper({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.valueText,
+    required this.onChanged,
+    this.min = 1,
+    this.max = 24,
+  });
+
+  final String label;
+  final int value;
+  final String valueText;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(child: Text(label, style: AppTypography.bodyMedium)),
+        _StepButton(icon: Icons.remove_rounded, onTap: value > min ? () => onChanged(value - 1) : null),
+        SizedBox(width: 72, child: Text(valueText, textAlign: TextAlign.center, style: AppTypography.h3)),
+        _StepButton(icon: Icons.add_rounded, onTap: value < max ? () => onChanged(value + 1) : null),
+      ]);
+}
+
+/// Когда: сейчас или дата и время. [mode] — если у машины и км, и часы.
+class WhenResult {
+  const WhenResult(this.at, this.note);
+
+  /// null — «Hozir».
+  final DateTime? at;
+  final String? note;
+}
+
+Future<WhenResult?> showWhenSheet(BuildContext context, {DateTime? at, String? note}) =>
+    _sheet<WhenResult>(context, _WhenSheet(at: at, note: note));
+
+class _WhenSheet extends StatefulWidget {
+  const _WhenSheet({this.at, this.note});
+
+  final DateTime? at;
+  final String? note;
+
+  @override
+  State<_WhenSheet> createState() => _WhenSheetState();
+}
+
+class _WhenSheetState extends State<_WhenSheet> {
+  late bool _now = widget.at == null;
+  late DateTime _at = widget.at ?? DateTime.now().add(const Duration(hours: 2));
+  late final _note = TextEditingController(text: widget.note ?? '');
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  String _two(int v) => v.toString().padLeft(2, '0');
+
+  @override
+  Widget build(BuildContext context) {
+    final past = !_now && _at.isBefore(DateTime.now());
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sheetHeader(context, 'taxi.when_title'.tr()),
+        const SizedBox(height: AppSpacing.lg),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+          child: _Segmented(
+            items: ['taxi.now'.tr(), 'taxi.schedule'.tr()],
+            index: _now ? 0 : 1,
+            onChanged: (i) => setState(() => _now = i == 0),
+          ),
+        ),
+        if (!_now) ...[
+          const SizedBox(height: AppSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+            child: Row(children: [
+              Expanded(
+                child: _PickBox(
+                  label: 'taxi.date'.tr(),
+                  value: '${_two(_at.day)}.${_two(_at.month)}.${_at.year}',
+                  onTap: () async {
+                    final now = DateTime.now();
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: _at.isBefore(now) ? now : _at,
+                      firstDate: DateTime(now.year, now.month, now.day),
+                      lastDate: now.add(const Duration(days: 60)),
+                    );
+                    if (d != null) setState(() => _at = _at.copyWith(year: d.year, month: d.month, day: d.day));
+                  },
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: _PickBox(
+                  label: 'taxi.time'.tr(),
+                  value: '${_two(_at.hour)}:${_two(_at.minute)}',
+                  onTap: () async {
+                    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_at));
+                    if (t != null) setState(() => _at = _at.copyWith(hour: t.hour, minute: t.minute));
+                  },
+                ),
+              ),
+            ]),
+          ),
+          if (past)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 6, AppSpacing.gutter, 0),
+              child: Text('order_map.time_past'.tr(),
+                  style: AppTypography.captionS.copyWith(color: AppPalette.textDanger)),
+            ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+          child: TextField(
+            controller: _note,
+            maxLength: 500,
+            decoration: InputDecoration(labelText: 'taxi.comment'.tr(), counterText: ''),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.gutter),
+          child: ElevatedButton(
+            onPressed: past
+                ? null
+                : () => Navigator.of(context)
+                    .pop(WhenResult(_now ? null : _at, _note.text.trim().isEmpty ? null : _note.text.trim())),
+            child: Text('taxi.save'.tr()),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 // ------------------------------------------------------ K1 · оплата
 
 /// «To'lov usuli» (макет K1, K6). Результат: 'cash', 'balance' или

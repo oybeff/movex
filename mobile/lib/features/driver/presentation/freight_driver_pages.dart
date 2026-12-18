@@ -173,6 +173,24 @@ class _FreightDriverOrderPageState extends State<FreightDriverOrderPage> {
   late FreightOrder o = widget.order;
   bool _busy = false;
 
+  /// Клиент завершил или отменил — экран узнаёт сам, без «Yangilash».
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(const Duration(seconds: 5), (t) {
+      if (_busy) return;
+      o.busyForDriver ? _reload() : t.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
   Future<void> _reload() async {
     try {
       final all = await _api.driverOrders();

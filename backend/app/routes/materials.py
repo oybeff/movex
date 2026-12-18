@@ -68,6 +68,11 @@ def _order_to_read(db: Session, order: MaterialOrder) -> MaterialOrderRead:
     if product is not None:
         data.product_title = product.title
         data.material_type = product.material_type
+        # Склад — для карты заказа; он и так виден в каталоге. Телефоны —
+        # только после принятия, ниже.
+        data.pickup_address = product.address
+        data.pickup_latitude = product.latitude
+        data.pickup_longitude = product.longitude
 
     buyer = db.query(User).filter(User.id == order.buyer_id).first()
     seller = db.query(User).filter(User.id == order.seller_id).first()
@@ -89,10 +94,10 @@ def _order_to_read(db: Session, order: MaterialOrder) -> MaterialOrderRead:
         data.driver_plate = prof.plate if prof else None
         data.buyer_phone = buyer.phone if buyer else None
         data.seller_phone = seller.phone if seller else None
-        if product is not None:
-            data.pickup_address = product.address
-            data.pickup_latitude = product.latitude
-            data.pickup_longitude = product.longitude
+        if order.delivery_status in ("accepted", "picked_up", "arrived"):
+            from app.services import delivery_service
+
+            data.driver_latitude, data.driver_longitude = delivery_service.live_point(db, order.driver_id)
     from app.models.catalog import DeliveryVehicleRow as _V
 
     v = db.query(_V).filter(_V.code == order.vehicle_code).first()
@@ -268,6 +273,7 @@ def quote(
         delivery_distance_km=result.distance_km,
         delivery_fee=result.delivery_fee,
         total=result.total,
+        delivery_problem=result.delivery_problem,
     )
 
 

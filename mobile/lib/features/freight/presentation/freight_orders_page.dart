@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/number_formatter.dart';
 import '../data/freight_api.dart';
+import 'freight_track_page.dart';
 import '../../support/presentation/support_pages.dart';
 import '../../../core/widgets/h_icon.dart';
 
@@ -89,7 +90,15 @@ class _FreightOrdersPageState extends State<FreightOrdersPage> {
                       padding: const EdgeInsets.all(16),
                       itemCount: _orders.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (_, i) => _card(_orders[i]),
+                      // Открыть заказ на карте: поиск, водитель в пути
+                      itemBuilder: (_, i) => GestureDetector(
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => FreightTrackPage(order: _orders[i])));
+                          _load();
+                        },
+                        child: _card(_orders[i]),
+                      ),
                     ),
             ),
     );

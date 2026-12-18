@@ -83,6 +83,9 @@ class Quote:
         self.delivery_fee = delivery_fee
         self.commission = commission
         self.total = total
+        #: Почему доставку посчитать нельзя (нет склада или цены) — экран
+        #: показывает текст, а заказ не создаётся.
+        self.delivery_problem: Optional[str] = None
 
 
 def to_units(product: MaterialProduct, quantity, input_unit: Optional[str]) -> Decimal:
@@ -135,14 +138,24 @@ def calculate(
     # Og'irlik → mashina. Foydalanuvchi boshqa mashina tanlagan bo'lsa,
     # uniki ishlatiladi: u yo'lni va joyni bizdan yaxshiroq biladi.
     weight_kg = (_dec(product.unit_weight_kg) * quantity).quantize(Decimal("0.01"))
-    plan = delivery_vehicles.choose(
-        weight_kg, preferred_vehicle, delivery_vehicles.load(db)
-    )
+    # Машину без цены не предлагаем: доставка выходила «0 so'm», и везти её
+    # никто не брался (Шерзодбек 18.12.2026 — цена стояла только у Labo, а
+    # на тонну кирпича выбирался Porter). Своя цена продавца за км —
+    # годится любая машина.
+    fleet = delivery_vehicles.load(db)
+    if product.delivery_price_per_km is None:
+        fleet = [v for v in fleet if v.price_per_km is not None] or fleet
+    plan = delivery_vehicles.choose(weight_kg, preferred_vehicle, fleet)
 
     # Yetkazib berish — texnikadagi formula bilan bir xil: masofa × tarif.
     # Farqi bitta: reyslar soniga ko'paytiriladi.
     distance: Optional[Decimal] = None
     delivery_fee = Decimal("0")
+    problem: Optional[str] = None
+    if product.latitude is None or product.longitude is None:
+        problem = "Sotuvchi ombor joyini xaritada belgilamagan — hozircha buyurtma berib bo'lmaydi"
+    elif plan.vehicle.price_per_km is None and product.delivery_price_per_km is None:
+        problem = "Yetkazib berish narxi hali qo'yilmagan — hozircha buyurtma berib bo'lmaydi"
 
     from_lat, from_lon = _to_float(product.latitude), _to_float(product.longitude)
     if None not in (from_lat, from_lon, delivery_latitude, delivery_longitude):
@@ -183,6 +196,7 @@ def calculate(
         total=total,
     )
     quote.vehicle_name = plan.vehicle.name
+    quote.delivery_problem = problem
     return quote
 
 
@@ -288,8 +302,11 @@ def update_product(db: Session, product_id: int, owner: User, data) -> MaterialP
     if data.longitude is not None:
         product.longitude = data.longitude
 
-    product.status = MaterialProduct.STATUS_PENDING
-    product.moderation_comment = None
+    # Только склад или остаток — товар тот же, снова проверять нечего.
+    sent = data.model_dump(exclude_unset=True, exclude_none=True)
+    if set(sent) - {"address", "latitude", "longitude", "available_quantity"}:
+        product.status = MaterialProduct.STATUS_PENDING
+        product.moderation_comment = None
 
     db.commit()
     db.refresh(product)
@@ -440,6 +457,8 @@ def create_order(db: Session, buyer: User, data) -> MaterialOrder:
         data.delivery_longitude,
         data.vehicle_code,
     )
+    if quote.delivery_problem:
+        raise HTTPException(400, quote.delivery_problem)
     # Комиссия продавца — только с товара: доставку получает водитель, и
     # с неё своя комиссия (delivery_service).
     seller_commission = pricing_service.calculate_commission(

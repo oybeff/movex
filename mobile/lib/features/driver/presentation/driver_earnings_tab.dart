@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../data/driver_api.dart';
+import '../data/truck_jobs.dart';
 import 'driver_payout_page.dart';
 import 'driver_ui.dart';
 import '../../../core/widgets/h_icon.dart';
@@ -23,10 +24,13 @@ class DriverEarningsTab extends StatefulWidget {
 
 enum _Period { day, week, month }
 
+/// Завершённый заказ любого вида: когда и сколько принёс.
+typedef _Earned = ({DateTime updatedAt, double earning, int? hours});
+
 class _DriverEarningsTabState extends State<DriverEarningsTab> {
   final _api = DriverApi();
   _Period _period = _Period.week;
-  List<DriverOrder> _done = const [];
+  List<_Earned> _done = const [];
   Map<String, dynamic>? _balance;
   List<Map<String, dynamic>> _tx = const [];
   bool _loading = true;
@@ -42,6 +46,7 @@ class _DriverEarningsTabState extends State<DriverEarningsTab> {
     try {
       final me = await AuthService().getUserId();
       final orders = me == null ? <DriverOrder>[] : await _api.myOrders(me);
+      final jobs = await TruckJob.load();
       final bal = await _api.balance();
       List<Map<String, dynamic>> tx = const [];
       try {
@@ -49,7 +54,12 @@ class _DriverEarningsTabState extends State<DriverEarningsTab> {
       } catch (_) {}
       if (!mounted) return;
       setState(() {
-        _done = orders.where((o) => o.status == 'completed').toList();
+        _done = [
+          for (final o in orders)
+            if (o.status == 'completed') (updatedAt: o.updatedAt, earning: o.earning, hours: o.hours),
+          for (final j in jobs)
+            if (j.done) (updatedAt: j.doneAt, earning: j.earning, hours: null),
+        ];
         _balance = bal;
         _tx = tx;
       });
@@ -70,7 +80,7 @@ class _DriverEarningsTabState extends State<DriverEarningsTab> {
   }
 
   /// День — по 4 часа (6 столбиков), неделя — 7 дней, месяц — по неделям.
-  List<double> _bars(List<DriverOrder> list) {
+  List<double> _bars(List<_Earned> list) {
     final from = _from;
     switch (_period) {
       case _Period.day:

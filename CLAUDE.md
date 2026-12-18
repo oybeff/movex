@@ -211,6 +211,42 @@ Bongo, Gazel, Hyundai Mighty, KamAZ (самосвал), Fura, HOWO лежат в
 часы пишутся в заказ (`loader_fee`, `loader_mode`, `loader_hours`) и
 уходят водителю вместе с перевозкой.
 
+### Единый заказ на карте и анкеты техники (с 18.12.2026, 1.0.27)
+
+Шерзодбек: «hamma mashinaga buyurtma berishni shunday qiling».
+
+- Восемь экранов Y1–Y8 УДАЛЕНЫ. «Yuk tashish», «Yetkazib berish» и
+  стройматериалы — один экран «карта + шторка», как у экскаватора:
+  `taxi/presentation/widgets/order_map.dart` (`OrderMapScaffold`,
+  `OrderTrackBody`), выборы — `showChoiceSheet` (`taxi_sheets.dart`).
+  После заказа — `FreightTrackPage` / `MaterialTrackPage` (опрос 5 с, живая
+  точка водителя — `delivery_service.live_point`).
+- Заказы грузовиков и материалов клиент видит в «Buyurtmalarim», в счётчике
+  профиля и плашкой на главной — `taxi/data/client_jobs.dart`. У водителя
+  «Buyurtmalar», «Daromad» и цифры дня считают их через
+  `driver/data/truck_jobs.dart`. Пропущенный заказ остаётся в списке на
+  главной водителя, пока его никто не взял.
+- **Кузов**: клиент по умолчанию шлёт `body_type='any'` (хранится NULL —
+  уходит любому кузову). Водитель без указанного кузова заказы ПОЛУЧАЕТ
+  (раньше молча нет), новое приложение кузов и номер требует.
+- **Материалы**: машина выбирается только среди тех, у кого есть цена (или у
+  товара своя цена за км); нет склада или цены — `delivery_problem` в расчёте
+  и 400, а не доставка за 0 сум. Склад обязателен в форме товара; правка
+  только склада/остатка не отправляет товар на модерацию. Продавец со своим
+  грузовиком получает и свои заказы.
+- **Анкета техники** — вопросы по типу в `app/core/equipment_specs.py`
+  (`GET /equipment/spec-fields?type=`), ответы — `equipment.specs` (JSONB),
+  в админке `texnika.php`. Новый вопрос не требует новой версии. Экран
+  `driver/presentation/add_machine_page.dart`: все машины одним списком —
+  грузовики открывают `DeliverySetupPage(vehicleCode:)`.
+- **Почта**: у кого её нет, после входа — `EmailPrompt` (раз в 3 дня).
+- **GPS водителя** — одна подписка `getPositionStream`, НЕ
+  `getCurrentPosition` каждые 10 с: плагин каждый раз отключал NMEA в главном
+  потоке, и приложение намертво зависало.
+
+Сторожат `verify_equipment_specs.py`, `verify_freight.py`,
+`verify_material_delivery.py`.
+
 ### Sovrinli o'yin — референалы и розыгрыш (ТЗ Шерзодбека 08.12.2026)
 
 `promo_service.py`, `/promo/*`, админка `promo.php?aud=client|driver`

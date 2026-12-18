@@ -182,6 +182,10 @@ include 'includes/header.php';
                 <div class="r"><span>Egasi</span><b><a href="user.php?id=<?= (int) $detail['owner_id'] ?>"><?= htmlspecialchars($detail['full_name']) ?></a><?= $detail['is_blocked'] ? ' · bloklangan' : '' ?></b></div>
                 <div class="r"><span>Egasining hujjatlari</span><b><?= (int) $detail['docs_n'] === 0 ? 'topshirmagan' : (int) $detail['docs_ok'] . ' / ' . (int) $detail['docs_n'] . ' tasdiqlangan' ?></b></div>
                 <div class="r"><span>Yil / quvvat</span><b><?= htmlspecialchars(trim(($detail['year'] ?: '—') . ' / ' . ($detail['power_hp'] ? $detail['power_hp'] . ' o.k.' : '—'))) ?></b></div>
+                <div class="r"><span>Davlat raqami</span><b><?= htmlspecialchars((string) $detail['plate_number']) ?: '—' ?></b></div>
+                <?php foreach (equipmentSpecRows($detail) as $sr): ?>
+                <div class="r"><span><?= htmlspecialchars($sr['label']) ?></span><b><?= htmlspecialchars($sr['value']) ?></b></div>
+                <?php endforeach; ?>
                 <div class="r"><span>Narx (kun)</span><b><?= $detail['price_per_day'] ? moneyFmt($detail['price_per_day']) . " so'm" : '—' ?></b></div>
                 <div class="r"><span>Manzil</span><b><?= htmlspecialchars((string) $detail['address']) ?: '—' ?></b></div>
                 <div class="r"><span>Holat</span><b><?= htmlspecialchars((string) $detail['status']) ?></b></div>

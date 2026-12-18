@@ -3,6 +3,7 @@ from sqlalchemy import Column, Integer, String, Numeric, Boolean, DateTime, Fore
 from sqlalchemy.sql import func
 from sqlalchemy import CheckConstraint
 from sqlalchemy.orm import relationship
+from sqlalchemy.dialects.postgresql import JSONB
 from app.db.base import Base
 
 class Equipment(Base):
@@ -37,6 +38,8 @@ class Equipment(Base):
     # Госномер («Davlat raqami»): показывается клиенту в карточке исполнителя.
     plate_number = Column(String(20), nullable=True)
     description = Column(Text)
+    # Ответы анкеты типа (app/core/equipment_specs.py): ход, размер, стрела…
+    specs = Column(JSONB(none_as_null=True), nullable=True)
 
     # старое поле (можно забыть, раз фото вынесли)
     photo_url = Column(Text)

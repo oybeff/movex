@@ -1,6 +1,6 @@
 # app/schemas/equipment.py
 from pydantic import BaseModel, Field, condecimal, field_validator
-from typing import Optional, List
+from typing import Any, Dict, Optional, List
 from datetime import datetime
 
 class EquipmentPhotoRead(BaseModel):
@@ -40,6 +40,8 @@ class EquipmentBase(BaseModel):
     description: Optional[str] = None
     plate_number: Optional[str] = Field(default=None, max_length=20)
 
+    specs: Optional[Dict[str, Any]] = None
+
     status: Optional[str] = Field(default="available")  # available | busy | maintenance
     available: Optional[bool] = True
 
@@ -67,6 +69,8 @@ class EquipmentUpdate(BaseModel):
     dimensions: Optional[str] = None
     description: Optional[str] = None
     plate_number: Optional[str] = Field(default=None, max_length=20)
+
+    specs: Optional[Dict[str, Any]] = None
 
     status: Optional[str] = None
     available: Optional[bool] = None

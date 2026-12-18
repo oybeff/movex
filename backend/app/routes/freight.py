@@ -21,7 +21,7 @@ router = APIRouter()
 
 class FreightCreate(BaseModel):
     vehicle_code: str = Field(max_length=30)
-    body_type: Optional[str] = Field(default=None, pattern="^(tent|open|van|isothermal|fridge|tank|manipulator)$")
+    body_type: Optional[str] = Field(default=None, pattern="^(any|tent|open|van|isothermal|fridge|tank|manipulator)$")
     cargo_type: Optional[str] = Field(default=None, max_length=20)
     cargo_length_m: Optional[Decimal] = Field(default=None, gt=0, le=Decimal("30"))
     cargo_width_m: Optional[Decimal] = Field(default=None, gt=0, le=Decimal("5"))

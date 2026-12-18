@@ -19,7 +19,7 @@ import 'package:movex_go/features/auth/presentation/pages/otp_verification_page.
 import 'package:movex_go/features/auth/presentation/pages/login_page.dart';
 import 'package:movex_go/features/client_home/presentation/client_home_page.dart';
 import 'package:movex_go/features/owner_home/presentation/pages/owner_home_page.dart';
-import 'package:movex_go/features/owner_home/presentation/pages/add_equipment_page.dart';
+import 'package:movex_go/features/driver/presentation/add_machine_page.dart';
 import 'package:movex_go/features/owner_home/presentation/pages/edit_equipment_page.dart';
 import 'package:movex_go/features/owner_home/presentation/pages/equipment_detail_page.dart';
 import 'package:movex_go/features/owner_home/presentation/pages/order_statistics_page.dart';
@@ -118,7 +118,7 @@ void main() async {
       ),
       GoRoute(
         path: '/add-equipment',
-        builder: (context, state) => const AddEquipmentPage(),
+        builder: (context, state) => const AddMachinePage(),
       ),
       GoRoute(
         path: '/edit-equipment/:id',

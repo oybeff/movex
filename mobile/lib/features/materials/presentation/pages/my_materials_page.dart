@@ -10,6 +10,8 @@ import '../../../../core/services/material_service.dart';
 import '../../../../core/utils/number_formatter.dart';
 import '../../../../core/widgets/material_type_icon.dart';
 import '../../../../core/widgets/h_icon.dart';
+import '../../../taxi/data/taxi_geo.dart';
+import '../../../taxi/presentation/pages/address_pick_page.dart';
 
 /// Sotuvchining materiallari: qo'shish, ko'rish, o'chirish.
 ///
@@ -88,6 +90,21 @@ class _MyMaterialsPageState extends State<MyMaterialsPage> {
     try {
       await _service.deleteProduct(product.id);
       if (!mounted) return;
+      await _load();
+    } catch (e) {
+      _snack(_detail(e) ?? 'errors.something_went_wrong'.tr());
+    }
+  }
+
+  Future<void> _setWarehouse(MaterialProductModel product) async {
+    final from = await TaxiGeo.current();
+    if (!mounted) return;
+    final place = await Navigator.of(context).push<TaxiPlace>(
+      MaterialPageRoute(builder: (_) => AddressPickPage(from: from, forSaving: true)),
+    );
+    if (place == null || !mounted) return;
+    try {
+      await _service.setWarehouse(product.id, address: place.address, lat: place.lat, lon: place.lon);
       await _load();
     } catch (e) {
       _snack(_detail(e) ?? 'errors.something_went_wrong'.tr());
@@ -229,6 +246,20 @@ class _MyMaterialsPageState extends State<MyMaterialsPage> {
               child: Text('materials.pending_hint'.tr(),
                   style: TextStyle(fontSize: 12, color: Colors.grey[600])),
             ),
+          if (product.latitude == null || product.longitude == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: OutlinedButton.icon(
+                onPressed: () => _setWarehouse(product),
+                icon: const HIcon(Icons.location_on_outlined, size: 18, color: AppColors.error),
+                label: Text('materials.warehouse_missing'.tr()),
+              ),
+            )
+          else if (product.address != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(product.address!, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+            ),
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,
@@ -290,7 +321,10 @@ class _AddMaterialPageState extends State<AddMaterialPage> {
   final _minController = TextEditingController(text: '1');
   final _stockController = TextEditingController();
   final _deliveryController = TextEditingController();
-  final _addressController = TextEditingController();
+
+  /// Ombor nuqtasi. Majburiy: nuqtasiz masofa yo'q va yetkazish narxi
+  /// 0 so'm chiqardi (Sherzodbek 18.12.2026, birinchi buyurtma).
+  TaxiPlace? _warehouse;
 
   String _type = MaterialTypes.codes.first;
   bool _isSending = false;
@@ -320,15 +354,32 @@ class _AddMaterialPageState extends State<AddMaterialPage> {
     _minController.dispose();
     _stockController.dispose();
     _deliveryController.dispose();
-    _addressController.dispose();
     super.dispose();
   }
 
   double? _number(TextEditingController c) =>
       double.tryParse(c.text.replaceAll(' ', '').replaceAll(',', '.'));
 
+  Future<void> _pickWarehouse() async {
+    FocusScope.of(context).unfocus();
+    final from = _warehouse ?? await TaxiGeo.current();
+    if (!mounted) return;
+    final place = await Navigator.of(context).push<TaxiPlace>(
+      MaterialPageRoute(builder: (_) => AddressPickPage(from: from, forSaving: true)),
+    );
+    if (place == null || !mounted) return;
+    setState(() => _warehouse = place);
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final warehouse = _warehouse;
+    if (warehouse == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('materials.pick_warehouse'.tr())),
+      );
+      return;
+    }
 
     setState(() => _isSending = true);
     try {
@@ -340,7 +391,9 @@ class _AddMaterialPageState extends State<AddMaterialPage> {
         minQuantity: _number(_minController),
         availableQuantity: _number(_stockController),
         deliveryPricePerKm: _number(_deliveryController),
-        address: _addressController.text.trim(),
+        address: warehouse.address,
+        latitude: warehouse.lat,
+        longitude: warehouse.lon,
       );
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -422,7 +475,7 @@ class _AddMaterialPageState extends State<AddMaterialPage> {
             _field(_stockController, 'materials.field_stock'.tr(), number: true),
             _field(_deliveryController, 'materials.field_delivery'.tr(),
                 number: true, hint: 'materials.field_delivery_hint'.tr()),
-            _field(_addressController, 'materials.field_address'.tr()),
+            _warehouseRow(),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(12),
@@ -462,6 +515,27 @@ class _AddMaterialPageState extends State<AddMaterialPage> {
             const SizedBox(height: 30),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _warehouseRow() {
+    final w = _warehouse;
+    final text = w == null
+        ? 'materials.pick_warehouse'.tr()
+        : (w.address?.isNotEmpty ?? false)
+            ? w.address!
+            : 'materials.warehouse_set'.tr();
+    return InkWell(
+      onTap: _pickWarehouse,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: 'materials.field_address'.tr(),
+          border: const OutlineInputBorder(),
+          prefixIcon: const HIcon(Icons.location_on_outlined,
+              size: 20, color: AppColors.primaryGreen),
+        ),
+        child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
       ),
     );
   }

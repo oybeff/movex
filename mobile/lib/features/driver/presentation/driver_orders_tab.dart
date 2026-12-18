@@ -22,12 +22,14 @@ import '../../owner_home/presentation/pages/my_equipment_page.dart';
 import '../../taxi/data/taxi_geo.dart';
 import '../data/delivery_api.dart';
 import '../data/driver_api.dart';
+import '../data/truck_jobs.dart';
 import 'delivery_incoming_page.dart';
 import '../../freight/data/freight_api.dart';
 import 'freight_driver_pages.dart';
 import 'delivery_order_page.dart';
+import '../../auth/presentation/widgets/email_prompt.dart';
 import 'delivery_setup_page.dart';
-import 'driver_equipment_step.dart';
+import 'add_machine_page.dart';
 import 'driver_incoming_page.dart';
 import 'driver_order_page.dart';
 import 'driver_ui.dart';
@@ -131,6 +133,7 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
     WidgetsBinding.instance.removeObserver(this);
     if (PushService.instance.onIncoming == _refresh) PushService.instance.onIncoming = null;
     _poll?.cancel();
+    _posSub?.cancel();
     super.dispose();
   }
 
@@ -140,6 +143,8 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
       _restartPolling();
     } else {
       _poll?.cancel();
+      // 'inactive' — shtorka yoki tizim oynasi, GPS ni uzmaymiz
+      if (state == AppLifecycleState.paused) _stopPosition();
     }
   }
 
@@ -179,6 +184,7 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
     if (!mounted) return;
     setState(() => _here = here);
     _moveTo(here.point);
+    EmailPrompt.maybeShow(context);
   }
 
   Future<void> _loadDeliveryProfile() async {
@@ -198,40 +204,6 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
     _refresh();
   }
 
-  /// Нет ни техники, ни грузовика — спросить, с чего начать.
-  Future<String?> _askWhatYouHave() {
-    return showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AppPalette.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('driver.what_you_have'.tr(), style: AppTypography.h2),
-              const SizedBox(height: 12),
-              ListTile(
-                leading: const HIcon(Icons.construction_rounded, color: AppPalette.brand),
-                title: Text('driver.have_equipment'.tr()),
-                subtitle: Text('driver.have_equipment_hint'.tr()),
-                onTap: () => Navigator.of(ctx).pop('equipment'),
-              ),
-              ListTile(
-                leading: const HIcon(Icons.local_shipping_outlined, color: AppPalette.brand),
-                title: Text('driver.have_truck'.tr()),
-                subtitle: Text('driver.have_truck_hint'.tr()),
-                onTap: () => Navigator.of(ctx).pop('truck'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _loadVerification() async {
     try {
       _verification = await _api.verification();
@@ -241,25 +213,15 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
   /// Регистрация водителя по макету 00: нет техники — R4, затем документы.
   Future<void> _startVerification() async {
     if (_equipment.isEmpty && !_isDeliveryDriver) {
-      final what = await _askWhatYouHave();
-      if (what == null || !mounted) return;
-      if (what == 'truck') {
-        await _openDeliverySetup();
-        if (!_isDeliveryDriver || !mounted) return;
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DriverVerificationPage()));
-        await _loadVerification();
-        if (mounted) setState(() {});
-        return;
-      }
-    }
-    if (_equipment.isEmpty && !_isDeliveryDriver) {
+      // Один список: и грузовики, и спецтехника
       final added = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (_) => const DriverEquipmentStep()),
+        MaterialPageRoute(builder: (_) => const AddMachinePage()),
       );
       if (added != true || !mounted) return;
       try {
         _equipment = await _api.myEquipment();
       } catch (_) {}
+      await _loadDeliveryProfile();
     }
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DriverVerificationPage()));
@@ -282,6 +244,7 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
     } else {
       _onlineSince = null;
       await prefs.remove(_onlineSinceKey);
+      _stopPosition();
     }
     setState(() => _online = v);
     if (!v) {
@@ -291,23 +254,42 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
     _restartPolling();
   }
 
-  /// Joriy nuqta: avval yangi (5 s gacha kutamiz), bo'lmasa oxirgi ma'lum.
-  /// Yangi nuqta bo'lmasa ham heartbeat ketadi — server «GPS yo'q» deb
-  /// ko'rsatadi, «oflayn» emas.
+  /// GPS — BITTA doimiy obuna, haydovchi onlayn ekan. Ilgari har 10 s da
+  /// getCurrentPosition chaqirilardi: GPS qayta-qayta yoqilib-o'chardi, va
+  /// o'chirish tizimda osilib qolsa, butun ilova qotardi (18.12.2026,
+  /// emulyator: «Onlayn» turibdi, buyurtma esa kelmaydi).
+  StreamSubscription<Position>? _posSub;
+  Position? _pos;
+
+  void _watchPosition() {
+    if (_posSub != null) return;
+    _posSub = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+    ).listen(
+      (p) {
+        _pos = p;
+        _here = TaxiPlace(p.latitude, p.longitude);
+      },
+      // GPS o'chirildi — keyingi oprosda qayta ulanamiz
+      onError: (_) => _stopPosition(),
+      cancelOnError: true,
+    );
+  }
+
+  void _stopPosition() {
+    _posSub?.cancel();
+    _posSub = null;
+    _pos = null;
+  }
+
+  /// Nuqta bo'lmasa ham ketadi — server «GPS yo'q» deb ko'rsatadi, «oflayn»
+  /// emas. Eski nuqta (2 daqiqadan oshgan) yangi deb yuborilmaydi.
   Future<void> _sendHeartbeat() async {
+    _watchPosition();
     try {
-      Position? pos;
-      try {
-        pos = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 5),
-          ),
-        );
-      } catch (_) {
-        pos = await Geolocator.getLastKnownPosition();
-      }
-      if (pos != null) _here = TaxiPlace(pos.latitude, pos.longitude);
+      var pos = _pos;
+      if (pos != null && DateTime.now().difference(pos.timestamp).inMinutes >= 2) pos = null;
+      pos ??= await Geolocator.getLastKnownPosition().timeout(const Duration(seconds: 2), onTimeout: () => null);
       await _delivery.driverHeartbeat(
         online: true,
         lat: pos?.latitude,
@@ -434,6 +416,16 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeliveryOrderPage(order: o)));
     await _refresh();
   }
+
+  /// Заказы, которые ждут водителя: (название, «вам поступит», открыть).
+  List<(String, double, VoidCallback)> get _waiting => [
+        for (final i in _incoming)
+          ('${orderTitle(i.equipmentType, i.tariff)} · ${i.deliveryAddress ?? ''}', i.youReceive, () => _openIncoming(i)),
+        for (final f in _fIncoming)
+          ('${f.fromAddress ?? '—'} → ${f.toAddress ?? '—'}', f.youReceive, () => _openFreightIncoming(f)),
+        for (final d in _dIncoming)
+          ('${d.title} → ${d.deliveryAddress ?? '—'}', d.youReceive, () => _openDeliveryIncoming(d)),
+      ];
 
   /// Активная доставка стройматериала вместо листа «ждём заказы».
   Widget _activeDeliveryCard(DeliveryOrder o) {
@@ -644,7 +636,17 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
     return _orders.where((o) => o.status == 'completed' && !o.updatedAt.isBefore(day)).toList();
   }
 
-  double get _todayEarning => _todayDone.fold(0, (s, o) => s + o.earning);
+  /// Рейсы грузовика, закрытые сегодня.
+  List<TruckJob> get _todayJobs {
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    return TruckJob.from(_fOrders, _dOrders).where((j) => j.done && !j.doneAt.isBefore(day)).toList();
+  }
+
+  int get _todayCount => _todayDone.length + _todayJobs.length;
+
+  double get _todayEarning =>
+      _todayDone.fold<double>(0, (s, o) => s + o.earning) + _todayJobs.fold<double>(0, (s, j) => s + j.earning);
 
   String get _initials {
     final parts = (_me?.fullName ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -829,7 +831,16 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () async {
-              if (eq == null) return _startVerification();
+              if (eq == null && !_isDeliveryDriver) return _startVerification();
+              if (eq == null) {
+                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddMachinePage()));
+                await _loadDeliveryProfile();
+                try {
+                  _equipment = await _api.myEquipment();
+                } catch (_) {}
+                if (mounted) setState(() {});
+                return;
+              }
               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyEquipmentPage()));
               try {
                 _equipment = await _api.myEquipment();
@@ -883,7 +894,7 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
         Row(children: [
           DStat(money(_todayEarning), 'driver.today'.tr()),
           const SizedBox(width: 8),
-          DStat('${_todayDone.length}', 'driver.orders_count'.tr()),
+          DStat('$_todayCount', 'driver.orders_count'.tr()),
           const SizedBox(width: 8),
           DStat('${_orders.where((o) => o.scheduled).length}', 'driver.scheduled_short'.tr()),
         ]),
@@ -929,7 +940,14 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                     Text(
                       reg
-                          ? [p!.plate, 'driver.delivery_cats_n'.tr(args: ['${p.categories.length}'])]
+                          ? [
+                              p!.plate,
+                              // Чего не хватает, чтобы заказы приходили, — сразу на главной
+                              if (p.needsBody)
+                                'driver.delivery_pick_body'.tr()
+                              else if (p.categories.isNotEmpty)
+                                'driver.delivery_cats_n'.tr(args: ['${p.categories.length}']),
+                            ]
                               .whereType<String>()
                               .join(' · ')
                           : 'driver.delivery_add_hint'.tr(),
@@ -999,24 +1017,26 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
           ],
         ),
         const SizedBox(height: 2),
-        Text('driver.nearby_n'.tr(args: ['${_incoming.length}']),
+        Text('driver.nearby_n'.tr(args: ['${_waiting.length}']),
             style: const TextStyle(fontSize: 13, color: AppPalette.textSecondary)),
         const SizedBox(height: 12),
         Row(children: [
           DStat(money(_todayEarning), 'driver.today'.tr()),
           const SizedBox(width: 8),
-          DStat('${_todayDone.length}', 'driver.orders_count'.tr()),
+          DStat('$_todayCount', 'driver.orders_count'.tr()),
           const SizedBox(width: 8),
           DStat(online, 'driver.online'.tr()),
         ]),
-        for (final i in _incoming.take(3)) ...[
+        // Ждущие заказы ВСЕХ видов: пропустил экран на 30 секунд — заказ
+        // можно открыть отсюда, пока его никто не взял.
+        for (final (title, sum, open) in _waiting.take(3)) ...[
           const SizedBox(height: 8),
           Material(
             color: DChip.blueBg,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
-              onTap: () => _openIncoming(i),
+              onTap: open,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
@@ -1024,11 +1044,11 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
                     const HIcon(Icons.bolt_rounded, color: AppPalette.brand, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text('${orderTitle(i.equipmentType, i.tariff)} · ${i.deliveryAddress ?? ''}',
+                      child: Text(title,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 13, color: AppPalette.brand, fontWeight: FontWeight.w500)),
                     ),
-                    Text(money(i.youReceive),
+                    Text(money(sum),
                         style: const TextStyle(fontSize: 13, color: AppPalette.brand, fontWeight: FontWeight.w700)),
                   ],
                 ),

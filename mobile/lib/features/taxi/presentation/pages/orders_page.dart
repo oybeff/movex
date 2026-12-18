@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/equipment_types.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/error_handler.dart';
+import '../../data/client_jobs.dart';
 import '../../data/taxi_service.dart';
 import '../widgets/taxi_sheets.dart';
 import '../widgets/taxi_ui.dart';
@@ -23,6 +24,8 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   final _api = TaxiService();
   List<OrderCard>? _cards; // null — B7, идёт загрузка
+  /// Грузовики и материалы — рядом с техникой.
+  List<ClientJob> _jobs = const [];
   bool _history = false;
   bool _busy = false;
 
@@ -38,7 +41,11 @@ class _OrdersPageState extends State<OrdersPage> {
 
   Future<void> _load() async {
     try {
-      final cards = await _api.clientCards(context.locale.languageCode);
+      final lang = context.locale.languageCode;
+      final jobs = await ClientJob.load();
+      if (!mounted) return;
+      _jobs = jobs;
+      final cards = await _api.clientCards(lang);
       if (mounted) setState(() => _cards = cards);
     } catch (e) {
       if (!mounted) return;
@@ -54,6 +61,17 @@ class _OrdersPageState extends State<OrdersPage> {
     l.sort((a, b) => at(b).compareTo(at(a)));
     return l;
   }
+
+  List<ClientJob> get _activeJobs => _jobs.where((j) => j.active).toList();
+  List<ClientJob> get _pastJobs => _jobs.where((j) => !j.active).toList();
+
+  Widget _jobCard(ClientJob j) => _JobView(
+        job: j,
+        onTap: () async {
+          await j.open(context);
+          if (mounted) _load();
+        },
+      );
 
   Future<void> _cancel(OrderCard c) async {
     final reason = await confirmCancel(context);
@@ -85,6 +103,8 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget build(BuildContext context) {
     final cards = _cards;
     final list = _history ? _past : _active;
+    final jobs = _history ? _pastJobs : _activeJobs;
+    final activeCount = _active.length + _activeJobs.length;
     return Scaffold(
       backgroundColor: AppPalette.page,
       body: SafeArea(
@@ -97,9 +117,9 @@ class _OrdersPageState extends State<OrdersPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
               child: _Tabs(
-                left: cards == null || _active.isEmpty
+                left: cards == null || activeCount == 0
                     ? 'taxi.tab_active'.tr()
-                    : 'taxi.tab_active_n'.tr(args: ['${_active.length}']),
+                    : 'taxi.tab_active_n'.tr(args: ['$activeCount']),
                 right: 'taxi.tab_history'.tr(),
                 rightOn: _history,
                 onChanged: (v) => setState(() => _history = v),
@@ -108,11 +128,11 @@ class _OrdersPageState extends State<OrdersPage> {
             Expanded(
               child: cards == null
                   ? const _Skeleton()
-                  : list.isEmpty
+                  : list.isEmpty && jobs.isEmpty
                       ? _Empty(
                           // Tarixda buyurtma bor, faollari yo'q: «Hali buyurtma
                           // yo'q» yolg'on bo'lardi.
-                          title: cards.isNotEmpty && !_history
+                          title: (cards.isNotEmpty || _jobs.isNotEmpty) && !_history
                               ? 'taxi.no_active_orders_title'.tr()
                               : 'taxi.no_orders_title'.tr(),
                           onOrder: () => Navigator.of(context).popUntil((r) => r.isFirst),
@@ -132,6 +152,7 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   List<Widget> _activeList(List<OrderCard> list) => [
+        for (final j in _activeJobs) ...[_jobCard(j), const SizedBox(height: 12)],
         for (final c in list) ...[
           _CardView(
             card: c,
@@ -152,8 +173,12 @@ class _OrdersPageState extends State<OrdersPage> {
   List<Widget> _historyList(List<OrderCard> list) {
     final out = <Widget>[];
     String? month;
-    for (final c in list) {
-      final d = c.startAt ?? c.createdAt ?? DateTime.now();
+    // Все виды заказов одной лентой по дате
+    final all = <(DateTime, OrderCard?, ClientJob?)>[
+      for (final c in list) (c.startAt ?? c.createdAt ?? DateTime.now(), c, null),
+      for (final j in _pastJobs) (j.createdAt, null, j),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    for (final (d, card, job) in all) {
       final m = '${'taxi.month_name_${d.month}'.tr()} ${d.year}';
       if (m != month) {
         month = m;
@@ -162,6 +187,13 @@ class _OrdersPageState extends State<OrdersPage> {
           ..add(GroupLabel(m))
           ..add(const SizedBox(height: 12));
       }
+      if (job != null) {
+        out
+          ..add(_jobCard(job))
+          ..add(const SizedBox(height: 12));
+        continue;
+      }
+      final c = card!;
       final cancelled = c.stage == 'cancelled';
       out
         ..add(_CardView(
@@ -317,6 +349,69 @@ class _CardView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Карточка грузовика или материала — вид тот же, что у техники.
+class _JobView extends StatelessWidget {
+  const _JobView({required this.job, required this.onTap});
+
+  final ClientJob job;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppPalette.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(color: AppPalette.page, borderRadius: BorderRadius.circular(12)),
+                  alignment: Alignment.center,
+                  child: job.photo(AppPalette.page),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(job.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: cardTitleStyle),
+                    const SizedBox(height: 2),
+                    Text(
+                      job.status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: cardSubStyle.copyWith(
+                          color: job.active ? AppPalette.textBrand : AppPalette.textSecondary,
+                          fontWeight: job.active ? FontWeight.w600 : FontWeight.w400),
+                    ),
+                  ]),
+                ),
+                Text(taxiDate(job.createdAt, withTime: job.active), style: cardSubStyle),
+              ]),
+              const SizedBox(height: 12),
+              Container(height: 1, color: AppPalette.borderDefault),
+              const SizedBox(height: 12),
+              if ((job.from ?? '').isNotEmpty) ...[_Point('point_a', job.from!), const SizedBox(height: 6)],
+              _Point('point_b', job.to ?? '—'),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: Text(
+                    "${formatSum(job.cancelled ? 0 : job.total)} ${'common.currency'.tr()}",
+                    style: cardTitleStyle.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                if (job.active) SmallButton('taxi.track'.tr(), onTap: onTap),
+              ]),
+            ]),
+          ),
+        ),
+      );
 }
 
 const cardTitleStyle = TextStyle(

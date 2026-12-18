@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_logo.dart';
 import '../../../listings/presentation/pages/listings_page.dart';
 import '../../../settings/presentation/pages/privacy_page.dart';
 import '../../../settings/presentation/pages/terms_page.dart';
+import '../../data/client_jobs.dart';
 import '../../data/card_api.dart';
 import '../../data/taxi_service.dart';
 import '../widgets/taxi_ui.dart';
@@ -72,9 +73,10 @@ class _TaxiProfilePageState extends State<TaxiProfilePage> {
     try {
       final orders = await OrderService().getOrders();
       final done = orders.where((o) => o.status == 'completed');
+      final jobs = await ClientJob.load();
       if (mounted) {
         setState(() {
-          _orders = orders.length;
+          _orders = orders.length + jobs.length;
           // Часы работы: у тарифных заказов они есть, у посуточных — нет.
           _hours = done.fold<int>(0, (s, o) => s + (o.hours ?? 0));
         });

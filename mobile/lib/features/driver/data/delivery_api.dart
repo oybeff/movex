@@ -28,6 +28,9 @@ class DeliveryProfile {
 
   /// tent | open — кузов для «Yuk tashish».
   String? get bodyType => j['body_type'] as String?;
+
+  /// У машины несколько кузовов, а водитель свой не указал.
+  bool get needsBody => bodyType == null && (j['vehicle'] as Map?)?['has_body_choice'] == true;
   double? get pricePerKm => _numOrNull(j['price_per_km']);
   double? get baseFee => _numOrNull(j['base_fee']);
   Map<String, double> get categories => {
@@ -86,6 +89,9 @@ class DeliveryOrder {
   String? get sellerPhone => j['seller_phone'] as String?;
   String? get comment => j['comment'] as String?;
   DateTime get createdAt => DateTime.tryParse('${j['created_at']}')?.toLocal() ?? DateTime.now();
+
+  /// Когда заказ меняли в последний раз — у закрытого это время закрытия.
+  DateTime get updatedAt => DateTime.tryParse('${j['updated_at']}')?.toLocal() ?? createdAt;
 
   /// Едет или везёт: держит водителя, новые доставки не показываются.
   bool get active =>

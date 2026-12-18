@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../data/driver_api.dart';
+import '../data/truck_jobs.dart';
+import 'delivery_order_page.dart';
+import 'freight_driver_pages.dart';
 import 'driver_order_page.dart';
 import 'driver_ui.dart';
 import '../../../core/widgets/equipment_type_icon.dart';
@@ -25,6 +28,7 @@ class _DriverHistoryTabState extends State<DriverHistoryTab> {
   _Seg _seg = _Seg.active;
   List<DriverOrder> _orders = const [];
   Map<int, DriverEquipment> _eq = const {};
+  List<TruckJob> _jobs = const [];
   bool _loading = true;
 
   @override
@@ -39,8 +43,10 @@ class _DriverHistoryTabState extends State<DriverHistoryTab> {
       final me = await AuthService().getUserId();
       final orders = me == null ? <DriverOrder>[] : await _api.myOrders(me);
       final eq = await _api.myEquipment();
+      final jobs = await TruckJob.load();
       if (!mounted) return;
       setState(() {
+        _jobs = jobs;
         _orders = orders..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         _eq = eq;
       });
@@ -55,6 +61,19 @@ class _DriverHistoryTabState extends State<DriverHistoryTab> {
         _Seg.scheduled => _orders.where((o) => o.scheduled || o.status == 'pending').toList(),
         _Seg.history => _orders.where((o) => !o.active && o.status != 'pending').toList(),
       };
+
+  List<TruckJob> get _jobList => switch (_seg) {
+        _Seg.active => _jobs.where((j) => j.active).toList(),
+        _Seg.scheduled => const [],
+        _Seg.history => _jobs.where((j) => !j.active).toList(),
+      };
+
+  Future<void> _openJob(TruckJob j) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => j.freight != null ? FreightDriverOrderPage(order: j.freight!) : DeliveryOrderPage(order: j.delivery!),
+    ));
+    _load();
+  }
 
   Future<void> _open(DriverOrder o) async {
     if (o.active) {
@@ -72,6 +91,7 @@ class _DriverHistoryTabState extends State<DriverHistoryTab> {
   @override
   Widget build(BuildContext context) {
     final list = _list;
+    final jobs = _jobList;
     return Scaffold(
       backgroundColor: AppPalette.page,
       body: SafeArea(
@@ -90,19 +110,71 @@ class _DriverHistoryTabState extends State<DriverHistoryTab> {
               const SizedBox(height: 12),
               if (_loading)
                 const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
-              else if (list.isEmpty)
+              else if (list.isEmpty && jobs.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(32),
                   child: Text('driver.no_orders'.tr(),
                       textAlign: TextAlign.center, style: const TextStyle(color: AppPalette.textSecondary)),
                 )
-              else
+              else ...[
+                for (final j in jobs) ...[
+                  _JobCard(job: j, onTap: () => _openJob(j)),
+                  const SizedBox(height: 10),
+                ],
                 for (final o in list) ...[
                   _OrderCard(order: o, equipment: _eq[o.equipmentId], onTap: () => _open(o)),
                   const SizedBox(height: 10),
                 ],
+              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Рейс грузовика в списке: маршрут, дата, сколько получил.
+class _JobCard extends StatelessWidget {
+  const _JobCard({required this.job, required this.onTap});
+
+  final TruckJob job;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, bg, fg) = job.active
+        ? ('driver.seg_active'.tr(), DChip.blueBg, AppPalette.brand)
+        : job.done
+            ? ('freight.st_done'.tr(), AppPalette.successSubtle, AppPalette.textSuccess)
+            : ('freight.st_cancelled'.tr(), AppPalette.page, AppPalette.textSecondary);
+    return Material(
+      color: AppPalette.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                child: Text('${job.title} · #${job.id}',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              ),
+              DChip(label, bg: bg, fg: fg),
+            ]),
+            const SizedBox(height: 4),
+            Text(job.route, style: const TextStyle(fontSize: 13, color: AppPalette.textSecondary)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                child: Text(DateFormat('dd.MM.yyyy HH:mm').format(job.createdAt),
+                    style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
+              ),
+              Text(money(job.earning), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ]),
+          ]),
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'material_track_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/material_types.dart';
@@ -149,7 +150,17 @@ class _MaterialOrdersPageState extends State<MaterialOrdersPage> {
                           padding: const EdgeInsets.all(16),
                           itemCount: _orders.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 12),
-                          itemBuilder: (_, i) => _card(_orders[i]),
+                          // Покупателю — заказ на карте: поиск, водитель в пути
+                          itemBuilder: (_, i) => widget.asSeller
+                              ? _card(_orders[i])
+                              : GestureDetector(
+                                  onTap: () async {
+                                    await Navigator.of(context).push(MaterialPageRoute(
+                                        builder: (_) => MaterialTrackPage(order: _orders[i])));
+                                    _load();
+                                  },
+                                  child: _card(_orders[i]),
+                                ),
                         ),
             ),
     );

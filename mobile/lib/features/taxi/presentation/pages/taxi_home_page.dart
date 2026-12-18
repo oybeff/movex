@@ -26,6 +26,8 @@ import '../../data/app_status.dart';
 import '../../../../core/services/equipment_catalog.dart';
 import 'catalog_all_page.dart';
 import '../../../../core/widgets/h_icon.dart';
+import '../../../auth/presentation/widgets/email_prompt.dart';
+import '../../data/client_jobs.dart';
 import '../../../freight/presentation/freight_flow.dart';
 import '../../../../core/services/permission_service.dart';
 import 'package:dio/dio.dart';
@@ -169,6 +171,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
 
   @override
   void dispose() {
+    _jobTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     _clock?.cancel();
@@ -229,6 +232,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
     _status = AppStatus.last ?? await AppStatus.fetch();
     if (!await typesLoaded && _netLost) return;
     await _resume();
+    if (mounted && _step == _Step.route) EmailPrompt.maybeShow(context);
   }
 
   static bool _isNetErr(Object e) =>
@@ -333,8 +337,53 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
     } catch (_) {}
   }
 
+  /// Живой заказ на грузовик или материал — плашка на главной.
+  ClientJob? _job;
+
+  Future<void> _loadJob() async {
+    final job = (await ClientJob.load()).where((j) => j.active).firstOrNull;
+    if (!mounted) return;
+    setState(() => _job = job);
+    // Плашка живая: водитель нашёлся, приехал, заказ закрыт
+    _jobTimer?.cancel();
+    if (job == null) return;
+    _jobTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      // Поверх главной открыт другой экран — ждём, пока вернутся
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) _loadJob();
+    });
+  }
+
+  Timer? _jobTimer;
+
+  Widget _jobNotice(ClientJob j) => GestureDetector(
+        onTap: () async {
+          await j.open(context);
+          _loadJob();
+        },
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          decoration: BoxDecoration(
+            color: AppPalette.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            boxShadow: AppShadows.floating,
+          ),
+          child: Row(children: [
+            SizedBox(width: 56, height: 40, child: Center(child: j.photo(AppPalette.surface))),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(j.status, style: AppTypography.bodyMedium),
+                Text(j.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.captionS),
+              ]),
+            ),
+            const TaxiIcon('chevron_right', size: 20),
+          ]),
+        ),
+      );
+
   Future<void> _resume() async {
     _loadSaved();
+    _loadJob();
     try {
       final mine = await _api.myRequests();
       if (!mounted) return;
@@ -410,26 +459,35 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
     _moveMap(place);
   }
 
+  /// Вернулись из заказа грузовика или материала: если заказ живой —
+  /// главная с плашкой, а не выбор техники.
+  Future<void> _afterJob() async {
+    if (!mounted) return;
+    await _loadJob();
+    if (mounted && _job != null && _step == _Step.type) setState(() => _step = _Step.route);
+  }
+
   Future<void> _pickType(String type) async {
     if (type == 'materials') {
-      Navigator.of(context).push(
+      await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const MaterialsCatalogPage()),
       );
+      if (mounted) _afterJob();
       return;
     }
     // «Yuk tashish» — перевозка груза клиента А→Б на грузовике (24.11.2026),
     // а не самосвал по часам, как было.
-    // Шаги Y1–Y8 макета: марка → модель → кузов → груз → маршрут → цена.
-    if (type == 'freight') {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => FreightBrandPage(from: _from)));
-      return;
-    }
-    if (type == 'delivery') {
-      openSmallDelivery(context, _from);
-      return;
-    }
-    if (type.startsWith('truck:')) {
-      openFreightWithVehicle(context, _from, type.substring(6));
+    // Один экран, как у экскаватора; «Yetkazib berish» — он же: список
+    // начинается с малых машин.
+    if (type == 'freight' || type == 'delivery' || type.startsWith('truck:')) {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => FreightOrderPage(
+          from: _from,
+          vehicleCode: type.startsWith('truck:') ? type.substring(6) : null,
+          onClosed: _afterJob,
+        ),
+      ));
+      if (mounted) _afterJob();
       return;
     }
     setState(() {
@@ -974,6 +1032,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
     final nav = await Navigator.of(context).push<TaxiNav>(
       MaterialPageRoute(builder: (_) => const TaxiProfilePage()),
     );
+    _loadJob();
     if (nav == null || !mounted) return;
     final r = nav.repeat;
     if (r == null) {
@@ -1318,7 +1377,9 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
                     )
                   : _activeBanner
                       ? _activeNotice()
-                      : TaxiGeo.denied
+                      : _job != null
+                          ? _jobNotice(_job!)
+                          : TaxiGeo.denied
                           ? _notice(
                               icon: 'location_off',
                               iconBg: AppPalette.page,

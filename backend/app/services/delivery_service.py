@@ -26,7 +26,7 @@
   при завершении.
 """
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import ROUND_CEILING, Decimal
 from typing import List, Optional
 
@@ -158,8 +158,9 @@ def save_profile(db: Session, user: User, data) -> dict:
     p.price_per_km = data.price_per_km
     p.base_fee = data.base_fee
     # Кузов нужен для «Yuk tashish» (клиент выбирает тип кузова). Для
-    # стройматериалов он не важен, поэтому не обязателен: без кузова
-    # водителю не придут перевозки, где клиент кузов выбрал.
+    # стройматериалов он не важен, поэтому сервером не требуется: без кузова
+    # водителю приходят перевозки с любым кузовом этой машины. Новое
+    # приложение кузов спрашивает обязательно.
     bodies = vehicle.body_list
     if data.body_type is not None and bodies and data.body_type not in bodies:
         raise HTTPException(400, "Bu mashinada bunday kuzov yo'q")
@@ -184,6 +185,19 @@ def heartbeat(db: Session, user: User, online: bool,
         p.longitude = longitude
         p.location_at = _now()
     db.commit()
+
+
+def live_point(db: Session, user_id: int) -> tuple:
+    """(lat, lon) водителя, если точка свежая (4 минуты), иначе (None, None)."""
+    from app.models.admin_p5 import DriverLocation
+    from app.services.order_flow_service import LIVE_MAX_AGE_S
+
+    dl = db.query(DriverLocation).filter(DriverLocation.user_id == user_id).first()
+    if dl is None or dl.latitude is None or dl.longitude is None or dl.location_at is None:
+        return None, None
+    if dl.location_at < _now() - timedelta(seconds=LIVE_MAX_AGE_S):
+        return None, None
+    return float(dl.latitude), float(dl.longitude)
 
 
 # ---------------------------------------------------------------- подбор
@@ -211,7 +225,9 @@ def _matches(db: Session, order: MaterialOrder, product: MaterialProduct,
     """None — не подходит; иначе расстояние водителя до склада (или 0)."""
     if order.vehicle_code != p.vehicle_code:
         return None
-    if p.user_id in (order.buyer_id, order.seller_id):
+    # Продавец со своим грузовиком везёт свой товар сам — обычное дело, и
+    # заказ ему тоже приходит (до 18.12.2026 скрывался). Покупатель — нет.
+    if p.user_id == order.buyer_id:
         return None
     category = TYPE_TO_CATEGORY.get(product.material_type)
     if category is not None:

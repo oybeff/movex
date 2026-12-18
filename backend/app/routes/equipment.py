@@ -12,6 +12,7 @@ from app.core.roles import role_checker
 from app.core import media
 from app.core.internal_auth import require_internal_admin
 from app.core.equipment_types import EQUIPMENT_TYPES, normalize_type
+from app.core import equipment_specs
 import os
 from datetime import date, datetime
 
@@ -37,6 +38,7 @@ def create_equipment(
     data = equipment_in.dict()
     # Turni kodga keltiramiz: eski mobil ilovalar hali erkin matn yuboradi.
     data["type"] = normalize_type(data.get("type"))
+    data["specs"] = equipment_specs.clean(data["type"], data.get("specs"))
     eq = Equipment(**data, owner_id=current_user.id)
     db.add(eq)
     db.commit()
@@ -87,6 +89,12 @@ def list_equipment_types():
     foydalanadi — turlar erkin matn emas, qat'iy kodlar.
     """
     return EQUIPMENT_TYPES
+
+@router.get("/spec-fields")
+def equipment_spec_fields(type: str = Query(..., max_length=50)):
+    """Вопросы анкеты для типа. Без входа: ничего личного здесь нет."""
+    return equipment_specs.fields_for(normalize_type(type))
+
 
 @router.get("/nearby")
 def nearby_equipment(
@@ -224,6 +232,8 @@ def update_equipment(
     for field, value in equipment_in.dict(exclude_unset=True).items():
         if field == "type":
             value = normalize_type(value)
+        if field == "specs":
+            value = equipment_specs.clean(normalize_type(equipment_in.type or eq.type), value)
         setattr(eq, field, value)
 
     db.commit()

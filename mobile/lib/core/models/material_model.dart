@@ -138,7 +138,11 @@ class MaterialQuoteModel {
     required this.total,
     this.deliveryDistanceKm,
     this.vehicleName,
+    this.deliveryProblem,
   });
+
+  /// Почему заказать нельзя (нет склада или цены доставки) — текст сервера.
+  final String? deliveryProblem;
 
   double get weightTonnes => weightKg / 1000;
 
@@ -156,6 +160,7 @@ class MaterialQuoteModel {
       deliveryDistanceKm: _toDouble(json['delivery_distance_km']),
       deliveryFee: _toDouble(json['delivery_fee']) ?? 0,
       total: _toDouble(json['total']) ?? 0,
+      deliveryProblem: json['delivery_problem'] as String?,
     );
   }
 }
@@ -242,6 +247,15 @@ class MaterialOrderModel {
   final String? vehicleName;
   final double? driverFee;
 
+  /// Склад, адрес доставки и живая точка водителя — для карты.
+  final String? pickupAddress;
+  final double? pickupLat;
+  final double? pickupLon;
+  final double? deliveryLat;
+  final double? deliveryLon;
+  final double? driverLat;
+  final double? driverLon;
+
   const MaterialOrderModel({
     required this.id,
     required this.buyerId,
@@ -273,6 +287,13 @@ class MaterialOrderModel {
     this.driverPlate,
     this.vehicleName,
     this.driverFee,
+    this.pickupAddress,
+    this.pickupLat,
+    this.pickupLon,
+    this.deliveryLat,
+    this.deliveryLon,
+    this.driverLat,
+    this.driverLon,
   });
 
   bool get cashDelivery => deliveryPayment == 'cash';
@@ -322,6 +343,13 @@ class MaterialOrderModel {
       driverPlate: json['driver_plate'] as String?,
       vehicleName: json['vehicle_name'] as String?,
       driverFee: _toDouble(json['driver_fee']),
+      pickupAddress: json['pickup_address'] as String?,
+      pickupLat: _toDouble(json['pickup_latitude']),
+      pickupLon: _toDouble(json['pickup_longitude']),
+      deliveryLat: _toDouble(json['delivery_latitude']),
+      deliveryLon: _toDouble(json['delivery_longitude']),
+      driverLat: _toDouble(json['driver_latitude']),
+      driverLon: _toDouble(json['driver_longitude']),
     );
   }
 }

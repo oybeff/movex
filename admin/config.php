@@ -514,6 +514,29 @@ function internalApiGet(string $path, bool $raw = false): array {
 /**
  * Utility Functions
  */
+/**
+ * Texnika anketasi (equipment.specs): [['label' => 'Yurish qismi', 'value' => 'Zanjirli'], ...].
+ * Savollar va variantlar nomi serverda (equipment_specs.py) — bu yerda takrorlanmaydi.
+ */
+function equipmentSpecRows(array $eq): array {
+    $specs = json_decode((string) ($eq['specs'] ?? ''), true);
+    if (!is_array($specs) || !$specs) return [];
+    $res = internalApiGet('/equipment/spec-fields?type=' . rawurlencode((string) $eq['type']));
+    $fields = $res['data'] ?? [];
+    $rows = [];
+    foreach (is_array($fields) ? $fields : [] as $f) {
+        if (!empty($f['column']) || !isset($specs[$f['key']])) continue;
+        $v = $specs[$f['key']];
+        if ($f['kind'] === 'choice') {
+            foreach ($f['options'] as $o) if ($o['code'] === $v) $v = $o['uz'];
+        } else {
+            $v = trim($v . ' ' . ($f['unit_uz'] ?? ''));
+        }
+        $rows[] = ['label' => $f['uz'], 'value' => (string) $v];
+    }
+    return $rows;
+}
+
 function formatBytes($bytes, $precision = 2) {
     $units = ['B', 'KB', 'MB', 'GB', 'TB'];
     
