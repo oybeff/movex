@@ -5,8 +5,8 @@ import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:movex_go/features/driver/presentation/driver_payout_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,7 +36,6 @@ void main() {
       final font = FontLoader('Inter')..addFont(rootBundle.load('assets/fonts/Inter-Regular.ttf'));
       await font.load();
       await EasyLocalization.ensureInitialized();
-      await initializeDateFormatting();
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((r) async {
         final body = await utf8.decoder.bind(r).join();
