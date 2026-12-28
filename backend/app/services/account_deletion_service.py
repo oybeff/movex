@@ -204,6 +204,9 @@ def delete_account(db: Session, user: User) -> None:
         card.status = "deleted"
         card.is_default = False
 
+    from app.services import traffic_service
+    traffic_service.forget_user(db, user.id)
+
     # --- shaxsiy ma'lumot ---
     user.full_name = t("account_delete.deleted_name", "uz")
     user.phone = f"deleted-{user.id}"

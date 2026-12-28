@@ -1,6 +1,6 @@
 MoveX GO maxfiylik siyosati
 
-MoveX GO (uz.movexgo.app) va MoveX GO Driver (uz.movexgo.driver) ilovalari hamda movexgo.uz sayti. 2026-yil 1-dekabr tahriri.
+MoveX GO (uz.movexgo.app) va MoveX GO Driver (uz.movexgo.driver) ilovalari hamda movexgo.uz sayti. 2026-yil 28-dekabr tahriri.
 
 MoveX GO — O‘zbekistonda qurilish texnikasini ijaraga olish va qurilish materiallarini sotib olish xizmati. Quyida qanday ma’lumot yig‘ilishi, nima uchun, kimga ko‘rinishi, kimga uzatilishi va hisobni qanday o‘chirish mumkinligi yozilgan.
 
@@ -17,6 +17,7 @@ MoveX GO — O‘zbekistonda qurilish texnikasini ijaraga olish va qurilish mate
 • Buyurtmalar, balans va to‘lovlar: buyurtmalar, to‘ldirishlar, yechib olishlar, komissiyalar tarixi.
 • Karta raqami va karta egasining ismi — faqat pul yechib olsangiz. Pulni o‘tkazish uchun kerak va pul yechish arizasi bilan birga saqlanadi.
 • Serverning texnik yozuvlari (so‘rov vaqti, IP-manzil) — suiiste’mollardan himoya va xatolarni tahlil qilish uchun. Cheklangan muddat saqlanadi.
+• Qayerdan kelganingiz — havoladagi reklama belgisi, movexgo.uz saytiga tashrif, ilova o‘rnatilgan sana va versiyasi. Buning uchun brauzer va ilovaga tasodifiy raqam beriladi; kirgandan so‘ng o‘rnatish raqami akkauntga bog‘lanadi, akkaunt o‘chirilganda bu bog‘lanish ham o‘chadi. Qaysi reklama ishlayotganini bilish uchun kerak. Bu ma’lumotni reklama tarmoqlariga bermaymiz.
 
 PIN-kod va barmoq izi yoki yuz orqali kirish faqat telefoningizda saqlanadi. Ular serverga yuborilmaydi, biometrik ma’lumotning o‘zini ilova olmaydi: tekshiruvni telefon tizimi bajaradi.
 

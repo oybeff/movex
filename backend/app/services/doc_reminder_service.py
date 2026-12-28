@@ -75,7 +75,7 @@ def run_due(db: Session, now: Optional[datetime] = None, only: Optional[List[int
         notification_service.create_localized(
             db, user_id, "system", "driver_docs_reminder.title",
             "driver_docs_reminder.partial" if uploaded else "driver_docs_reminder.none",
-            left=len(REQUIRED) - uploaded, total=len(REQUIRED),
+            screen="documents", left=len(REQUIRED) - uploaded, total=len(REQUIRED),
         )
     if rows:
         logger.info("doc reminders sent: %s", len(rows))

@@ -62,6 +62,9 @@ def touch_app_info(db, user, request) -> None:
         if flavor:
             user.app_flavor = flavor
         user.last_seen_at = now
+        # Установка (X-Install-Id) → аккаунт: аналитика рекламы
+        from app.services import traffic_service
+        traffic_service.link_user(db, user.id, h)
         db.commit()
     except Exception as e:  # noqa: BLE001 — statistika so'rovni yiqitmasin
         logger.warning("touch_app_info failed: %s", e)

@@ -774,6 +774,44 @@
   </div>
 
   <script>
+    // Reklama analitikasi: tashrif va «Google Play» bosilishi (/stat/*).
+    // Play havolasiga utm belgilar referrer bo'lib qo'shiladi — ilova
+    // birinchi ochilganda qaysi reklamadan kelganini shundan biladi.
+    // Xato bo'lsa havola odatdagidek ishlayveradi.
+    (function () {
+      var KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+      function store(s, k, v) { try { if (v === undefined) return s.getItem(k); s.setItem(k, v); } catch (e) {} return v; }
+      function send(path, app) {
+        try {
+          var body = JSON.stringify({ v: vid, q: q, r: ref, app: app || "" });
+          if (!(navigator.sendBeacon && navigator.sendBeacon(path, new Blob([body], { type: "application/json" }))))
+            fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true });
+        } catch (e) {}
+      }
+      var vid = store(localStorage, "mx_vid");
+      if (!vid) {
+        vid = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        store(localStorage, "mx_vid", vid);
+      }
+      var p = new URLSearchParams(location.search), out = new URLSearchParams();
+      KEYS.forEach(function (k) { if (p.get(k)) out.set(k, p.get(k).slice(0, 100)); });
+      var q = out.toString(), ref = document.referrer.slice(0, 1000);
+      if (q) store(sessionStorage, "mx_q", q); else q = store(sessionStorage, "mx_q") || "";
+      if (ref && ref.indexOf(location.host) < 0) store(sessionStorage, "mx_r", ref); else ref = store(sessionStorage, "mx_r") || "";
+      var host = "";
+      try { host = ref ? new URL(ref).hostname : ""; } catch (e) {}
+      send("/stat/visit");
+      document.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest('a[href*="play.google.com/store/apps/details"]');
+        if (!a) return;
+        try {
+          var u = new URL(a.href);
+          u.searchParams.set("referrer", q || "utm_source=" + encodeURIComponent(host || "movexgo.uz") + "&utm_medium=site");
+          a.href = u.toString();
+          send("/stat/click", u.searchParams.get("id") === "uz.movexgo.driver" ? "driver" : "client");
+        } catch (err) {}
+      }, true);
+    })();
     const CATALOG = [
       { img: "ekskavator", uz: ["Ekskavator", "Zanjirli, g‘ildirakli, mini"], ru: ["Экскаватор", "Гусеничный, колёсный, мини"] },
       { img: "avtokran", uz: ["Avtokran", "16 t dan 300 t gacha"], ru: ["Автокран", "От 16 до 300 т"] },

@@ -35,6 +35,7 @@ $navSections = [
         ['reviews', 'reviews.php', 'star', 'Sharhlar', $navCounts['reviews_flagged'], 'warn', 'equipment'],
     ],
     "Sovrinli o'yin" => [
+        ['analytics', 'analytics.php', 'chart-column', 'Reklama', null, '', 'promo'],
         ['promo_client', 'promo.php?aud=client', 'gift', 'Mijozlar aksiyasi', null, '', 'promo'],
         ['promo_driver', 'promo.php?aud=driver', 'trophy', 'Haydovchilar aksiyasi', null, '', 'promo'],
         ['promocodes', 'promocodes.php', 'ticket-percent', 'Promokod va blogerlar', null, '', 'promo'],

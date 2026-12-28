@@ -35,3 +35,4 @@ from app.models.admin_p5 import (  # noqa: E402,F401
 from app.models.promo import (  # noqa: E402,F401
     PromoCampaign, PromoDraw, PromoPrize, PromoSmsInvite, PromoTicket, PromoWinner, Referral,
 )
+from app.models.traffic_event import TrafficEvent  # noqa: E402,F401

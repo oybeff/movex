@@ -60,6 +60,7 @@ def create_localized(
     equipment_model: Optional[str] = None,
     commit: bool = True,
     language: Optional[str] = None,
+    screen: Optional[str] = None,
     **params,
 ):
     """
@@ -85,6 +86,7 @@ def create_localized(
         equipment_type,
         equipment_model,
         commit=commit,
+        screen=screen,
     )
 
 
@@ -108,6 +110,8 @@ def _push(db: Session, notification: Notification) -> None:
                 # звонок, когда заказ взял другой (push_service.cancel_ring).
                 # Атрибут не колонка — живёт только до отправки.
                 "ref": getattr(notification, "ring_ref", None),
+                # Какой экран открыть по нажатию (driver 1.0.31+): documents
+                "screen": getattr(notification, "push_screen", None),
             },
         )
     except Exception:
@@ -137,6 +141,7 @@ def create(
     equipment_type: Optional[str] = None,
     equipment_model: Optional[str] = None,
     commit: bool = True,
+    screen: Optional[str] = None,
 ) -> Optional[Notification]:
     """Bitta xabarnoma. Xato bo'lsa — jurnalga yozamiz va davom etamiz."""
     try:
@@ -149,6 +154,7 @@ def create(
             equipment_type=equipment_type,
             equipment_model=equipment_model,
         )
+        notification.push_screen = screen  # не колонка, живёт до отправки
         db.add(notification)
         if commit:
             db.commit()

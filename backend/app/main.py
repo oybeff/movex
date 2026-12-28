@@ -10,6 +10,7 @@ from app.routes import promo as promo_routes  # noqa: E402
 from app.routes import admin_ai as admin_ai_routes  # noqa: E402
 from app.routes import telegram_admin as telegram_admin_routes  # noqa: E402
 from app.routes import promo_codes as promo_code_routes  # noqa: E402
+from app.routes import traffic as traffic_routes  # noqa: E402
 from app.routes import (
     auth,
     users,
@@ -153,6 +154,8 @@ app.include_router(admin_ai_routes.router, prefix="/admin-ai", tags=["Admin AI"]
 app.include_router(telegram_admin_routes.router, prefix="/telegram", tags=["Telegram"])
 app.include_router(promo_code_routes.router, prefix="/promo-codes", tags=["Promo codes"])
 app.include_router(promo_code_routes.internal, prefix="/promo-codes/internal", tags=["Promo codes"])
+# Аналитика рекламы: визиты сайта и установки приложений
+app.include_router(traffic_routes.router, prefix="/stat", tags=["Traffic"])
 # movexgo.uz/r/KOD — ссылка-приглашение (sovrinli o'yin)
 app.include_router(promo_routes.public_router)
 

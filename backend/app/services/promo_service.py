@@ -121,7 +121,7 @@ def play_url(audience: str, code: Optional[str]) -> str:
     """Ссылка на Google Play; код уходит в приложение через Install Referrer."""
     url = f"https://play.google.com/store/apps/details?id={PLAY_IDS.get(audience, PLAY_IDS['client'])}"
     if code:
-        url += f"&referrer=ref%3D{code}"
+        url += f"&referrer=ref%3D{code}%26utm_source%3Dreferral%26utm_medium%3Dinvite"
     return url
 
 

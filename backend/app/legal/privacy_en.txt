@@ -1,6 +1,6 @@
 MoveX GO Privacy Policy
 
-MoveX GO (uz.movexgo.app) and MoveX GO Driver (uz.movexgo.driver) apps, and the movexgo.uz website. Version of 1 December 2026.
+MoveX GO (uz.movexgo.app) and MoveX GO Driver (uz.movexgo.driver) apps, and the movexgo.uz website. Version of 28 December 2026.
 
 MoveX GO is a service for renting construction equipment and buying building materials in Uzbekistan. This page explains what data we collect, why, who can see it, who we share it with, and how to delete your account.
 
@@ -17,6 +17,7 @@ MoveX GO is a service for renting construction equipment and buying building mat
 • Orders, balance and payments: history of orders, top-ups, charges, commissions and withdrawals.
 • Card number and cardholder name — only if you withdraw money. Needed to send you the money and stored with the withdrawal request.
 • Server technical logs (request time, IP address) — to protect against abuse and investigate errors. Kept for a limited time.
+• Where you came from — the advertising tag in the link, your visit to movexgo.uz, the install date and app version. A random number is assigned to the browser and the app for this; after you sign in, the install number is linked to your account, and the link is erased when you delete the account. We need it to understand which advertising works. We do not share this data with advertising networks.
 
 Your PIN code and fingerprint/face sign-in stay on your phone only. They are never sent to our server, and the app never receives biometric data itself: the phone's operating system performs the check.
 

@@ -257,7 +257,7 @@ def _notify_review(db: Session, doc: DriverDocument, before: str) -> None:
         notification_service.create_localized(
             db, doc.user_id, "driver_document_rejected",
             "driver_document_rejected.title", "driver_document_rejected.body",
-            language=lang, doc=t(f"driver_doc.{doc.kind}", lang), reason=doc.reject_reason or "",
+            language=lang, screen="documents", doc=t(f"driver_doc.{doc.kind}", lang), reason=doc.reject_reason or "",
         )
     elif status_of(documents(db, doc.user_id)) == "approved" and before != "approved":
         notification_service.create_localized(
