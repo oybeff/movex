@@ -7,6 +7,7 @@ import '../../../../core/constants/equipment_types.dart';
 import '../../../../core/services/equipment_catalog.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/h_icon.dart';
+import '../../../../core/widgets/new_year.dart';
 
 /// Куски экранов заказа «как такси». Размеры и цвета — из макета (клиентский
 /// файл, страница «01 Asosiy», компоненты Home/* и Oqim/*).
@@ -350,6 +351,9 @@ class TypeTile extends StatelessWidget {
   final String? label;
   final VoidCallback onTap;
 
+  /// Новый год: шапка не на всех плитках, как в макете.
+  static const _hats = {'excavator', 'truck_crane', 'front_loader'};
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -365,7 +369,11 @@ class TypeTile extends StatelessWidget {
           width: 76,
           child: Column(
             children: [
-              Container(
+              HatOn(
+                width: _hats.contains(type) ? 24 : 0,
+                top: -9,
+                right: 4,
+                child: SnowCap(inset: 14, child: Container(
                 height: 64,
                 width: 76,
                 decoration: BoxDecoration(
@@ -382,7 +390,7 @@ class TypeTile extends StatelessWidget {
                             : (type == 'delivery'
                                 ? SvgPicture.asset('assets/brand/delivery_box.svg', width: 56, height: 42, fit: BoxFit.contain)
                                 : EquipmentPhoto(type)))),
-              ),
+              ))),
               const SizedBox(height: AppSpacing.sm),
               Builder(builder: (_) {
                 final text = label ??

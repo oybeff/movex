@@ -283,5 +283,89 @@ check("настройки возвращены к исходным",
       restored["mode"] == saved["mode"] and restored["fixed"] == saved["fixed"],
       f"{restored} vs {saved}")
 
+head("7. ВЫВОД НА ПРИВЯЗАННУЮ КАРТУ (SMS-КОД ПРОВЕРЯЕТ БАНК)")
+
+# До 1.0.29 приложение водителя само рисовало «SMS-код» и принимало любые
+# 6 цифр. Теперь карта — запись user_cards, созданная по ответу Multicard.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from sqlalchemy import text  # noqa: E402
+
+from app.db.session import SessionLocal  # noqa: E402
+
+SANDBOX_TOKEN = os.environ.get("MC_SANDBOX_CARD_TOKEN", "RzRqQl_ShIZujqQ3J26l0g")
+
+
+def sql(q, **p):
+    db = SessionLocal()
+    try:
+        res = db.execute(text(q), p)
+        rows = res.fetchall() if res.returns_rows else None
+        db.commit()
+        return rows
+    finally:
+        db.close()
+
+
+def add_card(phone, tok, ps="uzcard"):
+    return sql("""INSERT INTO user_cards (user_id, token, pan, ps, holder_name)
+                  SELECT id, :t, '860053******8829', :ps, 'SINOV' FROM users WHERE phone = :p
+                  RETURNING id""", t=tok, ps=ps, p=phone)[0][0]
+
+
+def payout(**body):
+    return requests.post(f"{API}/payouts/", headers=owner, json={"amount": AMOUNT, **body})
+
+
+# Токен песочницы один на все тесты: чужую запись с ним не трогаем, а на
+# время теста переименовываем и возвращаем в конце.
+sql("DELETE FROM user_cards WHERE token LIKE 'payout-test-%'")
+sql("UPDATE user_cards SET token = 'parked-' || token WHERE token = :t", t=SANDBOX_TOKEN)
+mine = foreign = visa = None
+try:
+    mine = add_card(OWNER_PHONE, SANDBOX_TOKEN)
+    foreign = add_card(CLIENT_PHONE, "payout-test-foreign")
+    visa = add_card(OWNER_PHONE, "payout-test-visa", "visa")
+
+    check("без карты — 422", payout().status_code == 422)
+    check("и карта, и номер сразу — 422", payout(card_id=mine, card_number=CARD).status_code == 422)
+    check("чужая карта — 404", payout(card_id=foreign).status_code == 404)
+    check("Visa — 400", payout(card_id=visa).status_code == 400)
+
+    before, _ = balance_of(owner)
+    r = payout(card_id=mine)
+    check("заявка на привязанную карту создана", r.status_code == 200, r.text[:200])
+    pid = r.json()["id"]
+    check("маска в ответе", r.json()["card_masked"] == "•••• 8829", r.text[:200])
+    stored = sql("SELECT card_number, card_id FROM payout_requests WHERE id = :i", i=pid)[0]
+    check("полного номера в базе нет", stored[0] == "860053******8829" and stored[1] == mine, str(stored))
+
+    r = requests.delete(f"{API}/cards/{mine}", headers=owner)
+    check("карту с открытой заявкой удалить нельзя — 409", r.status_code == 409, f"{r.status_code} {r.text[:120]}")
+
+    r = requests.post(f"{API}/payouts/{pid}/paid", headers=admin, json={})
+    check("деньги ушли по токену карты", r.status_code == 200 and r.json()["status"] == "paid", r.text[:200])
+    after, _ = balance_of(owner)
+    check("списана полная сумма", after == before - AMOUNT, f"{money(before)} -> {money(after)}")
+
+    pid = payout(card_id=mine).json()["id"]
+    sql("UPDATE user_cards SET status = 'deleted' WHERE id = :i", i=mine)
+    r = requests.post(f"{API}/payouts/{pid}/paid", headers=admin, json={})
+    check("на удалённую карту не платим — 409", r.status_code == 409, f"{r.status_code} {r.text[:120]}")
+    r = requests.post(f"{API}/payouts/{pid}/reject", headers=admin, json={})
+    check("такую заявку можно отклонить", r.status_code == 200, r.text[:120])
+finally:
+    for cid in (mine, foreign, visa):
+        if cid:
+            sql("DELETE FROM user_cards WHERE id = :i", i=cid)
+    sql("UPDATE user_cards SET token = :t WHERE token = 'parked-' || :t", t=SANDBOX_TOKEN)
+
+# В приложении не должно снова появиться «подтверждение», которое ничего
+# не проверяет: свои поля карты и кода запрещены, форма — у Multicard.
+drv = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "mobile", "lib", "features", "driver")
+src = "".join(open(os.path.join(d, f), encoding="utf-8").read()
+              for d, _, fs in os.walk(drv) for f in fs if f.endswith(".dart"))
+check("водитель привязывает карту через Multicard", "addBankCard(context, forPayout: true)" in src)
+check("своего экрана карты и SMS-кода нет", "DriverAddCardPage" not in src and "_otpCtrl" not in src)
+
 head(f"ИТОГ: {ok_count} пройдено, {fail_count} провалено")
 raise SystemExit(1 if fail_count else 0)

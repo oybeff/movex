@@ -1,24 +1,35 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class PayoutRequestCreate(BaseModel):
     """Texnika egasi pul yechish arizasini beradi."""
 
     amount: float = Field(gt=0, description="Yechib olinadigan summa, so'mda")
-    card_number: str = Field(min_length=16, max_length=32, description="Karta raqami")
+    #: Bog'langan karta (/cards/) — 1.0.29 dan boshlab ilova shuni yuboradi.
+    card_id: Optional[int] = None
+    #: Eski ilovalar uchun: raqam qo'lda kiritilgan.
+    card_number: Optional[str] = Field(None, min_length=16, max_length=32, description="Karta raqami")
     card_holder: Optional[str] = Field(None, max_length=100)
     comment: Optional[str] = Field(None, max_length=500)
 
     @field_validator("card_number")
     @classmethod
-    def only_digits(cls, value: str) -> str:
+    def only_digits(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
         digits = "".join(ch for ch in value if ch.isdigit())
         if len(digits) != 16:
             raise ValueError("Karta raqami 16 ta raqamdan iborat bo'lishi kerak")
         return digits
+
+    @model_validator(mode="after")
+    def one_card(self):
+        if (self.card_id is None) == (self.card_number is None):
+            raise ValueError("card_id yoki card_number — bittasi kerak")
+        return self
 
 
 class PayoutRequestRead(BaseModel):

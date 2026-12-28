@@ -18,6 +18,7 @@ import '../../../core/services/push_service.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/map_or_placeholder.dart';
+import '../../../core/widgets/new_year.dart';
 import '../../owner_home/presentation/pages/my_equipment_page.dart';
 import '../../taxi/data/taxi_geo.dart';
 import '../data/delivery_api.dart';
@@ -657,6 +658,8 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
+    // Во время заказа праздник не мешает: украшения только на ожидании
+    final festive = NewYear.active && _active == null && _activeDelivery == null && _activeFreight == null;
     return Scaffold(
       backgroundColor: AppPalette.page,
       body: Stack(
@@ -673,16 +676,26 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
               ),
             ),
           ),
+          if (festive && !_netDown) ...[
+            Positioned(top: top + 56, left: 0, right: 0, child: const Garland()),
+            Positioned(top: top + 98, left: 16, right: 16, child: const Center(child: NewYearPill())),
+            Positioned(top: top + 156, right: 28, child: const ChristmasTree(height: 72)),
+          ],
           Positioned(
             top: top + 8,
             left: 16,
             right: 16,
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: AppPalette.brand,
-                  child: Text(_initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                HatOn(
+                  width: 28,
+                  top: -13,
+                  right: -7,
+                  child: CircleAvatar(
+                    radius: 20,
+                    backgroundColor: AppPalette.brand,
+                    child: Text(_initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Container(
@@ -692,7 +705,12 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
                     borderRadius: BorderRadius.circular(99),
                     boxShadow: AppShadows.xs,
                   ),
-                  child: const AppLogo(kind: AppLogoKind.horizontal, height: 20),
+                  child: const HatOn(
+                    width: 15,
+                    top: -8,
+                    left: -4,
+                    child: AppLogo(kind: AppLogoKind.horizontal, height: 20),
+                  ),
                 ),
                 const Spacer(),
                 _OnlinePill(online: _online, onTap: () => _online ? _setOnline(false) : _goOnline()),
@@ -738,13 +756,22 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 16, bottom: 12),
+                  // Над сугробом кнопка чуть выше
+                  padding: EdgeInsets.only(right: 16, bottom: festive ? 30 : 12),
                   child: _Round(icon: Icons.my_location_rounded, onTap: _recenter),
                 ),
-                DSheet(child: _sheet()),
+                SnowDrift(
+                  enabled: festive,
+                  left: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [ChristmasTree(height: 58), SizedBox(width: 6), GiftBoxes()],
+                  ),
+                  child: DSheet(child: _sheet()),
+                ),
               ],
             ),
           ),
+          if (festive) const Positioned.fill(child: Snowfall()),
         ],
       ),
     );
@@ -1057,7 +1084,7 @@ class _DriverOrdersTabState extends State<DriverOrdersTab> with WidgetsBindingOb
           ),
         ],
         const SizedBox(height: 12),
-        DSecondary('driver.stop_work'.tr(), onPressed: () => _setOnline(false)),
+        SnowCap(inset: 16, child: DSecondary('driver.stop_work'.tr(), onPressed: () => _setOnline(false))),
       ],
     );
   }

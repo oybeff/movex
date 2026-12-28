@@ -1792,18 +1792,15 @@
     "freight_take_cash": "Mijozdan naqd {} oling. Mijoz «Yakunlash» ni bosgach buyurtma yopiladi.",
     "freight_wait_client": "Mijoz «Yakunlash» ni bosishini kuting — pul balansingizga tushadi.",
     "delivery_body_hint": "Mijoz kuzovni tanlasa, buyurtma faqat shu kuzovli haydovchilarga keladi",
-    "card_expiry_full": "Amal qilish muddatini to'liq kiriting (OO/YY)",
-    "card_sms_6": "6 xonali SMS kodni kiriting",
-    "card_sms_confirm": "SMS kodni tasdiqlash",
     "card_holder": "Karta egasi",
-    "card_secure": "Karta ma'lumotlari xavfsiz va shifrlangan holda saqlanadi",
-    "card_sms_enter": "SMS kodni kiriting",
-    "card_sms_hint": "Kartangizga bog'langan telefon raqamiga yuborilgan 6 xonali tasdiqlash kodini kiriting",
     "my_cards": "Kartalarim",
     "payout_min": "Eng kam yechish summasi: 50 000 so'm",
     "payout_sum": "Summa",
     "payout_date": "Sana",
     "card_delete": "O'chirish",
+    "card_added_body": "Endi daromadingizni ushbu kartaga yechib olishingiz mumkin",
+    "card_main_hint": "Pul yechishda avtomatik tanlanadi",
+    "card_only_local": "Pul faqat Uzcard yoki Humo kartaga yechiladi",
     "cards_empty": "Hozircha kartalar yo'q",
     "card": "Karta",
     "receipt_copied": "Chek ma'lumotlaridan nusxa olindi",
@@ -2157,5 +2154,8 @@
     "body": "Emailingizni yozing — kirish kodi SMS o'rniga shu manzilga keladi.",
     "later": "Keyinroq",
     "saved": "Saqlandi. Keyingi safar kod emailga keladi"
+  },
+  "new_year": {
+    "greeting": "Yangi yil muborak!"
   }
 }

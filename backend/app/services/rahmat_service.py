@@ -470,15 +470,17 @@ def partial_refund(uuid: str, amount_sum) -> Dict[str, Any]:
 
 # ----------------------------------------------------------------- outlay
 
-def create_payout(*, pan: str, amount_sum, invoice_id: str) -> Dict[str, Any]:
+def create_payout(*, pan: Optional[str] = None, token: Optional[str] = None, amount_sum, invoice_id: str) -> Dict[str, Any]:
     """
     Kartaga pul o'tkazish (Uzcard/Humo), platforma depozitidan.
+
+    `token` — bog'langan karta (raqami bizda yo'q), `pan` — eski arizalar.
 
     `confirmable=false` — bir so'rovda o'tadi, OTP so'ralmaydi. Sinov
     stendida tekshirilgan: javobda darhol status=success keladi.
     """
     body = {
-        "card": {"pan": "".join(ch for ch in str(pan) if ch.isdigit())},
+        "card": {"token": token} if token else {"pan": "".join(ch for ch in str(pan) if ch.isdigit())},
         "amount": to_tiyin(amount_sum),
         "store_id": settings.RAHMAT_STORE_ID,
         "invoice_id": str(invoice_id),

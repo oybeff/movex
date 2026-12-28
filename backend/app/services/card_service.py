@@ -61,6 +61,11 @@ def own_card(db: Session, user: User, card_id: int) -> UserCard:
     return c
 
 
+def lock_card(db: Session, card_id: int) -> None:
+    """Вывод и удаление карты не должны разминуться."""
+    db.query(UserCard.id).filter(UserCard.id == card_id).with_for_update().first()
+
+
 # --------------------------------------------------------------- привязка
 
 def start_bind(db: Session, user: User) -> dict:
@@ -132,6 +137,7 @@ def sync_session(db: Session, session_id: str, user: Optional[User] = None) -> O
 
 
 def delete_card(db: Session, user: User, card_id: int) -> None:
+    lock_card(db, card_id)
     card = own_card(db, user, card_id)
     busy = (
         db.query(CardPayment)
@@ -140,6 +146,12 @@ def delete_card(db: Session, user: User, card_id: int) -> None:
     )
     if busy:
         raise HTTPException(409, "Bu karta faol buyurtmada ishlatilmoqda")
+    from app.models.payout_request import PayoutRequest
+
+    if db.query(PayoutRequest.id).filter(
+        PayoutRequest.card_id == card.id, PayoutRequest.status == "pending"
+    ).first():
+        raise HTTPException(409, "Bu kartaga pul yechish so'rovi ko'rib chiqilmoqda")
     try:
         rahmat_service._request("DELETE", f"/payment/card/{card.token}")
     except RahmatError as exc:

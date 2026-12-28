@@ -38,6 +38,10 @@ class PayoutRequest(Base):
     # to'liq qaytarilmaydi, faqat oxirgi 4 raqami ko'rsatiladi.
     card_number = Column(String(32), nullable=False)
     card_holder = Column(String(100), nullable=True)
+    # Multicard orqali bog'langan karta (SMS kodni bank tekshirgan). Shunda
+    # card_number'da faqat maska turadi, pul esa karta TOKENI bo'yicha ketadi.
+    # NULL — eski ilova: raqam qo'lda kiritilgan.
+    card_id = Column(Integer, ForeignKey("user_cards.id", ondelete="SET NULL"), nullable=True)
 
     # ------------------------------------------------- Rahmat (Multicard)
     #

@@ -24,15 +24,19 @@ class PayoutService {
         .toList();
   }
 
+  /// [cardId] — карта, привязанная через Multicard (водитель). [cardNumber] —
+  /// старый экран владельца в клиентском приложении. Нужно ровно одно.
   Future<PayoutRequestModel> createRequest({
     required double amount,
-    required String cardNumber,
+    int? cardId,
+    String? cardNumber,
     String? cardHolder,
     String? comment,
   }) async {
     final response = await _dio.post('/payouts/', data: {
       'amount': amount,
-      'card_number': cardNumber,
+      if (cardId != null) 'card_id': cardId,
+      if (cardNumber != null) 'card_number': cardNumber,
       if (cardHolder != null && cardHolder.isNotEmpty) 'card_holder': cardHolder,
       if (comment != null && comment.isNotEmpty) 'comment': comment,
     });

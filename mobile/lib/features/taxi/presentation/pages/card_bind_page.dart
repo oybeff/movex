@@ -15,7 +15,8 @@ import '../../../../core/widgets/h_icon.dart';
 /// Добавить карту: K2/K3 — форма Multicard в WebView (номер карты и SMS-код
 /// вводятся у Multicard: своих полей карты у нас быть не может без PCI DSS),
 /// затем K4 «Karta qo'shildi». Возвращает добавленную карту или null.
-Future<BankCard?> addBankCard(BuildContext context) async {
+/// [forPayout] — водитель добавляет карту для вывода: другие тексты.
+Future<BankCard?> addBankCard(BuildContext context, {bool forPayout = false}) async {
   final api = CardApi();
   final ({String sessionId, String formUrl}) s;
   try {
@@ -31,7 +32,11 @@ Future<BankCard?> addBankCard(BuildContext context) async {
     MaterialPageRoute(builder: (_) => _BindPage(sessionId: s.sessionId, formUrl: s.formUrl)),
   );
   if (card == null || !context.mounted) return null;
-  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CardAddedPage(card: card)));
+  if (forPayout && card.ps != 'uzcard' && card.ps != 'humo') {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('driver.card_only_local'.tr())));
+    return null;
+  }
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CardAddedPage(card: card, forPayout: forPayout)));
   return card;
 }
 
@@ -225,9 +230,10 @@ class CardArt extends StatelessWidget {
 
 /// K4 · Karta qo'shildi.
 class CardAddedPage extends StatefulWidget {
-  const CardAddedPage({super.key, required this.card});
+  const CardAddedPage({super.key, required this.card, this.forPayout = false});
 
   final BankCard card;
+  final bool forPayout;
 
   @override
   State<CardAddedPage> createState() => _CardAddedPageState();
@@ -272,7 +278,7 @@ class _CardAddedPageState extends State<CardAddedPage> {
                 const SizedBox(height: 28),
                 Text('taxi.card_added'.tr(), textAlign: TextAlign.center, style: AppTypography.h1),
                 const SizedBox(height: 12),
-                Text('taxi.card_added_body'.tr(),
+                Text((widget.forPayout ? 'driver.card_added_body' : 'taxi.card_added_body').tr(),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontFamily: AppTypography.fontFamily, fontSize: 15, height: 22 / 15, color: AppPalette.textSecondary)),
@@ -290,7 +296,7 @@ class _CardAddedPageState extends State<CardAddedPage> {
                           children: [
                             Text('taxi.make_main'.tr(), style: AppTypography.bodyMedium),
                             const SizedBox(height: 2),
-                            Text('taxi.make_main_hint'.tr(), style: AppTypography.captionS.copyWith(fontSize: 13)),
+                            Text((widget.forPayout ? 'driver.card_main_hint' : 'taxi.make_main_hint').tr(), style: AppTypography.captionS.copyWith(fontSize: 13)),
                           ],
                         ),
                       ),

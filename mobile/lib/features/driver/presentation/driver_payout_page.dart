@@ -3,14 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/models/payout_model.dart';
-import '../../../core/services/auth_service.dart';
 import '../../../core/services/payout_service.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../data/driver_api.dart';
+import '../../taxi/data/card_api.dart';
+import '../../taxi/presentation/pages/card_bind_page.dart';
 import '../data/driver_card_model.dart';
-import 'driver_add_card_page.dart';
 import 'driver_cards_page.dart';
 import 'driver_ui.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../core/widgets/h_icon.dart';
 
 /// Макет 04: «Pul yechish» (P2, C1, C5, P4).
@@ -26,15 +27,14 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
   final _payoutService = PayoutService();
   final _amountCtrl = TextEditingController();
 
-  List<DriverPayoutCard> _cards = [];
-  DriverPayoutCard? _selectedCard;
+  List<BankCard> _cards = [];
+  BankCard? _selectedCard;
   PayoutSettingsModel? _settings;
 
   double _available = 0;
   bool _loading = true;
   bool _busy = false;
   String? _error;
-  String? _userId;
 
   // Экран успеха (P4)
   PayoutRequestModel? _successRequest;
@@ -54,13 +54,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final me = await AuthService().getUserId();
-      if (me != null) {
-        _userId = me.toString();
-        final cards = await DriverCardsRepository.getCards(_userId!);
-        _cards = cards;
-        _selectedCard = cards.where((c) => c.isDefault).firstOrNull ?? cards.firstOrNull;
-      }
+      _setCards(await loadPayoutCards());
 
       final bal = await _api.balance();
       final total = (bal['balance'] as num?)?.toDouble() ?? 0;
@@ -72,7 +66,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
         _settings = await _payoutService.getSettings();
       } catch (_) {}
     } catch (e) {
-      _error = e.toString().replaceAll('Exception: ', '');
+      _error = getErrorMessage(e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -112,16 +106,21 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
   }
 
   Future<void> _onAddCard() async {
-    final newCard = await Navigator.of(context).push<DriverPayoutCard>(
-      MaterialPageRoute(builder: (_) => const DriverAddCardPage()),
-    );
-    if (newCard != null && _userId != null) {
-      final cards = await DriverCardsRepository.getCards(_userId!);
-      setState(() {
-        _cards = cards;
-        _selectedCard = cards.firstWhere((c) => c.id == newCard.id, orElse: () => newCard);
-      });
+    final added = await addBankCard(context, forPayout: true);
+    if (added == null || !mounted) return;
+    try {
+      final cards = await loadPayoutCards();
+      if (mounted) setState(() => _setCards(cards, select: added.id));
+    } catch (e) {
+      if (mounted) setState(() => _error = getErrorMessage(e));
     }
+  }
+
+  void _setCards(List<BankCard> cards, {int? select}) {
+    _cards = cards;
+    _selectedCard = cards.where((c) => c.id == select).firstOrNull ??
+        cards.where((c) => c.isDefault).firstOrNull ??
+        cards.firstOrNull;
   }
 
   Future<void> _submitPayout() async {
@@ -147,8 +146,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
     try {
       final req = await _payoutService.createRequest(
         amount: amt,
-        cardNumber: _selectedCard!.number,
-        cardHolder: _selectedCard!.holder,
+        cardId: _selectedCard!.id,
       );
 
       if (!mounted) return;
@@ -158,7 +156,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString().replaceAll('Exception: ', '');
+        _error = getErrorMessage(e);
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -416,7 +414,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
                           width: 36,
                           height: 26,
                           decoration: BoxDecoration(
-                            color: c.type == DriverCardType.humo
+                            color: c.ps == 'humo'
                                 ? const Color(0xFFE6F4EA)
                                 : const Color(0xFFEBF2FF),
                             borderRadius: BorderRadius.circular(6),
@@ -427,7 +425,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
                               style: TextStyle(
                                 fontSize: 8,
                                 fontWeight: FontWeight.w900,
-                                color: c.type == DriverCardType.humo
+                                color: c.ps == 'humo'
                                     ? const Color(0xFF0F766E)
                                     : AppPalette.brand,
                               ),
@@ -439,8 +437,9 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(c.shortMasked, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                              Text("Muddati: ${c.expiry}", style: const TextStyle(fontSize: 11, color: AppPalette.textSecondary)),
+                              Text(c.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                              if ((c.holder ?? '').isNotEmpty)
+                                Text(c.holder!, style: const TextStyle(fontSize: 11, color: AppPalette.textSecondary)),
                             ],
                           ),
                         ),
@@ -459,7 +458,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
 
   Widget _buildSuccessP4() {
     final req = _successRequest!;
-    final cardName = _selectedCard?.shortMasked ?? req.cardMasked;
+    final cardName = _selectedCard?.label ?? req.cardMasked;
     final now = DateFormat('d MMMM, HH:mm', 'uz').format(DateTime.now());
 
     return Scaffold(

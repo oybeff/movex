@@ -1,11 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../taxi/data/card_api.dart';
+import '../../taxi/presentation/pages/card_bind_page.dart';
 import '../data/driver_card_model.dart';
-import 'driver_add_card_page.dart';
 import 'driver_ui.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../core/widgets/h_icon.dart';
 
 /// Макет 04 C6 & C7: «Kartalarim» va karta sozlamalari / o'chirish.
@@ -17,9 +18,8 @@ class DriverCardsPage extends StatefulWidget {
 }
 
 class _DriverCardsPageState extends State<DriverCardsPage> {
-  List<DriverPayoutCard> _cards = [];
+  List<BankCard> _cards = [];
   bool _loading = true;
-  String? _userId;
 
   @override
   void initState() {
@@ -30,26 +30,35 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final me = await AuthService().getUserId();
-      if (me != null) {
-        _userId = me.toString();
-        final cards = await DriverCardsRepository.getCards(_userId!);
-        if (mounted) setState(() => _cards = cards);
-      }
-    } catch (_) {
+      final cards = await loadPayoutCards();
+      if (mounted) setState(() => _cards = cards);
+    } catch (e) {
+      _showError(e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _onAdd() async {
-    final res = await Navigator.of(context).push<DriverPayoutCard>(
-      MaterialPageRoute(builder: (_) => const DriverAddCardPage()),
-    );
-    if (res != null) _load();
+    final res = await addBankCard(context, forPayout: true);
+    if (res != null && mounted) _load();
   }
 
-  void _showCardSheet(DriverPayoutCard card) {
+  void _showError(Object e) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(getErrorMessage(e))));
+  }
+
+  Future<void> _change(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e) {
+      _showError(e);
+    }
+    if (mounted) _load();
+  }
+
+  void _showCardSheet(BankCard card) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -78,8 +87,9 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(card.shortMasked, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                      Text("Muddati: ${card.expiry}", style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
+                      Text(card.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      if ((card.holder ?? '').isNotEmpty)
+                        Text(card.holder!, style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
                     ],
                   ),
                 ),
@@ -95,10 +105,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                 title: const Text("Asosiy karta qilish", style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () async {
                   Navigator.pop(ctx);
-                  if (_userId != null) {
-                    await DriverCardsRepository.setDefault(_userId!, card.id);
-                    _load();
-                  }
+                  await _change(() => CardApi().makeDefault(card.id));
                 },
               ),
               const Divider(height: 1),
@@ -113,7 +120,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                   context: context,
                   builder: (dCtx) => AlertDialog(
                     title: const Text("Kartani o'chirish"),
-                    content: Text("${card.shortMasked} kartasini ro'yxatdan o'chirmoqchimisiz?"),
+                    content: Text("${card.label} kartasini ro'yxatdan o'chirmoqchimisiz?"),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text('common.cancel'.tr())),
                       TextButton(
@@ -124,10 +131,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                     ],
                   ),
                 );
-                if (ok == true && _userId != null) {
-                  await DriverCardsRepository.deleteCard(_userId!, card.id);
-                  _load();
-                }
+                if (ok == true) await _change(() => CardApi().delete(card.id));
               },
             ),
           ],
@@ -195,7 +199,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                                     width: 44,
                                     height: 32,
                                     decoration: BoxDecoration(
-                                      color: c.type == DriverCardType.humo
+                                      color: c.ps == 'humo'
                                           ? const Color(0xFFE6F4EA)
                                           : const Color(0xFFEBF2FF),
                                       borderRadius: BorderRadius.circular(8),
@@ -206,7 +210,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w900,
-                                          color: c.type == DriverCardType.humo
+                                          color: c.ps == 'humo'
                                               ? const Color(0xFF0F766E)
                                               : AppPalette.brand,
                                         ),
@@ -218,9 +222,10 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(c.shortMasked, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                                        Text(c.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                                         const SizedBox(height: 2),
-                                        Text("Muddati: ${c.expiry}", style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
+                                        if ((c.holder ?? '').isNotEmpty)
+                                          Text(c.holder!, style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
                                       ],
                                     ),
                                   ),

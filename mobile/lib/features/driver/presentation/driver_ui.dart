@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/equipment_types.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/new_year.dart';
 import '../../taxi/presentation/widgets/taxi_ui.dart' show formatSum;
 import '../../../core/widgets/h_icon.dart';
 
@@ -66,7 +67,7 @@ class DStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: Container(
+        child: SnowCap(child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(color: AppPalette.page, borderRadius: BorderRadius.circular(12)),
           child: Column(
@@ -84,7 +85,7 @@ class DStat extends StatelessWidget {
               Text(label, style: const TextStyle(fontSize: 12, color: AppPalette.textSecondary)),
             ],
           ),
-        ),
+        )),
       );
 }
 

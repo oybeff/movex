@@ -26,6 +26,7 @@ import '../../data/app_status.dart';
 import '../../../../core/services/equipment_catalog.dart';
 import 'catalog_all_page.dart';
 import '../../../../core/widgets/h_icon.dart';
+import '../../../../core/widgets/new_year.dart';
 import '../../../auth/presentation/widgets/email_prompt.dart';
 import '../../data/client_jobs.dart';
 import '../../../freight/presentation/freight_flow.dart';
@@ -1253,6 +1254,10 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
       });
     }
     final canGoBack = _step == _Step.type || _step == _Step.tariff;
+    // Новый год — на главной и выборе техники; в самом заказе не мешает
+    final festive = NewYear.active && !_offline && (_step == _Step.route || _step == _Step.type);
+    // Под шапкой уже стоит уведомление — плашку и гирлянду не рисуем
+    final notice = _netLost || _showDelay || (_step == _Step.route && (_activeBanner || _job != null || TaxiGeo.denied));
     return Scaffold(
       backgroundColor: AppPalette.page,
       body: Stack(
@@ -1293,6 +1298,15 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
               top: _pulseAt!.dy - 120,
               child: const SearchPulse(size: 240),
             ),
+          if (festive && !notice) ...[
+            Positioned(top: top + 54, left: 0, right: 0, child: const Garland()),
+            Positioned(
+              top: _step == _Step.type ? top + AppSpacing.sm + 2 : top + 96,
+              left: 64,
+              right: 64,
+              child: const Center(child: NewYearPill()),
+            ),
+          ],
           Positioned(
             top: top + AppSpacing.sm,
             left: AppSpacing.gutter,
@@ -1322,9 +1336,14 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
                     boxShadow: AppShadows.card,
                     border: Border.all(color: AppPalette.borderDefault.withValues(alpha: 0.6)),
                   ),
-                  child: const AppLogo(
-                    kind: AppLogoKind.horizontal,
-                    height: 24,
+                  child: const HatOn(
+                    width: 17,
+                    top: -9,
+                    left: -4,
+                    child: AppLogo(
+                      kind: AppLogoKind.horizontal,
+                      height: 24,
+                    ),
                   ),
                 ),
               ),
@@ -1432,14 +1451,18 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
               children: [
                 if (_step == _Step.route && !MapOrPlaceholder.isWeb && !_offline)
                   Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.gutter, bottom: AppSpacing.sm),
+                    padding: EdgeInsets.only(right: AppSpacing.gutter, bottom: festive ? 30 : AppSpacing.sm),
                     child: MapIconButton(
                       icon: 'locate',
                       label: 'taxi.my_location'.tr(),
                       onTap: _locateMe,
                     ),
                   ),
-                ConstrainedBox(
+                SnowDrift(
+                enabled: festive,
+                left: const ChristmasTree(height: 58),
+                right: _step == _Step.type ? const GiftBoxes() : null,
+                child: ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.78),
                 child: GestureDetector(
                   behavior: HitTestBehavior.translucent,
@@ -1475,9 +1498,11 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
                   ),
                 ),
               ),
+              ),
               ],
             ),
           ),
+          if (festive) const Positioned.fill(child: Snowfall()),
         ],
       ),
     );
@@ -1860,7 +1885,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-          child: Material(
+          child: SnowCap(inset: 14, child: Material(
             color: AppPalette.page,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             child: InkWell(
@@ -1878,7 +1903,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
                 ]),
               ),
             ),
-          ),
+          )),
         ),
         const SizedBox(height: 14),
         if (types.isEmpty && _typesLoading)
@@ -1901,7 +1926,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
         const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-          child: Material(
+          child: SnowCap(inset: 14, child: Material(
             color: AppPalette.brandSubtle,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             child: InkWell(
@@ -1923,7 +1948,7 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
                 ]),
               ),
             ),
-          ),
+          )),
         ),
         const SizedBox(height: 10),
         Padding(

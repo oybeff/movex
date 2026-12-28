@@ -23,17 +23,16 @@ class BankCard {
   String get last4 => pan.length >= 4 ? pan.substring(pan.length - 4) : pan;
 
   /// «Uzcard •• 9012»
-  String get label {
-    final p = switch (ps) {
+  String get label => '$typeName •• $last4';
+
+  String get typeName => switch (ps) {
       'uzcard' => 'Uzcard',
       'humo' => 'Humo',
       'visa' => 'Visa',
       'mastercard' => 'Mastercard',
       'unionpay' => 'UnionPay',
       _ => 'Karta',
-    };
-    return '$p •• $last4';
-  }
+      };
 }
 
 /// Ошибка сервера с кодом из detail: card_payment_failed и т. п.

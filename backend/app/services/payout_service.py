@@ -135,6 +135,19 @@ def _user_language(db: Session, user_id: int):
     return user.language if user else None
 
 
+def _payout_card(db: Session, user_id: int, card_id: int):
+    """Egasining bog'langan kartasi. Multicard faqat Uzcard/Humo ga o'tkazadi."""
+    from app.models.user import User
+    from app.services import card_service
+
+    # Qator bloklanadi: shu payt kartani o'chirish arizani kartasiz qoldirmasin
+    card_service.lock_card(db, card_id)
+    card = card_service.own_card(db, db.query(User).filter(User.id == user_id).first(), card_id)
+    if (card.ps or "").lower() not in ("uzcard", "humo"):
+        raise HTTPException(status_code=400, detail="Pul faqat Uzcard yoki Humo kartaga yechiladi")
+    return card
+
+
 def create_request(db: Session, user_id: int, data: PayoutRequestCreate) -> PayoutRequest:
     # Muzlatilgan hisob pul yecha olmaydi — nizoli holatlar aynan shuning
     # uchun muzlatiladi.
@@ -147,6 +160,8 @@ def create_request(db: Session, user_id: int, data: PayoutRequestCreate) -> Payo
             status_code=400,
             detail=f"Eng kam yechish summasi {int(MIN_PAYOUT_SUM):,} so'm".replace(",", " "),
         )
+
+    card = _payout_card(db, user_id, data.card_id) if data.card_id is not None else None
 
     get_or_create_balance(db, user_id)
 
@@ -201,8 +216,9 @@ def create_request(db: Session, user_id: int, data: PayoutRequestCreate) -> Payo
         commission=commission,
         payout_amount=payout_amount,
         status="pending",
-        card_number=data.card_number,
-        card_holder=data.card_holder,
+        card_id=card.id if card else None,
+        card_number=card.pan if card else data.card_number,
+        card_holder=card.holder_name if card else data.card_holder,
         comment=data.comment,
     )
     db.add(request)
@@ -310,9 +326,19 @@ def send_to_card(db: Session, request: PayoutRequest, admin_id: Optional[int] = 
     if request.rahmat_uuid:
         return sync_with_gateway(db, request)
 
+    token = None
+    if request.card_id is not None:
+        from app.models.card import UserCard
+
+        card = db.query(UserCard).filter(UserCard.id == request.card_id).first()
+        if card is None or card.status != "active":
+            raise HTTPException(status_code=409, detail="Karta o'chirilgan — arizani rad eting")
+        token = card.token
+
     try:
         data = rahmat_service.create_payout(
-            pan=request.card_number,
+            pan=None if token else request.card_number,
+            token=token,
             amount_sum=request.payout_amount,
             invoice_id=payout_invoice_id(request.id),
         )
