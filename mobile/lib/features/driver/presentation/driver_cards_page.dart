@@ -94,7 +94,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                   ),
                 ),
                 if (card.isDefault)
-                  const DChip("Asosiy", bg: Color(0xFFDCFCE7), fg: Color(0xFF16A34A)),
+                  DChip('driver.card_main'.tr(), bg: const Color(0xFFDCFCE7), fg: const Color(0xFF16A34A)),
               ],
             ),
             const SizedBox(height: 20),
@@ -102,7 +102,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const HIcon(Icons.star_outline_rounded, color: AppPalette.brand),
-                title: const Text("Asosiy karta qilish", style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text('driver.card_make_main'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _change(() => CardApi().makeDefault(card.id));
@@ -113,14 +113,14 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const HIcon(Icons.delete_outline_rounded, color: AppPalette.textDanger),
-              title: const Text("Kartani o'chirish", style: TextStyle(color: AppPalette.textDanger, fontWeight: FontWeight.w600)),
+              title: Text('driver.card_delete_title'.tr(), style: const TextStyle(color: AppPalette.textDanger, fontWeight: FontWeight.w600)),
               onTap: () async {
                 Navigator.pop(ctx);
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (dCtx) => AlertDialog(
-                    title: const Text("Kartani o'chirish"),
-                    content: Text("${card.label} kartasini ro'yxatdan o'chirmoqchimisiz?"),
+                    title: Text('driver.card_delete_title'.tr()),
+                    content: Text('driver.card_delete_ask'.tr(args: [card.label])),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text('common.cancel'.tr())),
                       TextButton(
@@ -151,7 +151,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
           icon: const HIcon(Icons.arrow_back, color: AppPalette.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text("Kartalarim", style: AppTypography.h3),
+        title: Text('driver.my_cards'.tr(), style: AppTypography.h3),
       ),
       body: SafeArea(
         child: _loading
@@ -174,11 +174,11 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                       child: Text('driver.cards_empty'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     ),
                     const SizedBox(height: 8),
-                    const Center(
+                    Center(
                       child: Text(
-                        "Pul yechish uchun avval Uzcard yoki Humo kartangizni qo'shing",
+                        'driver.cards_empty_body'.tr(),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 14, color: AppPalette.textSecondary),
+                        style: const TextStyle(fontSize: 14, color: AppPalette.textSecondary),
                       ),
                     ),
                   ] else ...[
@@ -230,9 +230,9 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                                     ),
                                   ),
                                   if (c.isDefault)
-                                    const Padding(
-                                      padding: EdgeInsets.only(right: 8),
-                                      child: DChip("Asosiy", bg: Color(0xFFDCFCE7), fg: Color(0xFF16A34A)),
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: DChip('driver.card_main'.tr(), bg: const Color(0xFFDCFCE7), fg: const Color(0xFF16A34A)),
                                     ),
                                   const HIcon(Icons.more_vert, color: AppPalette.textSecondary),
                                 ],
@@ -243,7 +243,7 @@ class _DriverCardsPageState extends State<DriverCardsPage> {
                       ),
                   ],
                   const SizedBox(height: 16),
-                  DSecondary("+ Yangi karta qo'shish", onPressed: _onAdd, tinted: true),
+                  DSecondary('driver.card_add_new'.tr(), onPressed: _onAdd, tinted: true),
                 ],
               ),
       ),

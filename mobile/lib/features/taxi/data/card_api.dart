@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 import '../../../core/network/dio_client.dart';
 
@@ -31,7 +32,7 @@ class BankCard {
       'visa' => 'Visa',
       'mastercard' => 'Mastercard',
       'unionpay' => 'UnionPay',
-      _ => 'Karta',
+      _ => 'driver.card'.tr(),
       };
 }
 

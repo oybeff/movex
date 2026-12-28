@@ -126,7 +126,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
   Future<void> _submitPayout() async {
     final amt = _enteredAmount;
     if (_selectedCard == null) {
-      setState(() => _error = "Avval pul tushadigan kartani tanlang");
+      setState(() => _error = 'driver.payout_choose_card'.tr());
       return;
     }
     if (amt < 50000) {
@@ -134,7 +134,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
       return;
     }
     if (amt > _available) {
-      setState(() => _error = "Balansda yetarli mablag' mavjud emas");
+      setState(() => _error = 'driver.payout_low_balance'.tr());
       return;
     }
 
@@ -178,11 +178,11 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
           icon: const HIcon(Icons.arrow_back, color: AppPalette.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text("Pul yechish", style: AppTypography.h3),
+        title: Text('driver.payout_title'.tr(), style: AppTypography.h3),
         actions: [
           IconButton(
             icon: const HIcon(Icons.credit_card, color: AppPalette.brand),
-            tooltip: "Kartalarim",
+            tooltip: 'driver.my_cards'.tr(),
             onPressed: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const DriverCardsPage()),
@@ -208,9 +208,9 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          "Yechib olish mumkin",
-                          style: TextStyle(fontSize: 13, color: AppPalette.textSecondary),
+                        Text(
+                          'driver.payout_available'.tr(),
+                          style: const TextStyle(fontSize: 13, color: AppPalette.textSecondary),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -256,7 +256,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
                             const SizedBox(width: 8),
                             _chipButton("+500 000", () => _addAmount(500000)),
                             const SizedBox(width: 8),
-                            _chipButton("Hammasi", () => _setAmount(_available)),
+                            _chipButton('driver.payout_all'.tr(), () => _setAmount(_available)),
                           ],
                         ),
                       ],
@@ -274,8 +274,8 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
                       child: Column(
                         children: [
                           DRow('driver.commission'.tr(), money(_commission)),
-                          DRow("Tushadigan mablag'", money(_netPayout), bold: true),
-                          const DRow("Muddat", "1–5 daqiqa"),
+                          DRow('driver.payout_net'.tr(), money(_netPayout), bold: true),
+                          DRow('driver.payout_term'.tr(), 'driver.payout_term_value'.tr()),
                         ],
                       ),
                     ),
@@ -288,10 +288,10 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
 
                   const SizedBox(height: 24),
                   if (_cards.isEmpty)
-                    const DSecondary("Avval karta qo'shing", onPressed: null)
+                    DSecondary('driver.payout_add_card_first'.tr(), onPressed: null)
                   else
                     DPrimary(
-                      _enteredAmount > 0 ? "${money(_enteredAmount)} yechish" : "Pul yechish",
+                      _enteredAmount > 0 ? 'driver.payout_btn'.tr(args: [money(_enteredAmount)]) : 'driver.payout_title'.tr(),
                       busy: _busy,
                       onPressed: _enteredAmount >= 50000 && _enteredAmount <= _available ? _submitPayout : null,
                     ),
@@ -340,17 +340,18 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
               child: const HIcon(Icons.credit_card_outlined, size: 28, color: AppPalette.brand),
             ),
             const SizedBox(height: 12),
-            const Text(
-              "Karta qo'shilmagan",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            Text(
+              'driver.payout_no_card'.tr(),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            const Text(
-              "Pul yechish uchun avval karta qo'shing",
-              style: TextStyle(fontSize: 13, color: AppPalette.textSecondary),
+            Text(
+              'driver.payout_no_card_body'.tr(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: AppPalette.textSecondary),
             ),
             const SizedBox(height: 16),
-            DSecondary("+ Karta qo'shish", onPressed: _onAddCard, tinted: true),
+            DSecondary('driver.card_add'.tr(), onPressed: _onAddCard, tinted: true),
             const SizedBox(height: 6),
           ],
         ),
@@ -365,10 +366,10 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text("Qaysi kartaga", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              Text('driver.payout_which_card'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               TextButton(
                 onPressed: _onAddCard,
-                child: const Text("+ Yangi karta", style: TextStyle(color: AppPalette.brand, fontSize: 13, fontWeight: FontWeight.w600)),
+                child: Text('driver.card_add_short'.tr(), style: const TextStyle(color: AppPalette.brand, fontSize: 13, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -444,7 +445,7 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
                           ),
                         ),
                         if (c.isDefault)
-                          const DChip("Asosiy", bg: Color(0xFFDCFCE7), fg: Color(0xFF16A34A)),
+                          DChip('driver.card_main'.tr(), bg: const Color(0xFFDCFCE7), fg: const Color(0xFF16A34A)),
                       ],
                     ),
                   ),
@@ -458,8 +459,10 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
 
   Widget _buildSuccessP4() {
     final req = _successRequest!;
+    // pending — pul hali ketmagan, arizani admin ko'radi (avto-to'lov o'chiq)
+    final sent = req.status == 'paid';
     final cardName = _selectedCard?.label ?? req.cardMasked;
-    final now = DateFormat('d MMMM, HH:mm', 'uz').format(DateTime.now());
+    final now = DateFormat('d MMMM, HH:mm', context.locale.languageCode).format(DateTime.now());
 
     return Scaffold(
       backgroundColor: AppPalette.page,
@@ -472,22 +475,26 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
               child: Container(
                 width: 88,
                 height: 88,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFDCFCE7),
+                decoration: BoxDecoration(
+                  color: sent ? const Color(0xFFDCFCE7) : AppPalette.brandSubtle,
                   shape: BoxShape.circle,
                 ),
-                child: const HIcon(Icons.check_circle_rounded, size: 58, color: Color(0xFF16A34A)),
+                child: sent
+                    ? const HIcon(Icons.check_circle_rounded, size: 58, color: Color(0xFF16A34A))
+                    : const HIcon(Icons.schedule_rounded, size: 58, color: AppPalette.brand),
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              "Pul yuborildi",
+            Text(
+              sent ? 'driver.payout_sent'.tr() : 'driver.payout_accepted'.tr(),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Text(
-              "${money(req.payoutAmount)} $cardName kartangizga yuborildi. Odatda 1–5 daqiqada tushadi",
+              sent
+                  ? 'driver.payout_sent_body'.tr(args: [money(req.payoutAmount), cardName])
+                  : 'driver.payout_accepted_body'.tr(args: [money(req.payoutAmount), cardName]),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, color: AppPalette.textSecondary),
             ),
@@ -496,22 +503,22 @@ class _DriverPayoutPageState extends State<DriverPayoutPage> {
               child: Column(
                 children: [
                   DRow('driver.payout_date'.tr(), now),
-                  DRow("Tranzaksiya", "#TR${req.id}"),
-                  DRow("Yechilgan summa", money(req.payoutAmount), bold: true),
-                  DRow("Karta", cardName),
+                  DRow('driver.payout_request_no'.tr(), "#TR${req.id}"),
+                  DRow('driver.payout_net'.tr(), money(req.payoutAmount), bold: true),
+                  DRow('driver.card'.tr(), cardName),
                 ],
               ),
             ),
             const SizedBox(height: 32),
-            DPrimary("Tayyor", onPressed: () => Navigator.of(context).pop(true)),
+            DPrimary('driver.payout_done'.tr(), onPressed: () => Navigator.of(context).pop(true)),
             const SizedBox(height: 12),
             DSecondary(
-              "Chekdan nusxa olish",
+              'driver.payout_copy'.tr(),
               onPressed: () {
                 Clipboard.setData(
                   ClipboardData(
-                    text: "MoveX GO to'lov cheki\n"
-                        "Tranzaksiya: #TR${req.id}\n"
+                    text: "${'driver.payout_receipt'.tr()}\n"
+                        "${'driver.payout_request_no'.tr()}: #TR${req.id}\n"
                         "${'driver.payout_sum'.tr()}: ${money(req.payoutAmount)}\n"
                         "${'driver.card'.tr()}: $cardName\n"
                         "${'driver.payout_date'.tr()}: $now",

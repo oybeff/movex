@@ -47,7 +47,10 @@ UZBEK_WORDS = re.compile(
     r"yo'q|Qo'sh\w*|Saqlash|O'chirish|Tahrirlash|Mijoz|so'm|Kutilmoqda|"
     # validator matnlari — 2026-09-01 da topilgan bo'shliq
     r"maydon\w*|shart|qiymat\w*|Noto'g'ri|Maksimal|belgi|Iltimos|Kamida|"
-    r"Faqat|juda\s+katta|majburiy|to'ldirilishi|tasdiqla\w*|yuklan\w*"
+    r"Faqat|juda\s+katta|majburiy|to'ldirilishi|tasdiqla\w*|yuklan\w*|"
+    # karta va pul yechish ekranlari — 2026-12-28 da topilgan bo'shliq
+    r"[Kk]arta(?:lar|ni|ga|ngiz|si|m)\w*|Karta|[Yy]angi|[Pp]ul|yechi\w*|Yechi\w*|"
+    r"Asosiy|Tranzaksiya|Muddat|Hammasi|Tayyor|mablag'|Avval|yuborildi"
     r")\b"
 )
 
