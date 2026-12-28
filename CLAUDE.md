@@ -642,6 +642,30 @@ fixed|meter|hour|piece|km, цена, `included_qty` — сколько вход�
 воркер забирает `UPDATE … RETURNING`. Тип — `system`, новая сборка не нужна.
 Сторожит `verify_doc_reminders.py`.
 
+**Аналитика рекламы (28.12.2026)** — админка `analytics.php` («Reklama»,
+право `promo`), `traffic_service.py`, `/stat/visit|click|install`, таблица
+`traffic_events`. Реклама Meta ведёт на `movexgo.uz/?utm_source=ig&utm_campaign=…`;
+сайт считает визит и дописывает метки в `referrer` ссылки Google Play,
+приложение (с 1.0.31, `install_report.dart`) при первом запуске отдаёт их
+серверу вместе с датой установки и дальше шлёт `X-Install-Id` — так
+установка привязывается к аккаунту. «Установил» = установил И открыл;
+скачавших без запуска видит только Play Console. Имя кампании вместо номера
+задаётся прямо в таблице (`traffic_campaign_names`). IP не хранится, номер
+случайный; описано в политике. Ставишь на сайт новую ссылку на Play — ничего
+делать не надо, скрипт ловит любую. Сторожит `verify_traffic.py`.
+
+**Обновление в одно нажатие (1.0.31)** — `app_updater.dart` (in_app_update):
+на заставке Play сам предлагает обновить, не чаще раза в сутки и не поверх
+входящего заказа. Работает только у приложения ИЗ Google Play. Наш APK
+(`flutter build apk`) подписан ключом ЗАГРУЗКИ, а Play переподписывает своим,
+поэтому поверх такого APK версия из Play не встаёт — только через удаление.
+**Людям APK из `flutter build` не слать.** Нужен файл — брать подписанный
+Google: Play Console → App bundle explorer → Downloads → Signed, universal APK.
+
+**Нажатие на push** — `push_service.dart`: поле `screen` в data («documents» →
+`/driver-documents`). Пока идёт заставка, нажатие ждёт (`hold`/`release`):
+раньше оно уводило сразу на главную, минуя ПИН.
+
 **Номер документа** — `driver_documents.doc_number`, оператор вводит в
 `drivers.php` при одобрении (texpasport, prava, pasport). Распознавания с фото
 нет — решение владельца: «poka qo'lda, keyin MyGov».
