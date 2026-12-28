@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_flavor.dart';
+import '../services/install_report.dart';
 
 import '../constants/app_config.dart';
 import '../../main.dart';
@@ -58,6 +59,7 @@ class DioClient {
             options.headers["Authorization"] = "Bearer $token";
           }
           options.headers.addAll(await _appInfoHeaders());
+          if (!kIsWeb) options.headers['X-Install-Id'] = await InstallReport.id();
 
           // Tokenning bir qismini ham jurnalga yozmaymiz: qurilma
           // jurnallari boshqa ilovalar va crash-hisobotlarga tushadi.

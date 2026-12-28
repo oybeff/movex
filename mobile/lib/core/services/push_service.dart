@@ -46,6 +46,24 @@ class PushService {
   /// Куда вести по нажатию. Задаёт main.dart: data из push → маршрут.
   void Function(Map<String, dynamic> data)? onOpen;
 
+  /// Пока идёт заставка (ПИН, техработы, обновление), нажатие на push
+  /// откладывается: раньше оно уводило с заставки сразу на главную, и ПИН
+  /// не спрашивался вообще.
+  bool _held = false;
+  Map<String, dynamic>? _pending;
+
+  void hold() => _held = true;
+
+  void release({required bool open}) {
+    _held = false;
+    final data = _pending;
+    _pending = null;
+    if (open && data != null) onOpen?.call(data);
+  }
+
+  @visibleForTesting
+  void opened(Map<String, dynamic> data) => _held ? _pending = data : onOpen?.call(data);
+
   /// Push входящего заказа (`ring=1`) пришёл при открытом приложении.
   /// Задаёт главная водителя — сразу опрашивает сервер.
   void Function()? onIncoming;
@@ -63,7 +81,7 @@ class PushService {
         ),
         onDidReceiveNotificationResponse: (r) {
           final p = r.payload;
-          if (p != null) onOpen?.call(_decode(p));
+          if (p != null) opened(_decode(p));
         },
       );
       await _local
@@ -71,7 +89,7 @@ class PushService {
           ?.createNotificationChannel(_channel);
 
       FirebaseMessaging.onMessage.listen(_showForeground);
-      FirebaseMessaging.onMessageOpenedApp.listen((m) => onOpen?.call(m.data));
+      FirebaseMessaging.onMessageOpenedApp.listen((m) => opened(m.data));
       FirebaseMessaging.instance.onTokenRefresh.listen((t) => _send(t, force: true));
       _ready = true;
 
@@ -79,7 +97,7 @@ class PushService {
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) {
         // Роутер ещё строится — даём ему кадр.
-        Future.delayed(const Duration(milliseconds: 800), () => onOpen?.call(initial.data));
+        Future.delayed(const Duration(milliseconds: 800), () => opened(initial.data));
       }
     } catch (e) {
       debugPrint('Push init: $e');
@@ -170,6 +188,7 @@ class PushService {
 
   /// Маршрут по типу уведомления. Водительские события — на главную
   /// водителя (там список и входящий заказ), остальное — в ленту.
-  static String routeFor(Map<String, dynamic> data) =>
-      AppFlavor.isDriver ? '/driverHome' : '/notifications';
+  static String routeFor(Map<String, dynamic> data) => AppFlavor.isDriver
+      ? (data['screen'] == 'documents' ? '/driver-documents' : '/driverHome')
+      : '/notifications';
 }

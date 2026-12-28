@@ -1,3 +1,5 @@
+import 'package:movex_go/core/services/install_report.dart';
+import 'package:movex_go/features/driver/presentation/driver_verification_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:movex_go/core/theme/app_theme.dart';
@@ -70,6 +72,10 @@ void main() async {
       GoRoute(
         path: '/driverHome',
         builder: (context, state) => const DriverHomePage(),
+      ),
+      GoRoute(
+        path: '/driver-documents',
+        builder: (context, state) => const DriverVerificationPage(),
       ),
       GoRoute(
         path: '/driver-wrong-role',
@@ -173,11 +179,16 @@ void main() async {
     final route = PushService.routeFor(data);
     if (route == '/driverHome') {
       appRouter.go(route);
+    } else if (AppFlavor.isDriver) {
+      // Под экраном должна остаться главная, чтобы «назад» было куда
+      appRouter.go('/driverHome');
+      WidgetsBinding.instance.addPostFrameCallback((_) => appRouter.push(route));
     } else {
       appRouter.push(route);
     }
   };
   unawaited(PushService.instance.init());
+  unawaited(InstallReport.send());
 
   runApp(
     EasyLocalization(

@@ -10,7 +10,9 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/app_logo.dart';
 
+import '../../../../core/services/app_updater.dart';
 import '../../../../core/services/pin_service.dart';
+import '../../../../core/services/push_service.dart';
 import 'onboarding_page.dart';
 import 'pin_page.dart';
 
@@ -60,12 +62,16 @@ class _SplashScreenPageState extends State<SplashScreenPage> with SingleTickerPr
   }
 
   Future<void> _navigateToNextScreen() async {
+    PushService.instance.hold();
+    final update = AppUpdater.check(); // параллельно с заставкой
     await Future.delayed(const Duration(seconds: 2));
     
     if (!mounted) return;
 
     // U2/U3: majburiy yangilanish va texnik ishlar — hammadan oldin
     if (!await passAppStatus(context)) return;
+    if (!mounted) return;
+    await AppUpdater.offer(update);
     if (!mounted) return;
 
     final prefs = await SharedPreferences.getInstance();
@@ -78,6 +84,7 @@ class _SplashScreenPageState extends State<SplashScreenPage> with SingleTickerPr
       // ko'rsatish kech, odam allaqachon ichkarida.
       final seen = prefs.getBool(OnboardingPage.seenKey) ?? false;
       // Онбординг — клиентский («выберите технику»), водителю он не про него.
+      PushService.instance.release(open: false);
       if (mounted) context.go(seen || AppFlavor.isDriver ? '/language' : '/onboarding');
       return;
     }
@@ -114,7 +121,10 @@ class _SplashScreenPageState extends State<SplashScreenPage> with SingleTickerPr
       // ketadi: ilgari bu yerda hech narsa bo'lmasdi va ekran sakrash
       // ekranida abadiy qotib qolardi.
       context.go(AppFlavor.homeFor(role));
+      // Открыли нажатием на push — нужный экран, но только после ПИНа
+      PushService.instance.release(open: true);
     } else {
+      PushService.instance.release(open: false);
       if (mounted) context.go('/');
     }
   }

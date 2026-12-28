@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/app_flavor.dart';
+import '../../../../core/services/app_updater.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../data/app_status.dart';
 import '../widgets/taxi_ui.dart';
@@ -75,6 +76,7 @@ class UpdatePage extends StatelessWidget {
   final String current;
 
   Future<void> _open() async {
+    if (await AppUpdater.now()) return;
     var url = !kIsWeb && Platform.isIOS ? status.storeIos : status.storeAndroid;
     if (!kIsWeb && Platform.isAndroid && AppFlavor.isDriver) {
       if (url == null || url.isEmpty || url.contains('id=uz.movexgo.app')) {

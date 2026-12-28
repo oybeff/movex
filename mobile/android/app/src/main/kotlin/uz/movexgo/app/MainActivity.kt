@@ -67,11 +67,20 @@ class MainActivity: FlutterFragmentActivity() {
         // o'tishda taklif kodi o'zi to'ladi (referral_code.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movex/referrer")
             .setMethodCallHandler { call, result ->
-                if (call.method != "get") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
+                when (call.method) {
+                    "get" -> readInstallReferrer { result.success(it) }
+                    // Аналитика рекламы: откуда и когда установили (install_report.dart)
+                    "install" -> readInstallReferrer { ref ->
+                        result.success(
+                            mapOf(
+                                "referrer" to ref,
+                                "installer" to installerPackage(),
+                                "installed_at" to packageManager.getPackageInfo(packageName, 0).firstInstallTime,
+                            )
+                        )
+                    }
+                    else -> result.notImplemented()
                 }
-                readInstallReferrer { result.success(it) }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movex/incoming")
             .setMethodCallHandler { call, result ->
@@ -90,6 +99,8 @@ class MainActivity: FlutterFragmentActivity() {
                         setOverLock(false)
                         result.success(null)
                     }
+                    "openedByIncoming" ->
+                        result.success(intent?.getBooleanExtra(IncomingRing.EXTRA_INCOMING, false) == true)
                     "canOverlay" -> result.success(IncomingRing.canOverlay(this))
                     "openOverlaySettings" -> {
                         try {
@@ -137,6 +148,16 @@ class MainActivity: FlutterFragmentActivity() {
         } catch (e: Exception) {
             answer(null)
         }
+    }
+
+    /** Кто установил: com.android.vending — Google Play, иначе APK-файл. */
+    private fun installerPackage(): String? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+            packageManager.getInstallSourceInfo(packageName).installingPackageName
+        else
+            @Suppress("DEPRECATION") packageManager.getInstallerPackageName(packageName)
+    } catch (e: Exception) {
+        null
     }
 
     companion object {

@@ -87,8 +87,11 @@ def install(db: Session, install_id: str, app: str, app_version: Optional[str], 
     pkg = (installer or "").lower()
     kind = "play" if pkg == "com.android.vending" else "apk" if not pkg or "packageinstaller" in pkg else "other"
     t = tags(referrer)
-    if not referrer:
-        t["source"] = "unknown" if kind == "play" else "apk"
+    if kind == "apk":
+        # Поставили файлом: Play и тут отвечает «google-play / organic»
+        t = {**tags(""), "source": "apk"}
+    elif not referrer:
+        t["source"] = "unknown"
     at = None
     if installed_ms:
         try:

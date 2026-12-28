@@ -85,7 +85,8 @@ def main():
     check("установка одна, из рекламы, Google Play", len(got) == 1 and got[0].source == "instagram"
           and got[0].installer == "play" and got[0].app == "driver" and got[0].app_version == "1.0.31", got)
     check("день — когда установили, а не когда обновились", got[0].d == want, got)
-    post("install", {"install_id": iid + "b", "installer": "com.google.android.packageinstaller"}, **app)
+    post("install", {"install_id": iid + "b", "installer": "com.google.android.packageinstaller",
+                     "referrer": "utm_source=google-play&utm_medium=organic"}, **app)
     check("APK из Telegram виден как apk", rows(iid + "b")[0].installer == "apk" and rows(iid + "b")[0].source == "apk")
     post("install", {"install_id": iid + "c", "installed_at": 99999999999999999}, **app)
     check("нелепая дата не роняет", len(rows(iid + "c")) == 1)
