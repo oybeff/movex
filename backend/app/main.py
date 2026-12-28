@@ -157,25 +157,28 @@ app.include_router(promo_code_routes.internal, prefix="/promo-codes/internal", t
 app.include_router(promo_routes.public_router)
 
 
-# Rejalashtirilgan push xabarlar (Admin P5). Ikki worker ham aylanadi —
+# Rejalashtirilgan push xabarlar (Admin P5) va hujjat eslatmalari
+# (doc_reminder_service). Ikki worker ham aylanadi —
 # kampaniyani bittasi oladi (push_campaign_service._claim).
 @app.on_event("startup")
 async def _push_scheduler():
     import asyncio
 
     from app.db.session import SessionLocal
-    from app.services import push_campaign_service
+    from app.services import doc_reminder_service, push_campaign_service
 
     async def loop():
         while True:
             await asyncio.sleep(60)
-            db = SessionLocal()
-            try:
-                await asyncio.to_thread(push_campaign_service.run_due, db)
-            except Exception:  # noqa: BLE001
-                logging.getLogger(__name__).exception("push scheduler")
-            finally:
-                db.close()
+            # Har biri alohida: bittasining xatosi ikkinchisini to'xtatmaydi
+            for job in (push_campaign_service.run_due, doc_reminder_service.run_due):
+                db = SessionLocal()
+                try:
+                    await asyncio.to_thread(job, db)
+                except Exception:  # noqa: BLE001
+                    logging.getLogger(__name__).exception("scheduler: %s", job.__module__)
+                finally:
+                    db.close()
 
     asyncio.create_task(loop())
 

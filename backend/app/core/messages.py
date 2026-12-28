@@ -95,6 +95,19 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "uz": "Sabab: {reason}",
         "ru": "Причина: {reason}",
     },
+    # Напоминание через сутки и через три дня (doc_reminder_service)
+    "driver_docs_reminder.title": {
+        "uz": "Hujjatlaringizni yuklang",
+        "ru": "Загрузите документы",
+    },
+    "driver_docs_reminder.none": {
+        "uz": "Buyurtma olish uchun ID-karta, guvohnoma, texpasport va mashina suratini yuklang.",
+        "ru": "Чтобы получать заказы, загрузите ID-карту, права, техпаспорт и фото машины.",
+    },
+    "driver_docs_reminder.partial": {
+        "uz": "Yana {left} ta surat qoldi ({total} tadan). Yuklang — tekshiruvdan so'ng buyurtma olasiz.",
+        "ru": "Осталось загрузить фото: {left} из {total}. После проверки вы сможете брать заказы.",
+    },
     "driver_doc.passport": {"uz": "Pasport", "ru": "Паспорт"},
     "driver_doc.driver_license": {"uz": "Haydovchilik guvohnomasi", "ru": "Водительское удостоверение"},
     "driver_doc.tech_passport": {"uz": "Texnika texpasporti", "ru": "Техпаспорт"},

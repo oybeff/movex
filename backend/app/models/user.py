@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Text
 from sqlalchemy.sql import func
 from sqlalchemy import CheckConstraint
 from app.db.base import Base
@@ -66,6 +66,9 @@ class User(Base):
     admin_disabled_at = Column(DateTime(timezone=True), nullable=True)
     # Ilova har so'rovda X-App-* sarlavhalarini yuboradi (dependencies.touch_app_info).
     last_seen_at = Column(DateTime(timezone=True), nullable=True)
+    # Напоминания о документах водителя: сколько ушло и когда последнее
+    doc_reminders = Column(SmallInteger, nullable=False, default=0, server_default="0")
+    doc_reminded_at = Column(DateTime(timezone=True), nullable=True)
     app_version = Column(String(20), nullable=True)
     app_platform = Column(String(10), nullable=True)
     app_flavor = Column(String(10), nullable=True)

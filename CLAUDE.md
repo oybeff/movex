@@ -634,6 +634,14 @@ fixed|meter|hour|piece|km, цена, `included_qty` — сколько вход�
 в руки** — баланс и эскроу не трогаются (решение 17.12.2026, чтобы не
 вводить новые денежные ветки). `/orders/services` объявлен ДО `/orders/{order_id}`.
 
+**Напоминание о документах (28.12.2026)** — `doc_reminder_service.py`: владельцу
+с MoveX GO Driver, у которого загружены не все обязательные документы, push
+через сутки после регистрации и ещё один через три дня, больше ни одного;
+22:00–08:00 не шлём. Счётчик — `users.doc_reminders`/`doc_reminded_at`,
+запускает тот же фоновый цикл, что и push-кампании (`main.py`), человека
+воркер забирает `UPDATE … RETURNING`. Тип — `system`, новая сборка не нужна.
+Сторожит `verify_doc_reminders.py`.
+
 **Номер документа** — `driver_documents.doc_number`, оператор вводит в
 `drivers.php` при одобрении (texpasport, prava, pasport). Распознавания с фото
 нет — решение владельца: «poka qo'lda, keyin MyGov».
