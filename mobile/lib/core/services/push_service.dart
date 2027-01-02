@@ -188,7 +188,9 @@ class PushService {
 
   /// Маршрут по типу уведомления. Водительские события — на главную
   /// водителя (там список и входящий заказ), остальное — в ленту.
-  static String routeFor(Map<String, dynamic> data) => AppFlavor.isDriver
+  static String routeFor(Map<String, dynamic> data) => data['screen'] == 'go'
+      ? '/go'
+      : AppFlavor.isDriver
       ? (data['screen'] == 'documents' ? '/driver-documents' : '/driverHome')
       : '/notifications';
 }

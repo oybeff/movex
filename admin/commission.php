@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Sovg'a va Rahmat shakllarida rejim va foiz maydonlari yo'q —
     // ularni tekshirish shart emas.
-    $error = in_array($form, ['bonus', 'rahmat', 'listing_fee', 'app_status', 'cash_deposit', 'compensation', 'map_fleet'], true)
+    $error = in_array($form, ['bonus', 'rahmat', 'listing_fee', 'app_status', 'cash_deposit', 'compensation', 'map_fleet', 'commission_free'], true)
         ? null
         : validateCommission($mode, $fixed, $percent);
 
@@ -211,6 +211,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? "Saqlandi. Yangi e'lonlar endi pullik."
                 : "Saqlandi. E'lon joylash bepul.";
         }
+    } elseif ($form === 'commission_free') {
+        // Haydovchilardan ulushsiz davr (Sherzodbek 28.12): necha oy — admin yozadi.
+        $freeMonths = trim((string)($_POST['free_months'] ?? ''));
+        if (!ctype_digit($freeMonths) || (int)$freeMonths > 24) {
+            $error = "Oylar soni 0 dan 24 gacha butun son bo'lishi kerak";
+        } elseif ((int)$freeMonths === 0) {
+            saveSetting($db, 'commission_free_until', '');
+            $message = "Saqlandi. Imtiyoz o'chirildi — ulush odatdagidek olinadi.";
+        } else {
+            $until = (new DateTimeImmutable('today', new DateTimeZone('Asia/Tashkent')))
+                ->modify('+' . (int)$freeMonths . ' months')->format('Y-m-d');
+            saveSetting($db, 'commission_free_until', $until);
+            $message = 'Saqlandi. ' . date('d.m.Y', strtotime($until)) . " gacha yangi buyurtmalardan ulush olinmaydi.";
+        }
     } elseif ($form === 'bonus') {
         // Sovg'a — alohida shakl, ulush tekshiruviga bog'liq emas.
         $bonusAmount = trim((string)($_POST['bonus_amount'] ?? '50000'));
@@ -241,6 +255,9 @@ if (!empty($GLOBALS['settingChanges']['after'])) {
 $mode = settingValue($db, 'commission_mode', 'fixed');
 $fixed = settingValue($db, 'commission_fixed', '5000');
 $percent = settingValue($db, 'commission_percent', '10');
+$freeUntil = settingValue($db, 'commission_free_until', '');
+$freeActive = $freeUntil !== ''
+    && $freeUntil >= (new DateTimeImmutable('now', new DateTimeZone('Asia/Tashkent')))->format('Y-m-d');
 
 // Ro'yxatdan o'tganlik uchun sovg'a — faqat texnika egalari uchun.
 $bonusEnabled = settingValue($db, 'signup_bonus_enabled', '1') === '1';
@@ -407,6 +424,31 @@ include 'includes/header.php';
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="margin-top: 20px;">
+                    <i data-lucide="save"></i> Saqlash
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="commission-free">
+        <div class="card-header">
+            <h3 class="card-title">Haydovchilar uchun ulushsiz davr</h3>
+        </div>
+        <div class="card-body">
+            <p><?= $freeActive
+                ? '<strong>Yoqilgan</strong> — ' . htmlspecialchars(date('d.m.Y', strtotime($freeUntil))) . ' gacha (shu kun ham kiradi).'
+                : "O'chirilgan — ulush yuqoridagi sozlama bo'yicha olinadi." ?></p>
+            <form method="POST" action="">
+                <input type="hidden" name="csrf_token" value="<?= generateCsrfToken() ?>">
+                <input type="hidden" name="form" value="commission_free">
+                <div class="form-group">
+                    <label for="freeMonths">Bugundan boshlab necha oy</label>
+                    <input type="number" id="freeMonths" name="free_months" min="0" max="24" step="1" required
+                           placeholder="3" style="max-width: 120px; margin-top: 6px;">
+                    <small class="text-muted">oy (0 — o'chirish)</small>
+                </div>
+                <p class="form-hint">Faqat yangi buyurtmalarga ta'sir qiladi. Tovar sotuvchilari va pul yechish ushlanmasi (pastda) bunga kirmaydi.</p>
+                <button type="submit" class="btn btn-primary" style="margin-top: 12px;">
                     <i data-lucide="save"></i> Saqlash
                 </button>
             </form>

@@ -243,14 +243,18 @@ def heartbeat(data: _HeartbeatIn, db: Session = Depends(get_db),
     """
     from datetime import datetime, timezone
 
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
     from app.models.admin_p5 import DriverLocation
 
     user = _driver(current_user)
     now = datetime.now(timezone.utc)
-    loc = db.query(DriverLocation).filter(DriverLocation.user_id == user.id).with_for_update().first()
-    if loc is None:
-        loc = DriverLocation(user_id=user.id)
-        db.add(loc)
+    # Первый сигнал может прийти дважды сразу — вторая вставка давала 500
+    db.execute(pg_insert(DriverLocation).values(user_id=user.id, online=bool(data.online), updated_at=now)
+               .on_conflict_do_nothing(index_elements=[DriverLocation.user_id]))
+    loc = db.query(DriverLocation).filter(DriverLocation.user_id == user.id).with_for_update().one()
+    from app.services import go_service
+    go_service.track_online(db, user.id, loc.online, loc.updated_at)
     loc.online = bool(data.online)
     loc.updated_at = now
     if data.latitude is not None and data.longitude is not None:

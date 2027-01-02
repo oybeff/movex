@@ -117,11 +117,13 @@ def invite_link(code: str) -> str:
     return f"{PUBLIC_BASE}/r/{code}"
 
 
-def play_url(audience: str, code: Optional[str]) -> str:
+def play_url(audience: str, code: Optional[str], channel: Optional[str] = None) -> str:
     """Ссылка на Google Play; код уходит в приложение через Install Referrer."""
     url = f"https://play.google.com/store/apps/details?id={PLAY_IDS.get(audience, PLAY_IDS['client'])}"
     if code:
         url += f"&referrer=ref%3D{code}%26utm_source%3Dreferral%26utm_medium%3Dinvite"
+        if channel in ("tg", "sms"):  # Go bonus: SMS va Telegram uchun har xil Go
+            url += f"%26ch%3D{channel}"
     return url
 
 
@@ -134,7 +136,8 @@ def inviter_by_code(db: Session, code: Optional[str]) -> Optional[User]:
 
 # ---------------------------------------------------- привязка при регистрации
 
-def link_on_register(db: Session, invitee: User, code: Optional[str], source: Optional[str] = None) -> Optional[Referral]:
+def link_on_register(db: Session, invitee: User, code: Optional[str], source: Optional[str] = None,
+                     channel: Optional[str] = None, headers=None) -> Optional[Referral]:
     """
     Новый пользователь пришёл по коду. Ничего не ломает: неверный, чужой
     группы или свой код просто не засчитывается (регистрация идёт дальше).
@@ -153,9 +156,13 @@ def link_on_register(db: Session, invitee: User, code: Optional[str], source: Op
             source="link" if source == "link" else "code",
         )
         db.add(ref)
+        from app.services import go_service
+        go_service.mark_referral(db, ref, channel, headers)
         db.commit()
         db.refresh(ref)
-        evaluate(db, ref.id)
+        rid = ref.id
+        evaluate(db, rid)
+        go_service.sync(db, db.get(User, inviter.id))
         return ref
     except Exception:  # noqa: BLE001 — регистрация важнее билета
         logger.exception("Referral link failed: invitee=%s", invitee.id)

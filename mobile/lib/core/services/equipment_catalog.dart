@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../network/dio_client.dart';
 
@@ -48,6 +51,36 @@ class EquipmentCatalog {
 
   static String? iconUrl(String? code) => byCode(code)?.iconUrl;
 
+  static const _cacheKey = 'equipment_catalog_';
+
+  /// Последний удачный ответ — чтобы названия и иконки были сразу, пока
+  /// сеть медленная или её нет.
+  static Future<bool> loadCached(String lang) async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString('$_cacheKey$lang');
+      if (raw == null || types.isNotEmpty) return false;
+      _apply(jsonDecode(raw) as Map<String, dynamic>, lang);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static void _apply(Map<String, dynamic> data, String lang) {
+    EquipmentCatalog.lang = lang;
+    groups = [
+      for (final g in (data['groups'] as List? ?? const []))
+        CatalogGroup(g['code'] as String, g['name'] as String),
+    ];
+    types = [
+      for (final t in (data['types'] as List? ?? const []))
+        CatalogType((t as Map).cast<String, dynamic>()),
+    ];
+    _byCode
+      ..clear()
+      ..addEntries(types.map((t) => MapEntry(t.code, t)));
+  }
+
   static Future<bool> load(String lang) async {
     try {
       final r = await DioClient.create().get(
@@ -55,19 +88,9 @@ class EquipmentCatalog {
         queryParameters: {'lang': lang},
         options: Options(receiveTimeout: const Duration(seconds: 8)),
       );
-      final data = r.data as Map<String, dynamic>;
-      EquipmentCatalog.lang = lang;
-      groups = [
-        for (final g in (data['groups'] as List? ?? const []))
-          CatalogGroup(g['code'] as String, g['name'] as String),
-      ];
-      types = [
-        for (final t in (data['types'] as List? ?? const []))
-          CatalogType((t as Map).cast<String, dynamic>()),
-      ];
-      _byCode
-        ..clear()
-        ..addEntries(types.map((t) => MapEntry(t.code, t)));
+      _apply(r.data as Map<String, dynamic>, lang);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('$_cacheKey$lang', jsonEncode(r.data));
       return true;
     } catch (_) {
       return false;

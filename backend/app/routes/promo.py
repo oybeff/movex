@@ -144,7 +144,7 @@ padding:16px;border-radius:14px;font-weight:600}}</style></head><body><main>
 
 
 @public_router.get("/r/{code}", include_in_schema=False)
-def invite_redirect(code: str, request: Request, db: Session = Depends(get_db)):
+def invite_redirect(code: str, request: Request, c: Optional[str] = None, db: Session = Depends(get_db)):
     """
     Ссылка приглашения. Android — сразу в Google Play нужного приложения
     с кодом в referrer (приложение прочитает его при первом запуске).
@@ -154,7 +154,7 @@ def invite_redirect(code: str, request: Request, db: Session = Depends(get_db)):
     if inviter is None:
         return RedirectResponse("/", status_code=302)
     aud = promo_service.audience_of(inviter) or "client"
-    store = promo_service.play_url(aud, inviter.referral_code)
+    store = promo_service.play_url(aud, inviter.referral_code, c)
     ua = (request.headers.get("user-agent") or "").lower()
     if "android" in ua:
         return RedirectResponse(store, status_code=302)

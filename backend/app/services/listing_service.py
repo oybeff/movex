@@ -270,7 +270,7 @@ def _fix_commission(db: Session, listing: Listing) -> None:
     tasdiqlashda — keyin adminkada stavka o'zgarsa, bu e'lon o'zgarmaydi.
     """
     amount = Decimal(str(listing.agreed_price or 0))
-    listing.commission = pricing_service.calculate_commission(db, amount, amount)
+    listing.commission = pricing_service.calculate_commission(db, amount, amount, driver_id=listing.taken_by)
 
 
 LISTING_DEPOSIT_AMOUNT = Decimal("100000")

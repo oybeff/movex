@@ -223,5 +223,58 @@ finally:
     set_mode("fixed", fixed=5000, percent=10)
 check("режим возвращён на 5 000", True)
 
+# --------------------------------------------------------------------------
+head("5. ПЕРИОД БЕЗ КОМИССИИ ДЛЯ ВОДИТЕЛЕЙ (28.12.2026)")
+
+
+def set_free(value):
+    from app.db.session import SessionLocal
+    from app.models.app_settings import AppSettings
+    db = SessionLocal()
+    try:
+        row = db.query(AppSettings).filter(AppSettings.key == "commission_free_until").first()
+        if row is None:
+            db.add(AppSettings(key="commission_free_until", value=value))
+        else:
+            row.value = value
+        db.commit()
+    finally:
+        db.close()
+
+
+def calc(**kw):
+    from app.db.session import SessionLocal
+    from app.services import pricing_service
+    db = SessionLocal()
+    try:
+        return pricing_service.calculate_commission(db, Decimal("100000"), Decimal("100000"), **kw)
+    finally:
+        db.close()
+
+
+from zoneinfo import ZoneInfo  # noqa: E402
+
+today = datetime.now(ZoneInfo("Asia/Tashkent")).date()
+try:
+    set_free(str(today))
+    check("последний день ещё бесплатный", calc() == 0, calc())
+    check("продавец товара платит как раньше", calc(material_seller=True) == 5000)
+    start, end = free_dates(1)
+    r = requests.post(f"{API}/orders/", headers=client, json={
+        "equipment_id": EQ["id"], "start_date": start, "end_date": end,
+        "delivery_latitude": "41.31", "delivery_longitude": "69.28",
+    })
+    check("заказ создан с нулевой комиссией",
+          r.status_code == 200 and Decimal(str(r.json()["commission"])) == 0, r.text[:200])
+    if r.status_code == 200:
+        requests.put(f"{API}/orders/{r.json()['id']}", headers=client, json={"status": "cancelled"})
+    set_free(str(today - timedelta(days=1)))
+    check("на следующий день комиссия вернулась", calc() == 5000, calc())
+    set_free("chepuxa")
+    check("мусор в настройке — комиссия обычная", calc() == 5000, calc())
+finally:
+    set_free("")
+check("выключено — комиссия обычная", calc() == 5000)
+
 head(f"ИТОГ: {ok_count} пройдено, {fail_count} провалено")
 raise SystemExit(1 if fail_count else 0)

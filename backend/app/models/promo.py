@@ -49,6 +49,8 @@ class Referral(Base):
     invitee_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
     audience = Column(String(10), nullable=False)
     source = Column(String(10), nullable=False, default="code")
+    channel = Column(String(5), nullable=True)  # Go bonus: tg | sms
+    go_block = Column(String(20), nullable=True)  # Go berilmaydi: device
     qualified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 

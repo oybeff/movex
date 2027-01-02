@@ -320,9 +320,9 @@ def _matches(order: FreightOrder, p: DeliveryDriverProfile, radius: Decimal) -> 
     return dist if dist <= radius else None
 
 
-def _card(db: Session, order: FreightOrder, to_pickup: Decimal) -> dict:
+def _card(db: Session, order: FreightOrder, to_pickup: Decimal, driver_id: Optional[int] = None) -> dict:
     fee = _dec(order.price)
-    commission = pricing_service.calculate_commission(db, fee, fee)
+    commission = pricing_service.calculate_commission(db, fee, fee, driver_id=driver_id)
     return {
         "id": order.id, "kind": "freight", "vehicle_code": order.vehicle_code, "body_type": order.body_type,
         "cargo_tonnes": order.cargo_tonnes, "cargo_note": order.cargo_note,
@@ -339,7 +339,7 @@ def _card(db: Session, order: FreightOrder, to_pickup: Decimal) -> dict:
     }
 
 
-def notify_new_job(db: Session, order: FreightOrder) -> None:
+def notify_new_job(db: Session, order: FreightOrder, only: Optional[set] = None) -> None:
     """
     Push водителям: перевозка ищет исполнителя. Отбор тот же, что в
     incoming(): онлайн, та же машина и кузов, радиус от точки А.
@@ -357,8 +357,17 @@ def notify_new_job(db: Session, order: FreightOrder) -> None:
         )
         route = " → ".join(x for x in (order.from_address, order.to_address) if x) or ""
         created = []
+        send_to = only
+        if send_to is None:
+            # Go bonus: «buyurtma birinchi sizga» — avval ustuvor haydovchilarga
+            from app.services import go_service
+            oid = order.id
+            send_to = go_service.head_start(
+                db, push_service.ring_ref("freight", oid),
+                [p.user_id for p in profiles if _matches(order, p, radius) is not None],
+                lambda s, rest: notify_new_job(s, s.get(FreightOrder, oid), only=rest))
         for p in profiles:
-            if _matches(order, p, radius) is None:
+            if p.user_id not in send_to or _matches(order, p, radius) is None:
                 continue
             n = notification_service.create_localized(
                 db, p.user_id, "freight_job", "freight_job.title", "freight_job.body",
@@ -388,11 +397,14 @@ def incoming(db: Session, driver: User) -> List[dict]:
         .limit(50)
         .all()
     )
+    from app.services import go_service
+
+    hidden = go_service.hidden_refs(db, driver.id)
     out = []
     for o in rows:
         d = _matches(o, p, radius)
-        if d is not None:
-            out.append(_card(db, o, d))
+        if d is not None and push_service.ring_ref("freight", o.id) not in hidden:
+            out.append(_card(db, o, d, driver.id))
     return out
 
 
@@ -422,7 +434,7 @@ def accept(db: Session, driver: User, order_id: int) -> FreightOrder:
     if _matches(o, p, Decimal("100000")) is None:
         raise HTTPException(403, "Bu buyurtma sizning mashinangizga mos emas")
     fee = _dec(o.price)
-    commission = pricing_service.calculate_commission(db, fee, fee)
+    commission = pricing_service.calculate_commission(db, fee, fee, driver_id=driver.id)
     if o.payment_method == "cash" and commission > 0:
         bal = _balance(db, driver.id)
         if _dec(bal.balance) - _dec(bal.frozen_balance) < commission:

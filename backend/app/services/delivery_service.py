@@ -247,7 +247,7 @@ def _card(db: Session, order: MaterialOrder, product: MaterialProduct,
           p: DeliveryDriverProfile, to_pickup_km: Decimal) -> dict:
     vehicle = db.query(DeliveryVehicleRow).filter(DeliveryVehicleRow.code == p.vehicle_code).first()
     fee = _driver_fee(order, p, vehicle)
-    commission = pricing_service.calculate_commission(db, fee, fee)
+    commission = pricing_service.calculate_commission(db, fee, fee, driver_id=p.user_id)
     return {
         "id": order.id,
         "material_type": product.material_type,
@@ -302,8 +302,13 @@ def incoming(db: Session, user: User) -> List[dict]:
         .limit(50)
         .all()
     )
+    from app.services import go_service
+
+    hidden = go_service.hidden_refs(db, user.id)
     out = []
     for order, product in rows:
+        if push_service.ring_ref("delivery", order.id) in hidden:
+            continue
         dist = _matches(db, order, product, p, mins, radius)
         if dist is not None:
             out.append(_card(db, order, product, p, dist))
@@ -322,7 +327,7 @@ def money(v) -> str:
     return f"{int(_dec(v)):,}".replace(",", " ")
 
 
-def notify_new_job(db: Session, order: MaterialOrder) -> None:
+def notify_new_job(db: Session, order: MaterialOrder, only: Optional[set] = None) -> None:
     """
     Push водителям: заказ перешёл в поиск. Те же правила, что в incoming()
     — онлайн, та же машина, категория с минимумом, радиус от склада; иначе
@@ -340,13 +345,25 @@ def notify_new_job(db: Session, order: MaterialOrder) -> None:
                     DeliveryDriverProfile.vehicle_code == order.vehicle_code)
             .all()
         )
-        created = []
+        fit = []
         for p in profiles:
             mins = {
                 c.category_code: c.min_quantity
                 for c in db.query(DeliveryDriverCategory).filter(DeliveryDriverCategory.user_id == p.user_id)
             }
-            if _matches(db, order, product, p, mins, radius) is None:
+            if _matches(db, order, product, p, mins, radius) is not None:
+                fit.append(p)
+        send_to = only
+        if send_to is None:
+            # Go bonus: «buyurtma birinchi sizga» — avval ustuvor haydovchilarga
+            from app.services import go_service
+            oid = order.id
+            send_to = go_service.head_start(
+                db, push_service.ring_ref("delivery", oid), [p.user_id for p in fit],
+                lambda s, rest: notify_new_job(s, s.get(MaterialOrder, oid), only=rest))
+        created = []
+        for p in fit:
+            if p.user_id not in send_to:
                 continue
             vehicle = db.query(DeliveryVehicleRow).filter(DeliveryVehicleRow.code == p.vehicle_code).first()
             lang = notification_service.user_language(db, p.user_id)
@@ -408,7 +425,7 @@ def accept(db: Session, user: User, order_id: int) -> MaterialOrder:
 
     vehicle = db.query(DeliveryVehicleRow).filter(DeliveryVehicleRow.code == p.vehicle_code).first()
     fee = _driver_fee(order, p, vehicle)
-    commission = pricing_service.calculate_commission(db, fee, fee)
+    commission = pricing_service.calculate_commission(db, fee, fee, driver_id=p.user_id)
 
     if order.delivery_payment == "cash" and commission > 0:
         # Наличные водитель берёт в руки — комиссию платформы держим на его

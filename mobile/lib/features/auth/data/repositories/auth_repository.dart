@@ -125,6 +125,7 @@ class AuthRepository {
     required String role,
     String? referralCode,
     String? referralSource,
+    String? referralChannel,
   }) async {
     final cleanPhone = getCleanPhoneNumber(phone);
 
@@ -139,6 +140,7 @@ class AuthRepository {
         if (referralCode != null && referralCode.isNotEmpty) "referral_code": referralCode,
         if (referralCode != null && referralCode.isNotEmpty && referralSource != null)
           "referral_source": referralSource,
+        if (referralCode != null && referralCode.isNotEmpty) "referral_channel": ?referralChannel,
       },
     );
     return _saveSession(response.data);

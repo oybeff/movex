@@ -118,6 +118,28 @@ def _api(method: str, data: Optional[dict] = None, files=None) -> Optional[dict]
         return None
 
 
+_username: Optional[str] = None
+
+
+def bot_username() -> Optional[str]:
+    global _username
+    if _username is None and enabled():
+        _username = ((_api("getMe") or {}).get("result") or {}).get("username")
+    return _username
+
+
+def chat_member(channel: str, tg_user_id: int) -> Optional[bool]:
+    """A'zomi. None — bilib bo'lmadi (bot kanalda admin emas yoki tarmoq yo'q)."""
+    r = _api("getChatMember", {"chat_id": channel, "user_id": tg_user_id})
+    if not r or not r.get("ok"):
+        # Kanalda hech qachon bo'lmagan odam — Telegram xato qaytaradi
+        d = ((r or {}).get("description") or "").lower()
+        return False if "user not found" in d or "participant_id_invalid" in d else None
+    m = r["result"]
+    return m.get("status") in ("creator", "administrator", "member") or (
+        m.get("status") == "restricted" and bool(m.get("is_member")))
+
+
 def _send(chat_id: int, text_: str, markup: Optional[dict] = None) -> None:
     data = {"chat_id": chat_id, "text": text_, "parse_mode": "HTML", "disable_web_page_preview": True}
     if markup is not None:
@@ -346,6 +368,12 @@ def handle_update(db: Session, update: dict) -> None:
     tg_id = msg.get("from", {}).get("id")
     if chat.get("type") != "private":
         return  # в группе бот только пишет уведомления
+    start = (msg.get("text") or "").strip()
+    if start.startswith("/start go_"):
+        # Go bonus: haydovchi yoki mijoz Telegram'ini ilovaga ulaydi
+        from app.services import go_service
+        _send(chat["id"], _esc(go_service.telegram_bind(db, start[len("/start go_"):], tg_id)))
+        return
     if tg_id not in mapping:
         _blogger_message(db, chat["id"], (msg.get("text") or "").strip())
         return

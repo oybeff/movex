@@ -180,7 +180,7 @@ def calculate(
     # Ulush sotuvchidan. Ijaradagi funksiya qayta ishlatiladi — sozlama
     # bitta bo'lsin, aks holda adminkada bitta joyni o'zgartirib, ikkinchisi
     # eski qoida bo'yicha ishlab qolardi.
-    commission = pricing_service.calculate_commission(db, goods_amount, total)
+    commission = pricing_service.calculate_commission(db, goods_amount, total, material_seller=True)
 
     quote = Quote(
         quantity=quantity,
@@ -462,7 +462,7 @@ def create_order(db: Session, buyer: User, data) -> MaterialOrder:
     # Комиссия продавца — только с товара: доставку получает водитель, и
     # с неё своя комиссия (delivery_service).
     seller_commission = pricing_service.calculate_commission(
-        db, quote.goods_amount, quote.goods_amount
+        db, quote.goods_amount, quote.goods_amount, material_seller=True
     )
     # Наличная доставка — водителю в руки, на Go wallet держим только товар.
     to_freeze = quote.goods_amount + (

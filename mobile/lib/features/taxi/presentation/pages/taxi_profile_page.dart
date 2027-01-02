@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:movex_go/core/services/push_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +25,7 @@ import 'help_page.dart';
 import 'payment_methods_page.dart';
 import 'personal_page.dart';
 import 'saved_addresses_page.dart';
+import '../../../go/presentation/go_page.dart';
 import '../../../promo/presentation/promo_page.dart';
 import 'orders_page.dart';
 import 'taxi_notifications_page.dart';
@@ -51,6 +55,7 @@ class _TaxiProfilePageState extends State<TaxiProfilePage> {
   List<BankCard>? _cards;
   String? _avatar;
   String _version = '';
+  Timer? _retry;
   bool? _notifOn; // «Bildirishnomalar · Yoqilgan» как в макете Pr1
 
   @override
@@ -59,45 +64,73 @@ class _TaxiProfilePageState extends State<TaxiProfilePage> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  /// Всё разом, а не по очереди: раньше один зависший запрос держал
+  /// остальные, и профиль стоял с «?» и прочерками (Шерзодбек 29.12).
+  /// Что не пришло — повторяем само, пока экран открыт.
   Future<void> _load() async {
-    try {
-      final u = await UserService().getCurrentUser();
-      if (mounted) {
-        setState(() {
+    _retry?.cancel();
+    final ok = await Future.wait([
+      _part(() async {
+        final u = await UserService().getCurrentUser();
+        return () {
           _name = u.fullName;
           _phone = u.phone;
           _avatar = u.avatarUrl;
-        });
-      }
-    } catch (_) {}
-    try {
-      final orders = await OrderService().getOrders();
-      final done = orders.where((o) => o.status == 'completed');
-      final jobs = await ClientJob.load();
-      if (mounted) {
-        setState(() {
+        };
+      }),
+      _part(() async {
+        final orders = await OrderService().getOrders();
+        final jobs = await ClientJob.load();
+        return () {
           _orders = orders.length + jobs.length;
           // Часы работы: у тарифных заказов они есть, у посуточных — нет.
-          _hours = done.fold<int>(0, (s, o) => s + (o.hours ?? 0));
+          _hours = orders.where((o) => o.status == 'completed').fold<int>(0, (s, o) => s + (o.hours ?? 0));
+        };
+      }),
+      _part(() async {
+        final c = await CardApi().list();
+        return () => _cards = c;
+      }),
+      _part(() async {
+        final a = await ProfileApi().addresses();
+        return () => _addresses = a.length;
+      }),
+    ]);
+    try {
+      final st = await Permission.notification.status;
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) {
+        setState(() {
+          _notifOn = st.isGranted;
+          _version = info.version;
         });
       }
     } catch (_) {}
+    if (mounted && ok.contains(false)) {
+      _retry?.cancel();
+      _retry = Timer(const Duration(seconds: 5), () {
+        if (mounted) _load();
+      });
+    }
+  }
+
+  /// false — только обрыв связи; на ошибку сервера повтор не поможет.
+  Future<bool> _part(Future<VoidCallback> Function() load) async {
     try {
-      final c = await CardApi().list();
-      if (mounted) setState(() => _cards = c);
-    } catch (_) {}
-    try {
-      final a = await ProfileApi().addresses();
-      if (mounted) setState(() => _addresses = a.length);
-    } catch (_) {}
-    try {
-      final st = await Permission.notification.status;
-      if (mounted) setState(() => _notifOn = st.isGranted);
-    } catch (_) {}
-    try {
-      final info = await PackageInfo.fromPlatform();
-      if (mounted) setState(() => _version = info.version);
-    } catch (_) {}
+      final apply = await load();
+      if (mounted) setState(apply);
+      return true;
+    } on DioException catch (e) {
+      return e.response != null;
+    } catch (_) {
+      return true;
+    }
   }
 
   void _open(Widget page) =>
@@ -375,6 +408,7 @@ class _TaxiProfilePageState extends State<TaxiProfilePage> {
                     ],
                   ),
                   const SizedBox(height: 20),
+                  const GoProfileCard(),
                   // Sovrinli o'yin (Шерзодбек 08.12.2026)
                   PromoBanner(isDriver: false, onTap: () => _push(const PromoPage())),
                   const SizedBox(height: 20),

@@ -272,7 +272,7 @@ def candidates(db: Session, kind: str, order_id: int) -> dict:
                 reason = "Boshqa buyurtmada band"
             if reason is None and o.delivery_payment == "cash":
                 fee = delivery_service._driver_fee(o, p, _vehicle(db, p.vehicle_code))
-                com = pricing_service.calculate_commission(db, fee, fee)
+                com = pricing_service.calculate_commission(db, fee, fee, driver_id=u.id)
                 if com > 0 and _available(db, u.id) < com:
                     reason = f"Balansida komissiya ({int(com):,} so'm) yo'q".replace(",", " ")
             out.append(_cand(u, p.plate, p.vehicle_code, dist, online, reason, u.id == o.driver_id))
@@ -367,7 +367,7 @@ def reassign(db: Session, kind: str, order_id: int, admin_id: int,
         o.status = "searching"
         if target_user_id is not None:
             fee = _dec(o.price)
-            commission = pricing_service.calculate_commission(db, fee, fee)
+            commission = pricing_service.calculate_commission(db, fee, fee, driver_id=target_user_id)
             if o.payment_method == "cash":
                 o.driver_frozen = _freeze_commission(db, target_user_id, commission)
             o.driver_id = target_user_id
@@ -396,7 +396,7 @@ def reassign(db: Session, kind: str, order_id: int, admin_id: int,
         if target_user_id is not None:
             p = db.query(DeliveryDriverProfile).filter(DeliveryDriverProfile.user_id == target_user_id).first()
             fee = delivery_service._driver_fee(o, p, _vehicle(db, p.vehicle_code))
-            commission = pricing_service.calculate_commission(db, fee, fee)
+            commission = pricing_service.calculate_commission(db, fee, fee, driver_id=target_user_id)
             if o.delivery_payment == "cash":
                 o.driver_frozen = _freeze_commission(db, target_user_id, commission)
             o.driver_id = target_user_id

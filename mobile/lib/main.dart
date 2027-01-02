@@ -1,4 +1,5 @@
 import 'package:movex_go/core/services/install_report.dart';
+import 'package:movex_go/features/go/presentation/go_page.dart';
 import 'package:movex_go/features/driver/presentation/driver_verification_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -76,6 +77,10 @@ void main() async {
       GoRoute(
         path: '/driver-documents',
         builder: (context, state) => const DriverVerificationPage(),
+      ),
+      GoRoute(
+        path: '/go',
+        builder: (context, state) => const GoPage(),
       ),
       GoRoute(
         path: '/driver-wrong-role',

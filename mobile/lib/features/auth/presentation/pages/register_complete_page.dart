@@ -107,6 +107,7 @@ class _RegisterCompletePageState extends State<RegisterCompletePage> {
         role: widget.role,
         referralCode: code,
         referralSource: code.isNotEmpty && code == _codeFromLink ? 'link' : 'code',
+        referralChannel: code.isNotEmpty && code == _codeFromLink ? await ReferralCode.channel() : null,
       );
 
       if (!mounted) return;

@@ -1,5 +1,6 @@
 import 'package:movex_go/core/services/push_service.dart';
 import '../../support/presentation/support_pages.dart';
+import '../../go/presentation/go_page.dart';
 import '../../promo/presentation/promo_page.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -164,6 +165,7 @@ class _DriverProfileTabState extends State<DriverProfileTab> {
               ),
             ),
             const SizedBox(height: 12),
+            const GoProfileCard(),
             // Sovrinli o'yin (Шерзодбек 08.12.2026)
             PromoBanner(isDriver: true, onTap: () => _push(const PromoPage())),
             const SizedBox(height: 12),

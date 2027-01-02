@@ -6,6 +6,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.routes import admin_p5 as admin_p5_routes  # noqa: E402
+from app.routes import go as go_routes  # noqa: E402
 from app.routes import promo as promo_routes  # noqa: E402
 from app.routes import admin_ai as admin_ai_routes  # noqa: E402
 from app.routes import telegram_admin as telegram_admin_routes  # noqa: E402
@@ -150,6 +151,9 @@ app.include_router(dispute_routes.router, prefix="/disputes", tags=["Disputes"])
 app.include_router(dispute_routes.support_router, prefix="/support", tags=["Support"])
 app.include_router(admin_p5_routes.router, prefix="/admin-p5", tags=["Admin P5"])
 app.include_router(promo_routes.router, prefix="/promo", tags=["Promo"])
+app.include_router(go_routes.router, prefix="/go", tags=["Go"])
+app.include_router(go_routes.internal, prefix="/go/internal", tags=["Go"])
+app.include_router(go_routes.gifts_router, prefix="/gifts", tags=["Go"])
 app.include_router(admin_ai_routes.router, prefix="/admin-ai", tags=["Admin AI"])
 app.include_router(telegram_admin_routes.router, prefix="/telegram", tags=["Telegram"])
 app.include_router(promo_code_routes.router, prefix="/promo-codes", tags=["Promo codes"])
@@ -168,13 +172,13 @@ async def _push_scheduler():
     import asyncio
 
     from app.db.session import SessionLocal
-    from app.services import doc_reminder_service, push_campaign_service
+    from app.services import doc_reminder_service, go_service, push_campaign_service
 
     async def loop():
         while True:
             await asyncio.sleep(60)
             # Har biri alohida: bittasining xatosi ikkinchisini to'xtatmaydi
-            for job in (push_campaign_service.run_due, doc_reminder_service.run_due):
+            for job in (push_campaign_service.run_due, doc_reminder_service.run_due, go_service.run_due):
                 db = SessionLocal()
                 try:
                     await asyncio.to_thread(job, db)

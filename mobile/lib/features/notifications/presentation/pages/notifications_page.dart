@@ -8,6 +8,7 @@ import '../../../../core/models/notification_model.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/widgets/equipment_type_icon.dart';
 import '../../../../core/widgets/h_icon.dart';
+import '../../../../core/widgets/notification_sheet.dart';
 
 /// Xabarnomalar ro'yxati.
 ///
@@ -102,6 +103,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   Future<void> _open(NotificationModel item) async {
+    // Сразу, не дожидаясь отметки «прочитано» на сервере
+    showNotificationSheet(context, item,
+        onOrder: item.orderId == null ? null : () => context.push('/order-statistics'));
     if (!item.isRead) {
       try {
         await _service.markRead(item.id);
@@ -117,9 +121,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
       }
     }
 
-    if (item.orderId != null && mounted) {
-      context.push('/order-statistics');
-    }
   }
 
   /// Serverdan o'chirish. Muvaffaqiyatsiz bo'lsa `false` qaytaradi va satr

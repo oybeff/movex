@@ -33,6 +33,37 @@ Future<Map<String, String>> _appInfoHeaders() async {
   };
 }
 
+/// Один повтор чтения, если связь оборвалась: мобильная сеть часто роняет
+/// первое соединение, а второе проходит сразу. Только GET — повтор POST мог
+/// бы создать второй заказ или платёж.
+class RetryGet extends Interceptor {
+  RetryGet(this._dio, {this.delay = const Duration(milliseconds: 600)});
+
+  final Dio _dio;
+  final Duration delay;
+  static const _flag = 'retried';
+
+  @override
+  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+    final o = err.requestOptions;
+    final dropped = err.type == DioExceptionType.connectionError ||
+        err.type == DioExceptionType.connectionTimeout ||
+        err.type == DioExceptionType.receiveTimeout ||
+        // Сервер закрыл соединение на полуслове — dio зовёт это unknown
+        (err.type == DioExceptionType.unknown && err.response == null);
+    if (!dropped || o.method.toUpperCase() != 'GET' || o.extra[_flag] == true) {
+      return handler.next(err);
+    }
+    o.extra[_flag] = true;
+    await Future<void>.delayed(delay);
+    try {
+      handler.resolve(await _dio.fetch<dynamic>(o));
+    } on DioException catch (e) {
+      handler.next(e);
+    }
+  }
+}
+
 class DioClient {
   static Dio create() {
     final dio = Dio(
@@ -40,7 +71,9 @@ class DioClient {
         // Manzil yig'ish vaqtida beriladi (--dart-define=API_BASE_URL=...).
         // Ilgari bu yerda dasturchining uy IP si turardi.
         baseUrl: AppConfig.apiBaseUrl,
-        connectTimeout: const Duration(seconds: 30),
+        // 30 s ulanish kutish — telefon Wi-Fi dan 4G ga o'tganda ekran yarim
+        // daqiqa aylanib turardi (Sherzodbek 29.12).
+        connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 30),
         headers: {
           "Content-Type": "application/json",
@@ -59,7 +92,16 @@ class DioClient {
             options.headers["Authorization"] = "Bearer $token";
           }
           options.headers.addAll(await _appInfoHeaders());
-          if (!kIsWeb) options.headers['X-Install-Id'] = await InstallReport.id();
+          if (!kIsWeb) {
+            options.headers['X-Install-Id'] = await InstallReport.id();
+            final device = await InstallReport.device();
+            if (device != null) options.headers['X-Device-Id'] = device;
+          }
+
+          // O'qish so'rovi uzoq osilib turmasin: qayta urinish bor (RetryGet)
+          if (options.method == 'GET' && options.receiveTimeout == const Duration(seconds: 30)) {
+            options.receiveTimeout = const Duration(seconds: 15);
+          }
 
           // Tokenning bir qismini ham jurnalga yozmaymiz: qurilma
           // jurnallari boshqa ilovalar va crash-hisobotlarga tushadi.
@@ -109,6 +151,8 @@ class DioClient {
         },
       ),
     );
+
+    dio.interceptors.add(RetryGet(dio));
 
     // To'liq jurnal — so'rov va javob tanasi bilan. Faqat qo'lda yoqilganda
     // va faqat debug yig'ilmada: reliz ilovada bu foydalanuvchi ma'lumotlarini

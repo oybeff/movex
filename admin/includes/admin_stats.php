@@ -36,6 +36,9 @@ function adminNavCounts(PDO $db): array
              WHERE r.status = 'open'
                AND NOT EXISTS (SELECT 1 FROM request_offers o
                                 WHERE o.request_id = r.id AND o.status = 'pending')"),
+        // Go bonus: javob kutayotgan sovg'a arizalari va stiker rasmlari
+        'go_redemptions' => adminCount($db, "SELECT COUNT(*) FROM gift_redemptions WHERE status = 'new'"),
+        'go_submissions' => adminCount($db, "SELECT COUNT(*) FROM go_task_submissions WHERE status = 'pending'"),
         // Ijrochi olgan, muallif hali tasdiqlamagan e'lonlar
         'listings_taken' => adminCount($db, "SELECT COUNT(*) FROM listings WHERE status = 'taken'"),
         // Moderatsiyadagi tovarlar — katalogda ko'rinmaydi

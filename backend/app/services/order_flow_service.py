@@ -366,8 +366,16 @@ def _apply_extend(db: Session, order: Order, user: User, hours: int) -> Order:
     per_hour = total / Decimal(order.hours)
     extra = (per_hour * hours).quantize(Decimal("0.01"))
     new_total = total + extra
-    new_commission = pricing_service.calculate_commission(db, new_total, new_total)
     old_commission = Decimal(str(order.commission))
+    owner_id = _equipment(db, order).owner_id
+    if old_commission == 0:
+        # Заказ взят без комиссии (льгота) — за уже согласованные часы её не
+        # возвращаем, даже если льгота к продлению кончилась
+        new_commission = pricing_service.calculate_commission(db, extra, extra, driver_id=owner_id)
+    else:
+        new_commission = pricing_service.calculate_commission(
+            db, new_total, new_total, driver_id=owner_id)
+        new_commission = max(new_commission, old_commission)
 
     if order.payment_method == "cash":
         delta = new_commission - old_commission

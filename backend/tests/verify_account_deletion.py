@@ -180,6 +180,45 @@ def main():
     check("ikkinchi tomonning buyurtmasi qoldi",
           bool(sql("SELECT 1 FROM orders WHERE id=:o", o=order_id)))
 
+    head("4b. Tasdiqlanmagan e'lon («taken») ushlab turmaydi (28.12.2026)")
+    _, author_id, author_hdr = register("client")
+    _, taker_id, taker_hdr = register("owner")
+    set_balance(taker_id, 0)
+    new = ("INSERT INTO listings (client_id, title, description, status, taken_by, taken_at, allow_chat, views_count) "
+           "VALUES (:c, :n, 'sinov', :s, :t, now(), true, 0)")
+    sql(new, c=author_id, n="sinov-del-1", s="confirmed", t=taker_id)
+    r = requests.delete(f"{API}/users/me", headers=taker_hdr)
+    check("tasdiqlangan e'lon — 409", r.status_code == 409, f"{r.status_code} {r.text}")
+    sql("UPDATE listings SET status='taken' WHERE title='sinov-del-1' AND client_id=:c", c=author_id)
+    r = requests.delete(f"{API}/users/me", headers=taker_hdr)
+    check("taken — ijrochi o'chira oladi", r.status_code == 200, f"{r.status_code} {r.text}")
+    row = sql("SELECT status, taken_by FROM listings WHERE client_id=:c", c=author_id)[0]
+    check("e'lon yana ochiq", row[0] == "open" and row[1] is None, row)
+    _, taker2, _ = register("owner")
+    sql("UPDATE listings SET status='taken', taken_by=:t WHERE client_id=:c", t=taker2, c=author_id)
+    set_balance(author_id, 0)
+    r = requests.delete(f"{API}/users/me", headers=author_hdr)
+    check("taken — muallif o'chira oladi", r.status_code == 200, f"{r.status_code} {r.text}")
+    row = sql("SELECT status FROM listings WHERE client_id=:c", c=author_id)[0]
+    check("e'lon yopildi", row[0] == "cancelled", row)
+    check("ijrochiga xabar bordi", bool(sql(
+        "SELECT 1 FROM notifications WHERE user_id=:u AND type='listing_cancelled'", u=taker2)))
+
+    head("4c. Bir vaqtda kelgan token va signal 500 bermaydi")
+    from concurrent.futures import ThreadPoolExecutor
+    _, _, hdr_d = register("owner")
+    tok = f"sinov-race-{taker2}-{author_id}"
+    with ThreadPoolExecutor(8) as ex:
+        codes = list(ex.map(lambda _: requests.post(
+            f"{API}/notifications/devices", headers=hdr_d,
+            json={"token": tok, "platform": "android"}).status_code, range(8)))
+        beats = list(ex.map(lambda _: requests.post(
+            f"{API}/drivers/heartbeat", headers=hdr_d,
+            json={"online": True, "latitude": 40.7, "longitude": 72.3}).status_code, range(8)))
+    check("token 8 marta — hammasi 200", set(codes) == {200}, codes)
+    check("token bitta", sql("SELECT count(*) FROM device_tokens WHERE token=:t", t=tok)[0][0] == 1)
+    check("heartbeat 8 marta — hammasi 200", set(beats) == {200}, beats)
+
     head("5. Admin ilovadan o'chira olmaydi")
     from _auth import token
     admin_phone = sql("SELECT phone FROM users WHERE role='admin' AND is_blocked=false "

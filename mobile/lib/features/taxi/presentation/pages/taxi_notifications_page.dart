@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../../../core/widgets/notification_sheet.dart';
 import '../../../../core/models/notification_model.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/theme/app_tokens.dart';
@@ -58,6 +59,7 @@ class _TaxiNotificationsPageState extends State<TaxiNotificationsPage> {
   }
 
   Future<void> _read(NotificationModel n) async {
+    showNotificationSheet(context, n);
     if (n.isRead) return;
     try {
       await _service.markRead(n.id);

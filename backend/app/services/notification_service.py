@@ -8,6 +8,7 @@ sabab emas. Shuning uchun create_* funksiyalari xatolarni yutadi.
 import logging
 from typing import List, Optional
 
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.equipment_types import type_name
@@ -299,26 +300,20 @@ def register_device(
     (bitta telefonda ikki kishi kirgan) — bunday holda token yangi egasiga
     o'tkaziladi, aks holda push noto'g'ri odamga borardi.
     """
-    existing = db.query(DeviceToken).filter(DeviceToken.token == token).first()
-    if existing is not None:
-        existing.user_id = user_id
-        existing.platform = platform
-        # Обновилось приложение — версия у токена тоже новая (с ней push
-        # входящего заказа начинает звонить)
-        existing.app_flavor = app_flavor
-        existing.app_version = app_version
-        db.commit()
-        db.refresh(existing)
-        return existing
-
-    device = DeviceToken(
-        user_id=user_id, token=token, platform=platform,
-        app_flavor=app_flavor, app_version=app_version,
+    # Одним запросом, а не «нет — вставим»: приложение шлёт токен дважды
+    # почти одновременно (вход и обновление токена), и вторая вставка
+    # падала с 500 на ix_device_tokens_token.
+    values = dict(user_id=user_id, platform=platform,
+                  # Обновилось приложение — версия у токена тоже новая (с ней
+                  # push входящего заказа начинает звонить)
+                  app_flavor=app_flavor, app_version=app_version)
+    db.execute(
+        pg_insert(DeviceToken)
+        .values(token=token, **values)
+        .on_conflict_do_update(index_elements=[DeviceToken.token], set_=values)
     )
-    db.add(device)
     db.commit()
-    db.refresh(device)
-    return device
+    return db.query(DeviceToken).filter(DeviceToken.token == token).first()
 
 
 def unregister_device(db: Session, token: str) -> bool:

@@ -68,7 +68,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 # Регистрация пользователя (только телефон + OTP)
 # ========================
 @router.post("/register", response_model=OTPVerifyResponse)
-def register(user_in: UserCreate, db: Session = Depends(get_db)):
+def register(user_in: UserCreate, request: Request, db: Session = Depends(get_db)):
     """
     Ro'yxatdan o'tish: raqam SMS kodi bilan tasdiqlangan bo'lishi shart.
 
@@ -133,7 +133,12 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     # yozamiz. Xato ro'yxatdan o'tishni buzmaydi (promo_service ichida yutiladi).
     if user_in.referral_code:
         from app.services import promo_service
-        promo_service.link_on_register(db, new_user, user_in.referral_code, user_in.referral_source)
+        promo_service.link_on_register(db, new_user, user_in.referral_code, user_in.referral_source,
+                                       channel=user_in.referral_channel, headers=request.headers)
+    # Go bonus: «bitta telefon — bitta hisob». Taklifdan KEYIN yoziladi
+    from app.services import go_service
+    go_service.remember_device(db, new_user.id, request.headers)
+    db.commit()
 
     # Token shu yerda beriladi — qayta SMS so'ramaslik uchun.
     return _issue_login(new_user)

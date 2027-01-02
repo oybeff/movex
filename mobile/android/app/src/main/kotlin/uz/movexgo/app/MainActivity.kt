@@ -3,6 +3,7 @@ package uz.movexgo.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.ContactsContract
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -79,7 +80,30 @@ class MainActivity: FlutterFragmentActivity() {
                             )
                         )
                     }
+                    // Go bonus: «bitta telefon — bitta hisob» (install_report.dart)
+                    "device" -> result.success(
+                        Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID))
                     else -> result.notImplemented()
+                }
+            }
+        // Go bonus: SMS taklif uchun BITTA raqam — tizim oynasidan, kontaktlarga
+        // ruxsatsiz (READ_CONTACTS yo'q, ro'yxatni ilova ko'rmaydi).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movex/contacts")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "pick") {
+                    result.notImplemented()
+                } else {
+                    contactResult?.success(null)
+                    contactResult = result
+                    try {
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(
+                            Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI),
+                            PICK_CONTACT)
+                    } catch (e: Exception) {
+                        contactResult = null
+                        result.success(null)
+                    }
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movex/incoming")
@@ -118,6 +142,29 @@ class MainActivity: FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private var contactResult: MethodChannel.Result? = null
+
+    @Deprecated("startActivityForResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != PICK_CONTACT) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val uri = if (resultCode == RESULT_OK) data?.data else null
+        val number = try {
+            uri?.let {
+                contentResolver.query(
+                    it, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null,
+                )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            }
+        } catch (e: Exception) {
+            null
+        }
+        contactResult?.success(number)
+        contactResult = null
     }
 
     /** Play Install Referrer; har qanday xato — null (kod qo'lda kiritiladi). */
@@ -162,6 +209,7 @@ class MainActivity: FlutterFragmentActivity() {
 
     companion object {
         private var mapKitConfigured = false
+        private const val PICK_CONTACT = 4107
     }
 
     /** Язык приложения: shared_preferences пишет ключ с префиксом «flutter.». */

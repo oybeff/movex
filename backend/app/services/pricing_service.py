@@ -11,10 +11,11 @@ Formula mobil ilovadagi hisob bilan bir xil bo'lishi SHART
 hisobidan boshqa summa yechiladi.
 """
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from math import asin, cos, radians, sin, sqrt
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
@@ -34,6 +35,9 @@ from app.models.equipment import Equipment
 COMMISSION_SETTING_KEY = "commission_percent"
 COMMISSION_MODE_KEY = "commission_mode"
 COMMISSION_FIXED_KEY = "commission_fixed"
+# Haydovchilardan ulush olinmaydigan davrning OXIRGI kuni (YYYY-MM-DD,
+# Toshkent). Bo'sh — imtiyoz yo'q. Adminka: commission.php (Sherzodbek 28.12).
+COMMISSION_FREE_UNTIL_KEY = "commission_free_until"
 
 MODE_PERCENT = "percent"
 MODE_FIXED = "fixed"
@@ -107,14 +111,40 @@ def get_commission_mode(db: Session) -> str:
     return raw if raw in (MODE_FIXED, MODE_PERCENT) else DEFAULT_COMMISSION_MODE
 
 
-def calculate_commission(db: Session, subtotal: Decimal, total: Decimal) -> Decimal:
+def commission_free_until(db: Session) -> Optional[date]:
+    """Imtiyozning oxirgi kuni. Xato qiymat — imtiyoz yo'q."""
+    try:
+        return date.fromisoformat((_setting(db, COMMISSION_FREE_UNTIL_KEY) or "").strip())
+    except ValueError:
+        return None
+
+
+def is_commission_free(db: Session) -> bool:
+    until = commission_free_until(db)
+    return until is not None and datetime.now(ZoneInfo("Asia/Tashkent")).date() <= until
+
+
+def calculate_commission(db: Session, subtotal: Decimal, total: Decimal,
+                         material_seller: bool = False, driver_id: Optional[int] = None) -> Decimal:
     """
     Platforma ulushi. Egasining pulidan ushlanadi.
+
+    Imtiyoz davrida haydovchi va ijrochilardan 0. Tovar sotuvchisi
+    (material_seller) haydovchi emas — undan odatdagidek olinadi. Pul
+    yechish ushlanmasi alohida (payout_service) va imtiyozga kirmaydi.
 
     Ulush hech qachon buyurtma summasidan OSHMAYDI: aks holda arzon
     buyurtmada (masalan 3 000 so'mlik) egasining balansi minusga ketardi —
     ya'ni u ishlagani uchun pul to'lab qolardi.
     """
+    if not material_seller and is_commission_free(db):
+        return Decimal("0")
+    # Go bonus: shu haydovchi «komissiyasiz kun» sovg'asini olgan
+    if driver_id is not None and not material_seller:
+        from app.services import go_service
+        if go_service.active_perk(db, driver_id, "commission_free"):
+            return Decimal("0")
+
     if get_commission_mode(db) == MODE_FIXED:
         commission = get_commission_fixed(db)
     else:
@@ -214,7 +244,7 @@ def calculate_order_price(
     total = subtotal + delivery_fee
 
     # Ulush umumiy summadan oshmasligi uchun uni total bilan solishtiramiz
-    commission = calculate_commission(db, subtotal, total)
+    commission = calculate_commission(db, subtotal, total, driver_id=equipment.owner_id)
 
     return OrderPrice(
         days=days,

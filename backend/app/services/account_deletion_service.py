@@ -49,7 +49,10 @@ from datetime import datetime
 
 ACTIVE_ORDER = ("pending", "confirmed")
 ACTIVE_MATERIAL_ORDER = ("pending", "confirmed")
-ACTIVE_LISTING = ("taken", "confirmed")
+# «taken» — взяли, но автор не подтвердил: денег и обязательств ещё нет.
+# Раньше такое объявление держало аккаунт, и удалить его было нельзя, пока
+# другая сторона не ответит (жалоба водителя 28.12.2026).
+ACTIVE_LISTING = ("confirmed",)
 
 
 def blockers(db: Session, user: User, lock: bool = False) -> List[str]:
@@ -148,11 +151,18 @@ def delete_account(db: Session, user: User) -> None:
     ).update({"status": "cancelled"}, synchronize_session=False)
 
     # --- e'lonlar ---
+    dropped = []  # кому сказать, что объявление закрылось
     for listing in db.query(Listing).filter(Listing.client_id == user.id).all():
         for photo in db.query(ListingPhoto).filter(ListingPhoto.listing_id == listing.id).all():
             _drop_photo(db, photo)
-        if listing.status == "open":
+        if listing.status in ("open", "taken"):
+            if listing.taken_by:
+                dropped.append((listing.taken_by, listing.equipment_type, listing.title))
             listing.status = "cancelled"
+    # Взял чужое, но автор не подтвердил — объявление снова открыто
+    db.query(Listing).filter(Listing.taken_by == user.id, Listing.status == "taken").update(
+        {"status": "open", "taken_by": None, "taken_at": None}, synchronize_session=False
+    )
     db.query(ListingOffer).filter(
         ListingOffer.user_id == user.id, ListingOffer.status == "pending"
     ).update({"status": "withdrawn"}, synchronize_session=False)
@@ -207,6 +217,10 @@ def delete_account(db: Session, user: User) -> None:
     from app.services import traffic_service
     traffic_service.forget_user(db, user.id)
 
+    from app.services import go_service
+    for photo in go_service.forget_user(db, user.id):
+        media.delete_by_url(photo)
+
     # --- shaxsiy ma'lumot ---
     user.full_name = t("account_delete.deleted_name", "uz")
     user.phone = f"deleted-{user.id}"
@@ -218,3 +232,11 @@ def delete_account(db: Session, user: User) -> None:
     user.blocked_reason = t("account_delete.blocked_reason", user.language)
 
     db.commit()
+
+    from app.services import notification_service
+    for taker_id, equipment_type, title in dropped:
+        notification_service.create_localized(
+            db, taker_id, "listing_cancelled",
+            "listing_cancelled.title", "listing_cancelled.body",
+            None, equipment_type, None, title=title,
+        )

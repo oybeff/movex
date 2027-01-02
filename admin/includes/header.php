@@ -40,6 +40,13 @@ $navSections = [
         ['promo_driver', 'promo.php?aud=driver', 'trophy', 'Haydovchilar aksiyasi', null, '', 'promo'],
         ['promocodes', 'promocodes.php', 'ticket-percent', 'Promokod va blogerlar', null, '', 'promo'],
     ],
+    'Go bonus' => [
+        ['go_gifts', 'go.php?tab=gifts', 'shopping-bag', "Sovg'alar", null, '', 'promo'],
+        ['go_redemptions', 'go.php?tab=redemptions', 'inbox', 'Almashtirish arizalari', $navCounts['go_redemptions'], 'warn', 'promo'],
+        ['go_tasks', 'go.php?tab=tasks', 'list-checks', 'Vazifalar', $navCounts['go_submissions'], 'warn', 'promo'],
+        ['go_balances', 'go.php?tab=balances', 'coins', 'Go balanslar', null, '', 'promo'],
+        ['go_rating', 'go.php?tab=rating', 'trophy', 'Reyting', null, '', 'promo'],
+    ],
     'Moliya' => [
         ['balance', 'balance.php', 'credit-card', "To'lovlar", null, '', 'finance'],
         ['payouts', 'payouts.php', 'banknote', 'Pul yechish', $navCounts['payouts_pending'], 'warn', 'payouts'],

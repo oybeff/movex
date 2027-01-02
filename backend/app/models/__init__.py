@@ -36,3 +36,4 @@ from app.models.promo import (  # noqa: E402,F401
     PromoCampaign, PromoDraw, PromoPrize, PromoSmsInvite, PromoTicket, PromoWinner, Referral,
 )
 from app.models.traffic_event import TrafficEvent  # noqa: E402,F401
+from app.models import go  # noqa: E402,F401

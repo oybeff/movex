@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -38,6 +40,19 @@ class InstallReport {
     final v = 'a${List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
     await prefs.setString(_idKey, v);
     return v;
+  }
+
+  static String? _device;
+
+  /// «Bitta telefon — bitta hisob» (Go bonus): ilova qayta o'rnatilsa ham
+  /// o'zgarmaydigan belgi. Xom raqam emas, uning xeshi ketadi.
+  static Future<String?> device() async {
+    if (_device != null || kIsWeb || !Platform.isAndroid) return _device;
+    try {
+      final raw = await _ch.invokeMethod<String>('device').timeout(const Duration(seconds: 3));
+      if (raw != null && raw.isNotEmpty) _device = sha256.convert(utf8.encode('movexgo:$raw')).toString();
+    } catch (_) {}
+    return _device;
   }
 
   static Future<void> send() async {

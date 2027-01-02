@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/dio_client.dart';
 
@@ -13,8 +14,17 @@ class TaxiService {
   /// Типы техники, для которых админ задал тарифы.
   Future<List<String>> tariffTypes() async {
     final r = await _dio.get('/requests/tariffs/types');
-    return (r.data as List).map((e) => e.toString()).toList();
+    final types = (r.data as List).map((e) => e.toString()).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_typesKey, types);
+    return types;
   }
+
+  static const _typesKey = 'tariff_types';
+
+  /// Типы с прошлого запуска: главная показывает их сразу, не дожидаясь сети.
+  static Future<List<String>> cachedTypes() async =>
+      (await SharedPreferences.getInstance()).getStringList(_typesKey) ?? const [];
 
   Future<List<TariffQuote>> tariffs(
     String type, {

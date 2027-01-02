@@ -214,7 +214,17 @@ class _TaxiHomePageState extends State<TaxiHomePage> with WidgetsBindingObserver
     return false;
   }
 
+  /// Плитки с прошлого раза — пока свежий список едет по сети.
+  Future<void> _showCachedTypes() async {
+    final cached = await TaxiService.cachedTypes();
+    if (!mounted) return; // язык — только после первого await: зовут из initState
+    await EquipmentCatalog.loadCached(context.locale.languageCode);
+    if (!mounted || !_typesLoading || cached.isEmpty) return;
+    setState(() => _types = cached);
+  }
+
   Future<void> _init() async {
+    unawaited(_showCachedTypes());
     final typesLoaded = _loadTypes();
     final here = await TaxiGeo.current();
     if (!mounted) return;

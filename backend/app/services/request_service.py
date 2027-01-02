@@ -368,7 +368,7 @@ def confirm_card_otp(db: Session, request_id: int, user: User, otp: str) -> Equi
     return request
 
 
-def _notify_owners_nearby(db: Session, request: EquipmentRequest) -> None:
+def _notify_owners_nearby(db: Session, request: EquipmentRequest, only: Optional[set] = None) -> None:
     """
     Mos texnikasi bor va radiusi yetadigan egalarga xabar.
 
@@ -389,11 +389,20 @@ def _notify_owners_nearby(db: Session, request: EquipmentRequest) -> None:
 
         owners = db.query(User).filter(User.id.in_(owner_ids)).all()
         created = []
+        owners = [o for o in owners if o.id != request.client_id and _within_radius(o, lat, lon)]
+        if only is not None:
+            if request.status != "open":
+                return
+            owners = [o for o in owners if o.id in only]
+        elif request.mode == "quick":
+            # Go bonus: «buyurtma birinchi sizga» — avval ustuvor haydovchilarga
+            from app.services import go_service
+            rid = request.id
+            send_to = go_service.head_start(
+                db, push_service.ring_ref("quick", rid), [o.id for o in owners],
+                lambda s, rest: _notify_owners_nearby(s, s.get(EquipmentRequest, rid), only=rest))
+            owners = [o for o in owners if o.id in send_to]
         for owner in owners:
-            if not _within_radius(owner, lat, lon):
-                continue
-            if owner.id == request.client_id:
-                continue
             lang = normalize_language(owner.language)
             if request.mode == "quick":
                 n = notification_service.create_localized(
@@ -755,7 +764,7 @@ def _client_rating(db: Session, client_id: int) -> Optional[float]:
 
 def quick_card(db: Session, request: EquipmentRequest, owner: User) -> dict:
     price = Decimal(str(request.budget))
-    commission = pricing_service.calculate_commission(db, price, price)
+    commission = pricing_service.calculate_commission(db, price, price, driver_id=owner.id)
     _, km = _owner_point_and_equipment(db, owner, request)
     client = db.query(User).filter(User.id == request.client_id).first()
     return dict(
@@ -784,10 +793,13 @@ def quick_card(db: Session, request: EquipmentRequest, owner: User) -> dict:
 
 def quick_incoming(db: Session, owner: User, limit: int = 20) -> List[dict]:
     """Egaga ko'rsatiladigan ochiq tez buyurtmalar (yangisi birinchi)."""
+    from app.services import go_service
+
+    hidden = go_service.hidden_refs(db, owner.id)
     return [
         quick_card(db, r, owner)
         for r in list_open_for_owner(db, owner, limit=limit * 3)
-        if r.mode == "quick"
+        if r.mode == "quick" and push_service.ring_ref("quick", r.id) not in hidden
     ][:limit]
 
 
@@ -873,7 +885,7 @@ def quick_accept(db: Session, request_id: int, owner: User, equipment_id: Option
         raise HTTPException(403, "Buyurtma sizning hududingizdan tashqarida")
 
     price = Decimal(str(request.budget))
-    commission = pricing_service.calculate_commission(db, price, price)
+    commission = pricing_service.calculate_commission(db, price, price, driver_id=owner.id)
     is_cash = (request.payment_method or "balance") == "cash"
     is_card = request.payment_method == "card"
 

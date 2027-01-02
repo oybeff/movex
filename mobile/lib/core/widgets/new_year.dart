@@ -89,7 +89,7 @@ mixin _SlowTick<T extends StatefulWidget> on State<T> implements WidgetsBindingO
 
 /// Падающий снег на весь экран. Класть последним в Stack.
 class Snowfall extends StatefulWidget {
-  const Snowfall({super.key, this.count = 34});
+  const Snowfall({super.key, this.count = 14});
 
   final int count;
 
